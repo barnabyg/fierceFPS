@@ -3,6 +3,7 @@
 #include "VaultSpeaker.h"
 #include "VaultHUD.h"
 #include "VaultDoor.h"
+#include "VaultCamp.h"
 #include "VaultPickup.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -224,7 +225,7 @@ void AVaultGameMode::BuildAntechamber()
 		for (double X : {420., 900., 1380.})
 			Light({X, Side * 521., 238}, {.34f, .51f, .72f}, 440, 660);
 	Light({-30, -35, 240}, {.45f, .61f, 1}, 890, 680);
-	Light({850, -195, 95}, {1, .29f, .06f}, 6500, 930);
+	GetWorld()->SpawnActor<AVaultCamp>();
 	Light({680, 190, 475}, {.45f, .65f, 1}, 6100, 1300);
 	Light({1350, 55, 320}, {1, .63f, .31f}, 1850, 850);
 	Light({2050, -90, 330}, {.4f, .64f, 1}, 5000, 920);

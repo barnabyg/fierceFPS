@@ -7,6 +7,7 @@ param(
     [switch]$CaptureDialogue,
     [switch]$TraversalRoom,
     [switch]$OpenVault,
+    [switch]$CaptureCamp,
     [switch]$CaptureInventory,
     [switch]$CaptureArchitecture,
     [switch]$InteractionRoom,
@@ -82,12 +83,14 @@ try {
         $filter = "HollowVault.$scenario"
         $fixture = @(switch ($scenario) {
             'Architecture' { '-OpenVault' }
+            'Camp' { @() }
             'Gate' { @() }
             'Inventory' { @() }
             'Explorer' { @() }
             default { "-${scenario}Room" }
         })
         $capture = if ($scenario -in 'Dialogue','Explorer' -and $CaptureDialogue) { '-CaptureDialogue' }
+            elseif ($scenario -eq 'Camp' -and $CaptureCamp) { '-CaptureCamp' }
             elseif ($scenario -eq 'Interaction' -and $CaptureInteractions) { '-CaptureInteractions' }
             elseif ($scenario -eq 'Inventory' -and $CaptureInventory) { '-CaptureInventory' }
             elseif ($scenario -eq 'Architecture' -and $CaptureArchitecture) { '-CaptureArchitecture' }
@@ -98,8 +101,12 @@ try {
         } else { @('-nullrhi') }
         # Cooked builds omit the editor HTML report template. Require the named success event there.
         $export = if (!$packaged) { @("-ReportExportPath=$report") }
-        Invoke-Step $name $exe ($prefix + $export + $render + $fixture + @('-game','-unattended','-nosplash','-nosound',
-            '-UseFixedTimeStep','-FPS=60','-stdout','-FullStdOutLogOutput',"-ExecCmds=Automation RunTests $filter",
+        # Record the offscreen mix in real time. Unreal otherwise mutes unfocused windows.
+        $timing = if ($capture -eq '-CaptureCamp') {
+            @('-AudioMixer','-ini:Engine:[Audio]:UnfocusedVolumeMultiplier=1.0')
+        } else { @('-nosound','-UseFixedTimeStep','-FPS=60') }
+        Invoke-Step $name $exe ($prefix + $export + $render + $fixture + $timing + @('-game','-unattended','-nosplash',
+            '-stdout','-FullStdOutLogOutput',"-ExecCmds=Automation RunTests $filter",
             '-TestExit=Automation Test Queue Empty')) 30
         if ($packaged) {
             if (!(Select-String -Quiet -Path "$logs/$name.txt" -SimpleMatch "Result={Success} Name={$scenario} Path={$filter}")) {
@@ -113,7 +120,7 @@ try {
         }
         Write-Host "$($result.succeeded) tests passed"
     }
-    $scenarios = @('Traversal','Interaction','Architecture','Gate','Inventory','Dialogue','Explorer') | Where-Object { "HollowVault.$_".StartsWith($Tests, [StringComparison]::OrdinalIgnoreCase) }
+    $scenarios = @('Traversal','Interaction','Architecture','Gate','Inventory','Dialogue','Explorer','Camp') | Where-Object { "HollowVault.$_".StartsWith($Tests, [StringComparison]::OrdinalIgnoreCase) }
     if (!$scenarios) { throw "Unknown automation filter $Tests" }
     if ($Action -in 'Test','Verify') {
         foreach ($scenario in $scenarios) { Test-Game "$editor-Cmd.exe" @($project) $scenario $false }
