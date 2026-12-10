@@ -43,37 +43,6 @@ $batch = "$engine/Build/BatchFiles"
 $logs = "$root/Saved/Checks"
 New-Item -ItemType Directory -Force $logs | Out-Null
 
-function Invoke-Step($name, $exe, [string[]]$arguments, $minutes = 90) {
-    $start = [Diagnostics.ProcessStartInfo]::new($exe)
-    $start.WorkingDirectory = $root
-    $start.UseShellExecute = $false
-    $start.CreateNoWindow = $true
-    foreach ($arg in $arguments) { $start.ArgumentList.Add($arg) }
-    $start.RedirectStandardOutput = $true
-    $start.RedirectStandardError = $true
-    Write-Host "Running $name"
-    $p = [Diagnostics.Process]::Start($start)
-    $stdout = $p.StandardOutput.ReadToEndAsync()
-    $stderr = $p.StandardError.ReadToEndAsync()
-    if (!$p.WaitForExit($minutes * 60000)) {
-        $p.Kill($true)
-        throw "$name timed out after $minutes minutes"
-    }
-    $output = $stdout.Result + $stderr.Result
-    $log = "$logs/$name.txt"
-    [IO.File]::WriteAllText($log, $output)
-    if ($p.ExitCode) { throw "$name failed ($($p.ExitCode)). See $log" }
-    # Engine-only exceptions and their review conditions are documented in README.md.
-    $warnings = $output -split '\r?\n' | Where-Object {
-        $_ -match '\b(?:warning|error)(?:\s+[A-Z]+\d+)?:' -and
-        $_ -notmatch '^\s*Warning: Visual Studio compiler 14\.51\.36260 is not a preferred version\s*$' -and
-        !(Test-EngineOverride -Line $_ -EngineRoot $engine) -and
-        $_ -notmatch "^\s*Warning: Another instance of UAT at '[^']+' is running, and the -WaitForUATMutex parameter has been used\. Waiting for other UAT to finish\.\.\.\s*$" -and
-        $_ -notmatch "LogEditorDataStorageUI: Warning: Unable to register widget factory '\w+' as purpose '0' isn't registered\."
-    }
-    if ($warnings) { throw "Unexpected diagnostics in $log$([Environment]::NewLine)$(@($warnings)[0])" }
-}
-
 . "$PSScriptRoot/Checks.ps1"
 Push-Location $root
 try {

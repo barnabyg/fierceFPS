@@ -23,3 +23,15 @@ if (!(Test-EngineOverride $known $engine)) { throw 'Expected known engine overri
 foreach ($other in $known.Replace('APawn', 'Other'), $known.Replace('Character.h', 'Other.h'), $known.Replace('Epic', 'Project')) {
     if (Test-EngineOverride $other $engine) { throw "Unexpected exception for $other" }
 }
+
+$root = Split-Path $PSScriptRoot
+$logs = Join-Path $root 'Saved/Checks'
+New-Item -ItemType Directory -Force $logs | Out-Null
+$probe = '[Console]::WriteLine("before timeout"); [Console]::Error.WriteLine("stderr marker"); Start-Sleep 120'
+$failure = ''
+try {
+    Invoke-Step -Name TimeoutProbe -Exe (Get-Command pwsh).Source -Arguments @('-NoProfile','-Command',$probe) -Minutes 0.1
+} catch { $failure = $_.Exception.Message }
+if ($failure -notmatch 'timed out') { throw "Expected timeout, got $failure" }
+$trace = Get-Content "$logs/TimeoutProbe.txt" -Raw
+if ($trace -notmatch 'before timeout' -or $trace -notmatch 'stderr marker') { throw 'Lost timeout output' }
