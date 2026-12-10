@@ -11,6 +11,8 @@ Approach the [injured explorer](docs/dialogue.md) on the left, aim at her and pr
 
 See [health, stamina and healing](docs/resources.md) to try the damage fixture and drink Rowan tonic.
 
+Try the [treasury and ending](docs/treasury.md) independently with `pwsh -File ./Scripts/Game.ps1 Play -TreasuryRoom`.
+
 ## Play the traversal room
 
 Use Windows 11 x64, Git, PowerShell 7.2 or later, Epic's Unreal Engine 5.8.3

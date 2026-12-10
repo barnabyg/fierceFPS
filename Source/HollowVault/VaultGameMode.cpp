@@ -33,7 +33,13 @@ AVaultGameMode::AVaultGameMode()
 void AVaultGameMode::InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage)
 {
 	Super::InitGame(MapName, Options, ErrorMessage);
-	if (FParse::Param(FCommandLine::Get(), TEXT("InteractionRoom")))
+	if (FParse::Param(FCommandLine::Get(), TEXT("TreasuryRoom")))
+	{
+		BuildTreasury(4400, true);
+		Start = GetWorld()->SpawnActor<APlayerStart>(FVector(4550, 0, 100), FRotator::ZeroRotator);
+		return;
+	}
+	else if (FParse::Param(FCommandLine::Get(), TEXT("InteractionRoom")))
 		BuildInteractionRoom();
 	else if (FParse::Param(FCommandLine::Get(), TEXT("DialogueRoom")))
 	{

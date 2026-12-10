@@ -25,6 +25,7 @@ private:
 	UPROPERTY()
 	TMap<FName, TObjectPtr<UStaticMesh>> Kit;
 	void BuildAntechamber();
+	void BuildTreasury(double EntranceX, bool Standalone = false);
 	void BuildTraversalRoom();
 	void BuildInteractionRoom();
 };
