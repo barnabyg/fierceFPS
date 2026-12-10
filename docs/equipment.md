@@ -11,7 +11,7 @@ pwsh -File ./Scripts/Game.ps1 Play
 3. Close the pack and press R. Both gloves rise into view. Walk towards the fire, turn, crouch and approach the gate. The centre should stay clear for interaction. The hands should sway with movement and stay visible against the gate.
 4. Press R twice in quick succession. The motion should reverse smoothly. Press once more and wait for both hands to leave the frame. The pack still marks Sunbrand equipped and stowed.
 
-R also selects the first owned equippable item when none is selected. Equipping another model starts it stowed. The gloves have fixed finger poses and independent arm motion. Attacks and blocking are separate work.
+R also selects the first owned equippable item when none is selected. Equipping another model starts it stowed. The gloves have fixed finger poses and independent arm motion. See the [echo stone](combat.md) for attacks and blocking.
 
 ## Running-game checks
 

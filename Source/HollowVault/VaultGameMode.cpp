@@ -1,5 +1,6 @@
 #include "VaultGameMode.h"
 #include "VaultCharacter.h"
+#include "VaultVitality.h"
 #include "VaultSpeaker.h"
 #include "VaultHUD.h"
 #include "VaultDoor.h"
@@ -56,6 +57,8 @@ void AVaultGameMode::InitGame(const FString& MapName, const FString& Options, FS
 		BuildTraversalRoom();
 	else
 		BuildAntechamber();
+	if (FParse::Param(FCommandLine::Get(), TEXT("CombatRoom")))
+		GetWorld()->SpawnActor<AVaultEffigy>(FVector(168, 0, 0), FRotator::ZeroRotator);
 	Start = GetWorld()->SpawnActor<APlayerStart>(FVector(0, 0, 100), FRotator::ZeroRotator);
 }
 

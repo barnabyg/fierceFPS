@@ -55,10 +55,27 @@ void AVaultCharacter::CalcCamera(float Delta, FMinimalViewInfo& View)
 	// Both directions sample the same arc so a second press reverses in place.
 	const float T = FMath::SmoothStep(0.f, 1.f, Draw);
 	const float Arc = 4 * T * (1 - T);
-	const FVector RightPos(43 + 2 * Arc, 26 + 8 * Arc + Sway, -17 - 65 * (1 - T) + .35 * Breath + .65 * Lift);
-	const FRotator RightRot(-43 - 60 * (1 - T) + Lift, -2 + 12 * Arc + Sway, 20 + 22 * Arc + Breath);
+	FVector RightPos(43 + 2 * Arc, 26 + 8 * Arc + Sway, -17 - 65 * (1 - T) + .35 * Breath + .65 * Lift);
+	FRotator RightRot(-43 - 60 * (1 - T) + Lift, -2 + 12 * Arc + Sway, 20 + 22 * Arc + Breath);
+	const auto* Item = Inventory->ReadyItem();
+	const float Scale = Item ? Item->GestureScale : 1;
+	const float Guard = GuardPose * Scale;
+	const float Pull = Windup * Scale;
+	float Sweep = 0;
+	if (Elapsed >= 0)
+	{
+		const float Phase = Elapsed < ImpactTime()
+		                        ? Elapsed / ImpactTime()
+		                        : 1 - (Elapsed - ImpactTime()) / (FinishTime() - ImpactTime());
+		Sweep = FMath::SmoothStep(0.f, 1.f, Phase) * Scale;
+	}
+	RightPos +=
+	    FVector(4, -14, 8) * Guard + FVector(-3, 4, 11) * Pull + FVector(9, bPower ? -39 : -30, 5) * Sweep;
+	RightRot += FRotator(26, 0, -76) * Guard + FRotator(-28, 12, 25) * Pull +
+	            FRotator(bPower ? 36 : 21, -32, -53) * Sweep;
 	Grip->SetWorldTransform(FTransform(RightRot, RightPos) * Eye);
-	const FVector LeftPos(41, -24 + 4 * Arc - Sway, -23 - 26 * (1 - T) + .32 * Breath - .56 * Lift);
+	FVector LeftPos(41, -24 + 4 * Arc - Sway, -23 - 26 * (1 - T) + .32 * Breath - .56 * Lift);
+	LeftPos += FVector(3, 6, 8) * Guard + FVector(-1, -2, 3) * Pull + FVector(0, -2, -3) * Sweep;
 	const FRotator LeftRot(7 + 12 * Arc - Lift, 16 - Sway, -32 + 9 * Arc);
 	Reach->SetWorldTransform(FTransform(LeftRot, LeftPos) * Eye);
 }

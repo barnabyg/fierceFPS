@@ -30,6 +30,11 @@ FString AVaultHUD::InteractionPrompt() const
 	return {};
 }
 
+FString AVaultHUD::CombatPrompt() const
+{
+	auto* Hero = Cast<AVaultCharacter>(PlayerOwner->GetPawn());
+	return Hero && !Hero->HasMenu() && !Hero->IsDefeated() ? Hero->CombatPrompt() : FString();
+}
 void AVaultHUD::DrawHUD()
 {
 	Super::DrawHUD();
@@ -41,14 +46,18 @@ void AVaultHUD::DrawHUD()
 		DrawPage(Page);
 		return;
 	}
-	const FString Prompt = InteractionPrompt();
+	DrawPrompt(InteractionPrompt(), .59f);
+	DrawPrompt(CombatPrompt(), .69f);
+}
+void AVaultHUD::DrawPrompt(const FString& Prompt, float HeightFraction)
+{
 	if (Prompt.IsEmpty())
 		return;
 	UFont* Font = GEngine->GetMediumFont();
 	const float Scale = FMath::Max(1.f, Canvas->ClipY / 540.f);
 	float Width, Height;
 	GetTextSize(Prompt, Width, Height, Font, Scale);
-	const float X = (Canvas->ClipX - Width) * .5f, Y = Canvas->ClipY * .59f;
+	const float X = (Canvas->ClipX - Width) * .5f, Y = Canvas->ClipY * HeightFraction;
 	DrawRect(FLinearColor(0.015f, .012f, .01f, .76f), X - 10, Y - 5, Width + 20, Height + 10);
 	DrawText(Prompt, FLinearColor(1, .89f, .69f), X, Y, Font, Scale);
 }

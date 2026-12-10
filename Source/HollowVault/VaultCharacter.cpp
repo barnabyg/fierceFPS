@@ -12,6 +12,7 @@ AVaultCharacter::AVaultCharacter()
 {
 	CreateDefaultSubobject<UVaultDialogue>(TEXT("Dialogue"));
 	CreateHands();
+	CreateSounds();
 	Inventory = CreateDefaultSubobject<UVaultInventory>(TEXT("Inventory"));
 	GetCharacterMovement()->GetNavAgentPropertiesRef().bCanCrouch = true;
 	GetCharacterMovement()->MaxWalkSpeedCrouched = 120;
@@ -23,6 +24,10 @@ void AVaultCharacter::SetupPlayerInputComponent(UInputComponent* Input)
 	Super::SetupPlayerInputComponent(Input);
 	if (FParse::Param(FCommandLine::Get(), TEXT("ResourceRoom")))
 		Input->BindKey(EKeys::H, IE_Pressed, this, &AVaultCharacter::FixtureDamage);
+	Input->BindAction("Primary", IE_Pressed, this, &AVaultCharacter::StartCharge);
+	Input->BindAction("Secondary", IE_Pressed, this, &AVaultCharacter::StartBlock);
+	Input->BindAction("Secondary", IE_Released, this, &AVaultCharacter::EndBlock);
+	Input->BindAction("Primary", IE_Released, this, &AVaultCharacter::Strike);
 	Input->BindAction("Draw", IE_Pressed, this, &AVaultCharacter::ToggleDraw);
 	Input->BindAction("Inventory", IE_Pressed, this, &AVaultCharacter::ToggleInventory);
 	Input->BindAction("Previous", IE_Pressed, this, &AVaultCharacter::Previous);
@@ -45,6 +50,8 @@ void AVaultCharacter::SetupPlayerInputComponent(UInputComponent* Input)
 void AVaultCharacter::BeginPlay()
 {
 	Super::BeginPlay();
+	if (FParse::Param(FCommandLine::Get(), TEXT("CombatRoom")))
+		Inventory->Collect({TEXT("Fixture.Sun"), TEXT("Sword"), 1});
 	if (FParse::Param(FCommandLine::Get(), TEXT("ResourceRoom")))
 		Inventory->Collect({TEXT("Fixture.Tonics"), TEXT("Potion"), 2});
 }
@@ -67,6 +74,7 @@ void AVaultCharacter::Hurt(int32 Amount)
 	HitPoints = FMath::Max(0, HitPoints - Amount);
 	if (IsDefeated())
 	{
+		CancelCombat();
 		CloseMenu();
 		StopJumping();
 		GetCharacterMovement()->DisableMovement();
@@ -95,6 +103,7 @@ void AVaultCharacter::Tick(float DeltaSeconds)
 	Super::Tick(DeltaSeconds);
 	if (IsDefeated())
 		return;
+	AdvanceCombat(DeltaSeconds);
 	auto* Movement = GetCharacterMovement();
 	const bool Running = bSprintHeld && !HasMenu() && !bIsCrouched && !bExhausted;
 	if (Running && Movement->IsMovingOnGround() && GetVelocity().SizeSquared2D() > 1 &&
@@ -134,6 +143,7 @@ bool AVaultCharacter::OpenMenu(IVaultMenu& Menu)
 {
 	if (IsDefeated() || HasMenu() || !GetController())
 		return false;
+	CancelCombat();
 	ActiveMenu = &Menu;
 	Walk();
 	GetController()->SetIgnoreMoveInput(true);
@@ -156,7 +166,10 @@ void AVaultCharacter::CloseMenu()
 void AVaultCharacter::ToggleDraw()
 {
 	if (!HasMenu() && !IsDefeated())
+	{
+		CancelCombat();
 		Inventory->ToggleDraw();
+	}
 }
 void AVaultCharacter::ToggleInventory()
 {

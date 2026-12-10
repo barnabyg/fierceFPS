@@ -3,6 +3,8 @@ param(
     [ValidateSet('Play','Test','Package','Verify')] [string]$Action = 'Play',
     [string]$UE = $(if ($env:UE_ROOT) { $env:UE_ROOT } else { 'C:/Program Files/Epic Games/UE_5.8' }),
     [string]$Tests = 'HollowVault',
+    [switch]$CombatRoom,
+    [switch]$CaptureCombat,
     [switch]$ResourceRoom,
     [switch]$CaptureResource,
     [switch]$DialogueRoom,
@@ -78,8 +80,8 @@ try {
         Invoke-Step Analysis "$batch/Build.bat" @('HollowVaultEditor','Win64','Development',$project,
             '-WaitMutex','-StaticAnalyzer=Default','-StaticAnalyzerProjectOnly')
     }
-    if (@($ResourceRoom,$TraversalRoom,$InteractionRoom,$OpenVault,$DialogueRoom | Where-Object { $_ }).Count -gt 1) { throw "Choose one room" }
-    $room = if ($ResourceRoom) { '-ResourceRoom' } elseif ($DialogueRoom) { '-DialogueRoom' } elseif ($InteractionRoom) { '-InteractionRoom' } elseif ($TraversalRoom) { '-TraversalRoom' } elseif ($OpenVault) { '-OpenVault' }
+    if (@($CombatRoom,$ResourceRoom,$TraversalRoom,$InteractionRoom,$OpenVault,$DialogueRoom | Where-Object { $_ }).Count -gt 1) { throw "Choose one room" }
+    $room = if ($CombatRoom) { '-CombatRoom' } elseif ($ResourceRoom) { '-ResourceRoom' } elseif ($DialogueRoom) { '-DialogueRoom' } elseif ($InteractionRoom) { '-InteractionRoom' } elseif ($TraversalRoom) { '-TraversalRoom' } elseif ($OpenVault) { '-OpenVault' }
     if ($Action -eq 'Play') {
         if ($SampleBook) { $room += " -SampleBook" }
         Start-Process "$editor.exe" -WorkingDirectory $root -ArgumentList """$project"" -game -windowed $room"
@@ -96,6 +98,7 @@ try {
             default { "-${scenario}Room" }
         })
         $capture = if ($scenario -in 'Dialogue','Explorer' -and $CaptureDialogue) { '-CaptureDialogue' }
+            elseif ($scenario -eq 'Combat' -and $CaptureCombat) { '-CaptureCombat' }
             elseif ($scenario -eq 'Resource' -and $CaptureResource) { '-CaptureResource' }
             elseif ($scenario -eq 'Camp' -and $CaptureCamp) { '-CaptureCamp' }
             elseif ($scenario -eq 'Interaction' -and $CaptureInteractions) { '-CaptureInteractions' }
@@ -110,7 +113,7 @@ try {
         # Cooked builds omit the editor HTML report template. Require the named success event there.
         $export = if (!$packaged) { @("-ReportExportPath=$report") }
         # Record the offscreen mix in real time. Unreal otherwise mutes unfocused windows.
-        $timing = if ($capture -eq '-CaptureCamp') {
+        $timing = if ($capture -in '-CaptureCamp','-CaptureCombat') {
             @('-AudioMixer','-ini:Engine:[Audio]:UnfocusedVolumeMultiplier=1.0')
         } else { @('-nosound','-UseFixedTimeStep','-FPS=60') }
         Invoke-Step $name $exe ($prefix + $export + $render + $fixture + $timing + @('-game','-unattended','-nosplash',
@@ -128,7 +131,7 @@ try {
         }
         Write-Host "$($result.succeeded) tests passed"
     }
-    $scenarios = @('Traversal','Interaction','Architecture','Gate','Resource','Inventory','Dialogue','Explorer','Camp') | Where-Object { "HollowVault.$_".StartsWith($Tests, [StringComparison]::OrdinalIgnoreCase) }
+    $scenarios = @('Traversal','Interaction','Architecture','Gate','Combat','Resource','Inventory','Dialogue','Explorer','Camp') | Where-Object { "HollowVault.$_".StartsWith($Tests, [StringComparison]::OrdinalIgnoreCase) }
     if (!$scenarios) { throw "Unknown automation filter $Tests" }
     if ($Action -in 'Test','Verify') {
         foreach ($scenario in $scenarios) { Test-Game "$editor-Cmd.exe" @($project) $scenario $false }

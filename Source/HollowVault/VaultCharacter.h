@@ -26,6 +26,9 @@ public:
 	}
 	bool TrySpendStamina(float Cost);
 	void Tick(float DeltaSeconds) override;
+	FString CombatPrompt() const;
+	void ReceiveImpact(int32 Amount);
+	void CancelCombat();
 	void Hurt(int32 Amount);
 	bool IsExhausted() const
 	{
@@ -55,6 +58,39 @@ private:
 	bool bExhausted = false;
 	bool bSprintHeld = false;
 	void FixtureDamage();
+	void StartCharge();
+	void StartBlock();
+	void EndBlock();
+	void AdvanceCombat(float Delta);
+	void CreateSounds();
+	void Cue(class USoundBase* Sound, float Pitch = 1);
+	UPROPERTY()
+	TObjectPtr<USoundBase> Rush;
+	UPROPERTY()
+	TObjectPtr<USoundBase> Resound;
+	UPROPERTY()
+	TObjectPtr<USoundBase> Chime;
+	UPROPERTY()
+	TObjectPtr<USoundBase> Bruise;
+	static constexpr float PowerTime = .48f;
+	float Charge = -1;
+	bool bBlocking = false;
+	bool bPower = false;
+	float GuardPose = 0;
+	float Windup = 0;
+	float ImpactTime() const
+	{
+		return bPower ? .25f : .16f;
+	}
+	float FinishTime() const
+	{
+		return bPower ? .68f : .44f;
+	}
+	void Strike();
+	void Contact();
+	float Elapsed = -1;
+	FString Notice;
+	float NoticeTime = 0;
 	UPROPERTY()
 	TObjectPtr<class UVaultInventory> Inventory;
 	IVaultMenu* ActiveMenu = nullptr;

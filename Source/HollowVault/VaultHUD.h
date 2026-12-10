@@ -17,10 +17,12 @@ class AVaultHUD : public AHUD
 public:
 	FVaultMeters Resources() const;
 	FVaultPage MenuPage() const;
+	FString CombatPrompt() const;
 	FString InteractionPrompt() const;
 	void DrawHUD() override;
 
 private:
+	void DrawPrompt(const FString& Prompt, float HeightFraction);
 	void DrawMeters(bool ShowFull);
 	void DrawPage(const FVaultPage& Page);
 };

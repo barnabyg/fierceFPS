@@ -9,6 +9,8 @@ Collect [camp supplies](docs/inventory.md) with E. Press Tab to inspect the pack
 
 Equip [Sunbrand](docs/equipment.md) with E or Enter in the pack. Press R outside menus to draw or stow it.
 
+Try the [echo stone](docs/combat.md) to practise quick and power actions, blocking and stamina recovery.
+
 Approach the [injured explorer](docs/dialogue.md) on the left, aim at her and press E. Use Up or Down to choose a reply, E or Enter to confirm and Esc to leave.
 
 See [health, stamina and healing](docs/resources.md) to try the damage fixture and drink Rowan tonic.

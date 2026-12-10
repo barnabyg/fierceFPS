@@ -19,6 +19,22 @@ struct FVaultItem
 	UPROPERTY()
 	FString HeldMesh;
 	UPROPERTY()
+	int32 QuickDamage = 20;
+	UPROPERTY()
+	int32 PowerDamage = 45;
+	UPROPERTY()
+	float QuickCost = 20;
+	UPROPERTY()
+	float PowerCost = 45;
+	UPROPERTY()
+	float BlockCost = 15;
+	UPROPERTY()
+	float ActionPitch = 1;
+	UPROPERTY()
+	float GestureScale = 1;
+	UPROPERTY()
+	float ActionReach = 215;
+	UPROPERTY()
 	TArray<FString> Pages;
 	UPROPERTY()
 	int32 Healing = 0;
@@ -44,6 +60,10 @@ public:
 	UVaultInventory();
 	void TickComponent(float Delta, ELevelTick TickType, FActorComponentTickFunction* Tick) override;
 	void ToggleDraw();
+	const FVaultItem* ReadyItem() const
+	{
+		return bDraw && Progress >= 1 ? FindItem(Equipped) : nullptr;
+	}
 	float DrawAmount() const
 	{
 		return Progress;

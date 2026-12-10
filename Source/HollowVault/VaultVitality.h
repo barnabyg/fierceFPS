@@ -1,0 +1,43 @@
+#pragma once
+#include "CoreMinimal.h"
+#include "Components/ActorComponent.h"
+#include "GameFramework/Actor.h"
+#include "VaultVitality.generated.h"
+
+DECLARE_MULTICAST_DELEGATE_OneParam(FVaultHit, int32);
+
+UCLASS(ClassGroup = Vault, meta = (BlueprintSpawnableComponent))
+class UVaultVitality : public UActorComponent
+{
+	GENERATED_BODY()
+public:
+	UPROPERTY(EditAnywhere)
+	FString Label;
+	UPROPERTY(EditAnywhere)
+	int32 Health = 100;
+	FVaultHit OnHit;
+	bool Hit(int32 Amount)
+	{
+		if (Health <= 0 || Amount <= 0)
+			return false;
+		Health = FMath::Max(0, Health - Amount);
+		OnHit.Broadcast(Health);
+		return true;
+	}
+};
+
+UCLASS()
+class AVaultEffigy : public AActor
+{
+	GENERATED_BODY()
+public:
+	AVaultEffigy();
+	void BeginPlay() override;
+	void Tick(float Delta) override;
+
+private:
+	UPROPERTY()
+	TObjectPtr<class UPointLightComponent> Glow;
+	float Echo = 0;
+	void Answer(int32 Remaining);
+};
