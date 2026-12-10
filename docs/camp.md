@@ -18,7 +18,7 @@ These views isolate the atmosphere work before the separate explorer and supplie
 ![Fire, split wood and camp gear](camp-Hearth.png)
 ![Lantern and gate](camp-Exit.png)
 
-[Listen to the stereo walkthrough](camp-walk.ogg). In the 48 kHz master recording, I measured the mix above 1.8 kHz during stationary intervals to emphasise crackle. The left channel rose from about −70 dBFS at the entrance to −49 beside the fire. Near the gate the channels were almost level. On returning, the left led by 9.5 dB at 15.6–16.9 s. After turning around, the right led by 12.4 dB at 17.6–18.9 s. These measurements include other sounds.
+[Listen to the stereo walkthrough](camp-walk.wav). In the 48 kHz master recording, I measured the mix above 1.8 kHz during stationary intervals to emphasise crackle. The left channel rose from about −70 dBFS at the entrance to −49 beside the fire. Near the gate the channels were almost level. On returning, the left led by 9.5 dB at 15.6–16.9 s. After turning around, the right led by 12.4 dB at 17.6–18.9 s. These measurements include other sounds.
 
 To repeat with graphics and audio output available, run `pwsh -File ./Scripts/Game.ps1 Test -Tests HollowVault.Camp -CaptureCamp`. This plays audio even when the window lacks focus. Inspect named views and moving samples under Saved/Screenshots/WindowsEditor and CampWalk.wav under Saved/BouncedWavFiles. Ordinary automated runs use fixed time and check movement silently. Capture runs use real time to keep audio aligned. Frame sampling can miss transient artefacts. Judge motion, sound balance and the visual target in free play.
 
