@@ -4,7 +4,9 @@ param(
     [string]$UE = $(if ($env:UE_ROOT) { $env:UE_ROOT } else { 'C:/Program Files/Epic Games/UE_5.8' }),
     [string]$Tests = 'HollowVault',
     [switch]$TraversalRoom,
-    [switch]$CaptureTraversal
+    [switch]$CaptureTraversal,
+    [switch]$OpenVault,
+    [switch]$CaptureArchitecture
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
@@ -64,23 +66,27 @@ try {
         Invoke-Step Analysis "$batch/Build.bat" @('HollowVaultEditor','Win64','Development',$project,
             '-WaitMutex','-StaticAnalyzer=Default','-StaticAnalyzerProjectOnly')
     }
-    $room = if ($TraversalRoom) { '-TraversalRoom' }
+    $room = if ($TraversalRoom) { '-TraversalRoom' } elseif ($OpenVault) { '-OpenVault' }
     if ($Action -eq 'Play') {
         Start-Process "$editor.exe" -WorkingDirectory $root -ArgumentList """$project"" -game -windowed $room"
     }
     function Test-Game($name, $exe, $prefix, $filter) {
         $report = "$logs/$([guid]::NewGuid())"
-        $render = if ($CaptureTraversal) {
+        $architecture = $filter -eq 'HollowVault.Architecture'
+        $scenario = if ($architecture) { '-OpenVault' } else { '-TraversalRoom' }
+        $render = if ($architecture -and $CaptureArchitecture) {
+            @('-CaptureArchitecture','-RenderOffscreen','-windowed','-ResX=1280','-ResY=720')
+        } elseif (!$architecture -and $CaptureTraversal) {
             @('-CaptureTraversal','-RenderOffscreen','-windowed','-ResX=1280','-ResY=720')
         } else { @('-nullrhi') }
         # Cooked builds omit the editor HTML report template. Require the named success event there.
         $export = if ($name -ne 'PackagedTests') { @("-ReportExportPath=$report") }
-        Invoke-Step $name $exe ($prefix + $export + $render + @('-game','-TraversalRoom','-unattended','-nosplash','-nosound',
+        Invoke-Step $name $exe ($prefix + $export + $render + @('-game',$scenario,'-unattended','-nosplash','-nosound',
             '-UseFixedTimeStep','-FPS=60','-stdout','-FullStdOutLogOutput',"-ExecCmds=Automation RunTests $filter",
             '-TestExit=Automation Test Queue Empty')) 30
         if ($name -eq 'PackagedTests') {
-            if (!(Select-String -Quiet -Path "$logs/$name.txt" -SimpleMatch 'Result={Success} Name={Traversal} Path={HollowVault.Traversal}')) {
-                throw "Packaged traversal did not pass. See $logs/$name.txt"
+            if (!(Select-String -Quiet -Path "$logs/$name.txt" -SimpleMatch "Result={Success} Name={$($filter.Split('.')[-1])} Path={$filter}")) {
+                throw "Packaged $filter did not pass. See $logs/$name.txt"
             }
             return
         }
@@ -91,7 +97,14 @@ try {
         Write-Host "$($result.succeeded) tests passed"
     }
     if ($Action -in 'Test','Verify') {
-        Test-Game Tests "$editor-Cmd.exe" @($project) $Tests
+        foreach ($filter in 'HollowVault.Traversal','HollowVault.Architecture') {
+            if ($Tests -eq 'HollowVault' -or $Tests -eq $filter) {
+                Test-Game ($filter.Split('.')[-1] + 'Tests') "$editor-Cmd.exe" @($project) $filter
+            }
+        }
+        if ($Tests -notin 'HollowVault','HollowVault.Traversal','HollowVault.Architecture') {
+            throw "Unknown test filter $Tests"
+        }
     }
     if ($Action -eq 'Verify') {
         # No third-party package manifests. Check tracked text for leaked common credentials.
@@ -103,6 +116,8 @@ try {
             '-clientconfig=Development','-build','-cook','-stage','-pak','-archive',"-archivedirectory=$root/Saved/Package",
             '-unattended','-utf8output') 180
         if (!(Test-Path 'Saved/Package/Windows/HollowVault.exe')) { throw 'Windows executable missing' }
-        Test-Game PackagedTests "$root/Saved/Package/Windows/HollowVault/Binaries/Win64/HollowVault.exe" @() 'HollowVault.Traversal'
+        foreach ($filter in 'HollowVault.Traversal','HollowVault.Architecture') {
+            Test-Game PackagedTests "$root/Saved/Package/Windows/HollowVault/Binaries/Win64/HollowVault.exe" @() $filter
+        }
     }
 } finally { Pop-Location }
