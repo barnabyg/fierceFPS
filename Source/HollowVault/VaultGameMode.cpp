@@ -152,7 +152,7 @@ void AVaultGameMode::BuildAntechamber()
 		for (int Index = 0; Index < Bays; ++Index)
 		{
 			double X = StartX + 350 * Index;
-			Place(Index % 2 ? TEXT("Bay1") : TEXT("Bay0"), X);
+			Place((Index % 2) == 0 ? TEXT("Bay0") : TEXT("Bay1"), X);
 			if (Index)
 				Place(TEXT("Rib"), X);
 		}
