@@ -1,0 +1,88 @@
+# The Hollow Vault
+
+## Play the traversal room
+
+Use Windows 11 x64, Git, PowerShell 7.2 or later, Epic's Unreal Engine 5.8.3
+with Windows support, and Visual Studio Community 2026 with **Game development
+with C++**, x64 MSVC and Windows SDK 10.0.22621.0. These tools are available
+free for eligible individual developers. Install the engine in its default
+location or set UE_ROOT to the directory containing Engine. No project generation,
+editor configuration or asset download is required.
+
+From the repository root run
+
+```powershell
+pwsh -File ./Scripts/Game.ps1 Play -TraversalRoom
+```
+
+Allow time for the first build and shader compilation. Click the game window to
+capture the mouse. Look around, walk with WASD, hold left Shift to sprint and
+press Space to jump. Walk up the steps on the left and down the other side.
+Walk into the central passage standing. Its lintel should stop you. Hold left
+Ctrl to enter, release halfway through and keep walking. You should stay low
+until clear, stand automatically and stop at the far wall. Use Alt+F4 to quit.
+
+## Verification and packaging
+
+From the repository root, the canonical check is
+
+```powershell
+pwsh -File ./Scripts/Game.ps1 Verify
+```
+
+Install clang-format 22.1.3 on PATH or via Visual Studio's LLVM tools for Verify.
+The command checks C++ formatting and Git whitespace, runs Unreal's header and
+compiler checks and MSVC static analysis, drives the running game, scans tracked
+text for common private keys and token patterns, builds a Windows Development
+package and repeats traversal in the packaged game. Logs and fresh automation
+reports go under Saved/Checks. Build, analysis and cook share Unreal intermediates
+and run in sequence. Unreal parallelises compilation. No project package manager
+dependencies exist to audit. The credential check has limited pattern coverage.
+A CI runner would need the same licensed Windows engine and toolchain installed.
+Until one is available run Verify locally on the commit being handed off.
+
+For quicker checks substitute Test to build and run headless gameplay automation,
+or Package to build, cook, archive and smoke-test Windows. Launch
+`Saved/Package/Windows/HollowVault.exe` and keep its sibling directories intact.
+Test accepts `-Tests HollowVault.Traversal`. Close running game instances before
+rebuilding. The automation injects controller key and mouse events at a fixed
+simulation rate and checks the resulting eye position and orientation. It does
+not exercise physical mouse capture or judge rendering quality.
+
+### Traversal evidence
+
+![Eye-level view of the traversal room](docs/traversal.png)
+
+Reproduce the capture with `pwsh -File ./Scripts/Game.ps1 Test -CaptureTraversal`
+on a graphics-capable machine. Look under Saved/Screenshots/WindowsEditor.
+
+On UE 5.8.3 the running game stopped at x = 3.16 m before the lintel. Eye height
+was 1.54 m standing, 0.74 m after releasing crouch under cover, 1.54 m again at
+the far wall and 2.36 m during the jump. The view rose to 2.33 m on the steps.
+The room is a collision fixture. Its plain surfaces are temporary.
+
+### Engine diagnostics
+
+Game.ps1 retains raw logs and fails on unexpected warning diagnostics. Revisit
+these exceptions whenever upgrading UE or MSVC.
+
+- UE 5.8.3 prefers MSVC 14.50. The installed 14.51.36260 emits the specific
+  non-preferred version advisory and C4996 on deprecated overrides inside Epic's
+  shipped Runtime and Editor headers. Those headers belong to the binary engine.
+  Project diagnostics remain enabled. Remove the exceptions when using the
+  preferred compiler or when Epic updates the headers.
+- In standalone headless play, LogEditorDataStorageUI reports widget factories
+  whose purpose 0 is unregistered. These are editor outliner and asset widgets
+  absent from gameplay. Recheck when the editor widget registration changes.
+
+## Assets and rights
+
+The traversal layout and lighting are original project work. The project grants
+no separate redistribution licence for original work. The empty Entry map,
+BasicShapes Cube and its default material come from Epic Games' installed engine.
+The repository references them by path. Use and distribution are subject to the
+[Unreal Engine EULA](https://www.unrealengine.com/eula/unreal). Distribute engine
+content only as permitted within the cooked product, retain proprietary notices,
+and include Epic's required Unreal Engine credits when the product has credits.
+Do not redistribute standalone engine assets with the source. No paid packs
+or third-party art are needed for this room.
