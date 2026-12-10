@@ -198,6 +198,8 @@ void AVaultGameMode::BuildAntechamber()
 
 	GetWorld()->SpawnActor<AVaultSpeaker>(FVector(795, -345, 0), FRotator(0, 112, 0));
 
+	if (FParse::Param(FCommandLine::Get(), TEXT("SampleBook")))
+		Supply({TEXT("Camp.Ledger"), TEXT("Ledger"), 1}, {55, 15, 78});
 	Place(TEXT("Portal"), 1600);
 	if (!FParse::Param(FCommandLine::Get(), TEXT("OpenVault")))
 	{

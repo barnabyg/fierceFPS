@@ -7,6 +7,7 @@ struct FVaultPage
 	TArray<FString> Rows;
 	int32 Selected = 0;
 	FString Help;
+	FString Folio;
 };
 
 class IVaultMenu

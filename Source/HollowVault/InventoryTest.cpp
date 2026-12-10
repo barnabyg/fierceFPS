@@ -129,43 +129,115 @@ public:
 			break;
 		case 15:
 			Test.TestTrue(TEXT("Tonic in reach"), Prompt.Contains(TEXT("Rowan tonic")));
-			Tap(EKeys::E);
+			Tap(EKeys::Tab);
 			break;
 		case 16:
-			Aim({610, -254, 81});
+			Test.TestTrue(TEXT("Pack offers reading"), Page.Help.Contains(TEXT("Read")));
+			Tap(EKeys::Enter);
 			break;
 		case 17:
+			Test.TestTrue(TEXT("Journal explains mural order"),
+			              Page.Title == TEXT("Field journal") && Page.Body.Contains(TEXT("left to right")) &&
+			                  Page.Body.Contains(TEXT("stone")));
+			Capture(TEXT("Journal.png"));
+			break;
+		case 18:
+			Tap(EKeys::E);
+			Tap(EKeys::Escape);
+			break;
+		case 19:
+			Test.TestTrue(TEXT("Back keeps one copy"), Page.Title == TEXT("Inventory") &&
+			                                               Page.Rows.Num() == 1 &&
+			                                               Page.Rows[0] == TEXT("Field journal   x1"));
+			Tap(EKeys::E);
+			break;
+		case 20:
+			Test.TestEqual(TEXT("Can reread"), Page.Title, FString(TEXT("Field journal")));
+			Tap(EKeys::Escape);
+			Tap(EKeys::Tab);
+			break;
+		case 21:
+			Test.TestTrue(TEXT("Reading left tonic untouched"), Prompt.Contains(TEXT("Rowan tonic")));
+			Tap(EKeys::E);
+			break;
+		case 22:
+			Aim({610, -254, 81});
+			break;
+		case 23:
 			Test.TestTrue(TEXT("Sword in reach"), Prompt.Contains(TEXT("Sunbrand")));
 			Tap(EKeys::E);
 			break;
-		case 18:
+		case 24:
 			Tap(EKeys::Tab);
 			break;
-		case 19:
+		case 25:
 			Test.TestEqual(TEXT("Three distinct pickups"), Page.Rows.Num(), 3);
 			Capture(TEXT("Inventory.png"));
 			break;
-		case 20:
+		case 26:
 			Tap(EKeys::Down);
 			break;
-		case 21:
+		case 27:
 			Test.TestTrue(TEXT("Inspect tonic"), Page.Selected == 1 && Page.Rows.IsValidIndex(1) &&
 			                                         Page.Rows[1] == TEXT("Rowan tonic   x1") &&
 			                                         Page.Body.Contains(TEXT("berries")));
 			Tap(EKeys::Down);
 			break;
-		case 22:
+		case 28:
 			Test.TestTrue(TEXT("Inspect sword"), Page.Selected == 2 && Page.Rows.IsValidIndex(2) &&
 			                                         Page.Rows[2] == TEXT("Sunbrand   x1") &&
 			                                         Page.Body.Contains(TEXT("silvered")));
 			Tap(EKeys::Up);
 			break;
-		case 23:
+		case 29:
 			Test.TestEqual(TEXT("Up selects previous item"), Page.Selected, 1);
 			Tap(EKeys::Tab);
 			break;
-		case 24:
+		case 30:
 			Test.TestTrue(TEXT("Tab dismisses"), Page.Title.IsEmpty());
+			Aim({665, -220, 81});
+			break;
+		case 31:
+			Test.TestTrue(TEXT("Second book in reach"), Prompt.Contains(TEXT("Watch ledger")));
+			Tap(EKeys::E);
+			break;
+		case 32:
+			Tap(EKeys::Tab);
+			break;
+		case 33:
+			Tap(EKeys::Down);
+			break;
+		case 34:
+			Tap(EKeys::Down);
+			break;
+		case 35:
+			Tap(EKeys::Enter);
+			break;
+		case 36:
+			Test.TestTrue(TEXT("Ledger opens at first entry"), Page.Body.Contains(TEXT("First bell")));
+			Tap(EKeys::Down);
+			break;
+		case 37:
+			Test.TestTrue(TEXT("Long middle entry"), Page.Body.Contains(TEXT("under the floor")));
+			Capture(TEXT("Ledger.png"));
+			break;
+		case 38:
+			Tap(EKeys::Down);
+			break;
+		case 39:
+			Test.TestTrue(TEXT("Final entry"), Page.Body.Contains(TEXT("Last bell")));
+			Tap(EKeys::Up);
+			break;
+		case 40:
+			Test.TestTrue(TEXT("Turn back"), Page.Body.Contains(TEXT("Second bell")));
+			Tap(EKeys::Tab);
+			break;
+		case 41:
+			Test.TestTrue(TEXT("Tab restores same selection"),
+			              Page.Title == TEXT("Inventory") && Page.Selected == 3);
+			Tap(EKeys::Tab);
+			break;
+		case 42:
 			Start = Eye;
 			Facing = Look;
 			Mouse();

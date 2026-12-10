@@ -9,6 +9,7 @@ param(
     [switch]$OpenVault,
     [switch]$CaptureCamp,
     [switch]$CaptureInventory,
+    [switch]$SampleBook,
     [switch]$CaptureArchitecture,
     [switch]$InteractionRoom,
     [switch]$CaptureInteractions,
@@ -76,6 +77,7 @@ try {
     if (@($TraversalRoom,$InteractionRoom,$OpenVault,$DialogueRoom | Where-Object { $_ }).Count -gt 1) { throw "Choose one room" }
     $room = if ($DialogueRoom) { '-DialogueRoom' } elseif ($InteractionRoom) { '-InteractionRoom' } elseif ($TraversalRoom) { '-TraversalRoom' } elseif ($OpenVault) { '-OpenVault' }
     if ($Action -eq 'Play') {
+        if ($SampleBook) { $room += " -SampleBook" }
         Start-Process "$editor.exe" -WorkingDirectory $root -ArgumentList """$project"" -game -windowed $room"
     }
     function Test-Game($exe, $prefix, $scenario, $packaged) {
@@ -85,7 +87,7 @@ try {
             'Architecture' { '-OpenVault' }
             'Camp' { @() }
             'Gate' { @() }
-            'Inventory' { @() }
+            'Inventory' { '-SampleBook' }
             'Explorer' { @() }
             default { "-${scenario}Room" }
         })
@@ -97,7 +99,8 @@ try {
             elseif ($scenario -eq 'Traversal' -and $CaptureTraversal) { '-CaptureTraversal' }
         $report = "$logs/$([guid]::NewGuid())"
         $render = if ($capture) {
-            @($capture,'-RenderOffscreen','-windowed','-ResX=1280','-ResY=720')
+            $size = if ($scenario -eq 'Inventory') { '-ForceRes','-ResX=2560','-ResY=1440' } else { '-ResX=1280','-ResY=720' }
+            @($capture,'-RenderOffscreen','-windowed') + $size
         } else { @('-nullrhi') }
         # Cooked builds omit the editor HTML report template. Require the named success event there.
         $export = if (!$packaged) { @("-ReportExportPath=$report") }

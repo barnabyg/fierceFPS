@@ -26,6 +26,8 @@ bool UVaultInventory::Consume(FName Item)
 		return false;
 	if (--Owned[Index].Quantity == 0)
 	{
+		if (Index == Selected)
+			Leaf = INDEX_NONE;
 		Owned.RemoveAt(Index);
 		if (Selected > Index || Selected == Owned.Num())
 			Selected = FMath::Max(0, Selected - 1);
@@ -42,22 +44,51 @@ FVaultPage UVaultInventory::Page() const
 		View.Body = TEXT("Your pack is empty.");
 		return View;
 	}
+	const auto& Item = *FindItem(Owned[Selected].Item);
+	if (Item.Pages.IsValidIndex(Leaf))
+	{
+		View.Title = Item.Label;
+		View.Body = Item.Pages[Leaf];
+		View.Folio = FString::Printf(TEXT("%d   /   %d"), Leaf + 1, Item.Pages.Num());
+		View.Help = Item.Pages.Num() > 1 ? TEXT("Up / Down   Turn page       Esc / Tab   Back to pack")
+		                                 : TEXT("Esc / Tab   Back to pack");
+		return View;
+	}
 	View.Selected = Selected;
 	View.Help = TEXT("Up / Down   Inspect      Esc   Close");
 	for (const auto& Stack : Owned)
 	{
-		const auto& Item = *FindItem(Stack.Item);
-		View.Rows.Add(FString::Printf(TEXT("%s   x%d"), *Item.Label, Stack.Quantity));
+		View.Rows.Add(FString::Printf(TEXT("%s   x%d"), *FindItem(Stack.Item)->Label, Stack.Quantity));
 	}
-	View.Body = FindItem(Owned[Selected].Item)->Description;
+	View.Body = Item.Description;
+	if (!Item.Pages.IsEmpty())
+		View.Help = TEXT("Up / Down   Inspect      E   Read      Esc   Close");
 	return View;
 }
 void UVaultInventory::Select(int32 Delta)
 {
-	if (!Owned.IsEmpty())
+	if (Leaf != INDEX_NONE)
+		Leaf = FMath::Clamp(Leaf + Delta, 0, FindItem(Owned[Selected].Item)->Pages.Num() - 1);
+	else if (!Owned.IsEmpty())
 		Selected = FMath::Clamp(Selected + Delta, 0, Owned.Num() - 1);
+}
+void UVaultInventory::Confirm()
+{
+	if (!Owned.IsValidIndex(Selected) || Leaf != INDEX_NONE)
+		return;
+	const auto& Item = *FindItem(Owned[Selected].Item);
+	if (!Item.Pages.IsEmpty())
+	{
+		Leaf = 0;
+		return;
+	}
 }
 void UVaultInventory::Cancel()
 {
+	if (Leaf != INDEX_NONE)
+	{
+		Leaf = INDEX_NONE;
+		return;
+	}
 	CastChecked<AVaultCharacter>(GetOwner())->CloseMenu();
 }

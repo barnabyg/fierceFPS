@@ -19,7 +19,21 @@ Close the pack, take the journal with E and press E again without moving. Collec
 
 ## Extend item actions
 
-Use the character's `UVaultInventory` component. `Has(Item)` checks ownership by definition ID. `Consume(Item)` spends one unit from the first matching stack and returns false if none remains. The current menu only inspects items. To add a selected-item action, handle it in `Confirm`, show the binding in `Page().Help` and spend the item only when its effect succeeds. Gate separate world actions with `AVaultCharacter::HasMenu()`. The player can already revisit the journal by selecting it.
+Use the character's `UVaultInventory` component. `Has(Item)` checks ownership by definition ID. `Consume(Item)` spends one unit from the first matching stack and returns false if none remains. Handle selected-item actions in `Confirm`, show the binding in `Page().Help` and spend an item only when its effect succeeds. Gate separate world actions with `AVaultCharacter::HasMenu()`.
+
+## Read the journal and a longer sample
+
+With the same prerequisites, run this from the repository root in PowerShell 7.
+
+```powershell
+pwsh -File ./Scripts/Game.ps1 Play -SampleBook
+```
+
+Take the Field journal on the left of the supply table. Aim at the flask, press Tab and select the journal. E or Enter should open Runa's instructions for matching the mural. Press E again while reading. Escape should return to the same single copy, ready to reread. Close the pack and check that the flask is still there.
+
+The switch adds the Watch ledger at the right end of the table. Collect it and open it from the pack. Down advances from first bell to second bell to last bell. Up turns back. Tab or Escape returns to the selected entry, then to play.
+
+To write another book, add `Pages=("First passage.","Next passage.")` to an item in `Config/DefaultGame.ini`. Each string starts a new page. Keep each to a short paragraph like the ledger entries. The reader wraps words and scales down dense pages. Split longer prose across more entries to retain large type. Relaunch after edits.
 
 ## Sources
 
@@ -40,4 +54,10 @@ Repeat the controller scenario and captures with `pwsh -File ./Scripts/Game.ps1 
 
 ![Journal, flask and sword on the camp table](Supplies.png)
 
-![Journal clue and quantities in the pack](Inventory.png)
+![Descriptions and quantities in the pack](Inventory.png)
+
+The same scenario opens the journal beside the flask, returns to the pack, reopens the journal and turns through the ledger in both directions. These 2560 × 1440 game captures show the clue and the longest ledger entry.
+
+![Field journal mural instructions](Journal.png)
+
+![Second bell in the Watch ledger](Ledger.png)

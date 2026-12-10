@@ -69,6 +69,29 @@ void AVaultHUD::DrawPage(const FVaultPage& Page)
 	}
 	if (!Line.IsEmpty())
 		Lines.Add(Line);
+	if (!Page.Folio.IsEmpty())
+	{
+		const float Left = Canvas->ClipX * .5f - 256 * S, Top = Canvas->ClipY * .5f - 198 * S;
+		const float Margin = Left + 38 * S;
+		const FLinearColor Rule(.34f, .19f, .07f);
+		DrawRect(FLinearColor(0, 0, 0, .43f), 0, 0, Canvas->ClipX, Canvas->ClipY);
+		DrawRect(FLinearColor(.031f, .021f, .015f, .98f), Left, Top, 512 * S, 396 * S);
+		DrawRect(Gold, Left, Top, 512 * S, 1.5f * S);
+		DrawRect(Rule, Left + 12 * S, Top + 2 * S, S, 394 * S);
+		DrawText(Page.Title, Gold, Margin, Top + 24 * S, Font, 1.8f * S);
+		DrawText(Page.Folio, Gold, Left + 474 * S - Width(Page.Folio), Top + 35 * S, Font, S);
+		DrawRect(Rule, Margin, Top + 72 * S, 436 * S, S);
+		const float BodyScale = FMath::Min(1.16f, 242.f / (24.f * FMath::Max(1, Lines.Num())));
+		float Baseline = Top + 94 * S;
+		for (const auto& Text : Lines)
+		{
+			DrawText(Text, Ivory, Margin, Baseline, Font, S * BodyScale);
+			Baseline += 24 * S * BodyScale;
+		}
+		DrawRect(Rule, Margin, Top + 340 * S, 436 * S, S);
+		DrawText(Page.Help, Gold, Margin, Top + 358 * S, Font, S);
+		return;
+	}
 	const int32 Count = FMath::Min(6, Page.Rows.Num());
 	const int32 First = FMath::Clamp(Page.Selected - Count + 1, 0, Page.Rows.Num() - Count);
 	const float H = (110 + 24 * Lines.Num() + 29 * Count) * S;

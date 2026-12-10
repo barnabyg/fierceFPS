@@ -87,7 +87,7 @@ void AVaultCharacter::CloseMenu()
 void AVaultCharacter::ToggleInventory()
 {
 	if (ActiveMenu == Inventory.Get())
-		CloseMenu();
+		Inventory->Cancel();
 	else
 		OpenMenu(*Inventory);
 }

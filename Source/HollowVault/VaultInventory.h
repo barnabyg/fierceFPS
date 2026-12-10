@@ -16,6 +16,8 @@ struct FVaultItem
 	FString Description;
 	UPROPERTY()
 	FString Mesh;
+	UPROPERTY()
+	TArray<FString> Pages;
 };
 
 USTRUCT()
@@ -41,9 +43,7 @@ public:
 	bool Consume(FName Item);
 	FVaultPage Page() const override;
 	void Select(int32 Delta) override;
-	void Confirm() override
-	{
-	}
+	void Confirm() override;
 	void Cancel() override;
 
 private:
@@ -51,4 +51,5 @@ private:
 	TArray<FVaultItem> Items;
 	TArray<FVaultStack> Owned;
 	int32 Selected = 0;
+	int32 Leaf = INDEX_NONE;
 };
