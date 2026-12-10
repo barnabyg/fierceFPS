@@ -3,6 +3,8 @@ param(
     [ValidateSet('Play','Test','Package','Verify')] [string]$Action = 'Play',
     [string]$UE = $(if ($env:UE_ROOT) { $env:UE_ROOT } else { 'C:/Program Files/Epic Games/UE_5.8' }),
     [string]$Tests = 'HollowVault',
+    [switch]$DialogueRoom,
+    [switch]$CaptureDialogue,
     [switch]$TraversalRoom,
     [switch]$OpenVault,
     [switch]$CaptureArchitecture,
@@ -69,8 +71,8 @@ try {
         Invoke-Step Analysis "$batch/Build.bat" @('HollowVaultEditor','Win64','Development',$project,
             '-WaitMutex','-StaticAnalyzer=Default','-StaticAnalyzerProjectOnly')
     }
-    if (($TraversalRoom -and $InteractionRoom) -or ($OpenVault -and ($TraversalRoom -or $InteractionRoom))) { throw "Choose one room" }
-    $room = if ($InteractionRoom) { '-InteractionRoom' } elseif ($TraversalRoom) { '-TraversalRoom' } elseif ($OpenVault) { '-OpenVault' }
+    if (@($TraversalRoom,$InteractionRoom,$OpenVault,$DialogueRoom | Where-Object { $_ }).Count -gt 1) { throw "Choose one room" }
+    $room = if ($DialogueRoom) { '-DialogueRoom' } elseif ($InteractionRoom) { '-InteractionRoom' } elseif ($TraversalRoom) { '-TraversalRoom' } elseif ($OpenVault) { '-OpenVault' }
     if ($Action -eq 'Play') {
         Start-Process "$editor.exe" -WorkingDirectory $root -ArgumentList """$project"" -game -windowed $room"
     }
@@ -80,9 +82,11 @@ try {
         $fixture = @(switch ($scenario) {
             'Architecture' { '-OpenVault' }
             'Gate' { @() }
+            'Explorer' { @() }
             default { "-${scenario}Room" }
         })
-        $capture = if ($scenario -eq 'Interaction' -and $CaptureInteractions) { '-CaptureInteractions' }
+        $capture = if ($scenario -in 'Dialogue','Explorer' -and $CaptureDialogue) { '-CaptureDialogue' }
+            elseif ($scenario -eq 'Interaction' -and $CaptureInteractions) { '-CaptureInteractions' }
             elseif ($scenario -eq 'Architecture' -and $CaptureArchitecture) { '-CaptureArchitecture' }
             elseif ($scenario -eq 'Traversal' -and $CaptureTraversal) { '-CaptureTraversal' }
         $report = "$logs/$([guid]::NewGuid())"
@@ -106,7 +110,7 @@ try {
         }
         Write-Host "$($result.succeeded) tests passed"
     }
-    $scenarios = @('Traversal','Interaction','Architecture','Gate','Inventory') | Where-Object { "HollowVault.$_".StartsWith($Tests, [StringComparison]::OrdinalIgnoreCase) }
+    $scenarios = @('Traversal','Interaction','Architecture','Gate','Inventory','Dialogue','Explorer') | Where-Object { "HollowVault.$_".StartsWith($Tests, [StringComparison]::OrdinalIgnoreCase) }
     if (!$scenarios) { throw "Unknown automation filter $Tests" }
     if ($Action -in 'Test','Verify') {
         foreach ($scenario in $scenarios) { Test-Game "$editor-Cmd.exe" @($project) $scenario $false }

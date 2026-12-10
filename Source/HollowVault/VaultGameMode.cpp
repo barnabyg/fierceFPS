@@ -1,5 +1,6 @@
 #include "VaultGameMode.h"
 #include "VaultCharacter.h"
+#include "VaultSpeaker.h"
 #include "VaultHUD.h"
 #include "VaultDoor.h"
 #include "Misc/CommandLine.h"
@@ -32,6 +33,23 @@ void AVaultGameMode::InitGame(const FString& MapName, const FString& Options, FS
 	Super::InitGame(MapName, Options, ErrorMessage);
 	if (FParse::Param(FCommandLine::Get(), TEXT("InteractionRoom")))
 		BuildInteractionRoom();
+	else if (FParse::Param(FCommandLine::Get(), TEXT("DialogueRoom")))
+	{
+		BuildTraversalRoom();
+		auto* Exposure = GetWorld()->SpawnActor<APostProcessVolume>();
+		Exposure->bUnbound = true;
+		Exposure->Settings.bOverride_AutoExposureBias = true;
+		Exposure->Settings.AutoExposureBias = -1.5f;
+		GetWorld()->SpawnActor<AVaultSpeaker>(FVector(160, 0, 0), FRotator(0, 180, 0));
+		auto* Tor = GetWorld()->SpawnActor<AVaultSpeaker>(FVector(0, 150, 0), FRotator(0, -90, 0));
+		Tor->Conversation = {
+		    TEXT("Tor"),
+		    {{TEXT("Greeting"),
+		      FVaultLine{TEXT("You came over the ridge? The thaw took the bridge last night."),
+		                 {{TEXT("How can I get home?"), TEXT("River")}}}},
+		     {TEXT("River"),
+		      FVaultLine{TEXT("Follow the river down to the ferry. My sister will take you across."), {}}}}};
+	}
 	else if (FParse::Param(FCommandLine::Get(), TEXT("TraversalRoom")))
 		BuildTraversalRoom();
 	else
@@ -161,6 +179,8 @@ void AVaultGameMode::BuildAntechamber()
 	Place(TEXT("EndWall"), -150);
 	Place(TEXT("Portal"), 200);
 	Hall(200, 4);
+	GetWorld()->SpawnActor<AVaultSpeaker>(FVector(795, -345, 0), FRotator(0, 112, 0));
+
 	Place(TEXT("Portal"), 1600);
 	if (!FParse::Param(FCommandLine::Get(), TEXT("OpenVault")))
 	{
