@@ -1,11 +1,13 @@
 """Run in Blender 5.2 from the project root. Coordinates below are centimetres."""
+
 import math
 import sys
 from pathlib import Path
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).parent))
-from VaultCuts import box, export, lozenge, prism, ring, rng
+# Blender needs the path and bytecode setup above until these are installed modules.
+from VaultCuts import box, export, lozenge, prism, ring, rng  # noqa: E402
 
 # Two bond patterns interrupt long sight lines. The backing closes bevel seams.
 for variant in range(2):

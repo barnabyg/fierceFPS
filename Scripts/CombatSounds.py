@@ -25,14 +25,19 @@ def cue(name, duration, tones=(), air=0, swell=False):
         out.setparams((1, 2, rate, 0, "NONE", ""))
         out.writeframes(pcm.tobytes())
     task = ue.AssetImportTask()
-    for key, value in dict(filename=str(path.absolute()), destination_path="/Game/Supplies",
-                           automated=True, replace_existing=True, save=True).items():
+    for key, value in dict(
+        filename=str(path.absolute()),
+        destination_path="/Game/Supplies",
+        automated=True,
+        replace_existing=True,
+        save=True,
+    ).items():
         task.set_editor_property(key, value)
     ue.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
     assert task.imported_object_paths
 
 
-cue("Rush", .22, air=1.6, swell=True)
-cue("Resound", .42, (96, 151, 421, 883), .65)
-cue("Chime", .62, (647, 984, 1733, 2410), .25)
-cue("Bruise", .32, (60, 83, 122), .65)
+cue("Rush", 0.22, air=1.6, swell=True)
+cue("Resound", 0.42, (96, 151, 421, 883), 0.65)
+cue("Chime", 0.62, (647, 984, 1733, 2410), 0.25)
+cue("Bruise", 0.32, (60, 83, 122), 0.65)

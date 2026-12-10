@@ -9,7 +9,7 @@ rng = random.Random(725)
 rate = 44100
 for name, duration in (("Grind", 0.46), ("Lift", 1.65)):
     samples = array("h")
-    bass = grit = impact = 0
+    bass = grit = impact = 0.0
     stop = duration - (0.06 if name == "Grind" else 0.64)
     for i in range(round(duration * rate)):
         t = i / rate

@@ -6,9 +6,14 @@ from pathlib import Path
 
 import bpy
 
+x: float
+y: float
+z: float
+
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from vault_geometry import (
+# Blender needs the path and bytecode setup above until these are installed modules.
+from vault_geometry import (  # noqa: E402
     box,
     colors,
     dark,
@@ -259,7 +264,7 @@ export("Hood")
 # Seamless mottling and fine thread grain, shared by the dyed surfaces.
 size = 256
 grain = bpy.data.images.new("Grain", size, size)
-pixels = []
+pixels: list[float] = []
 for y in range(size):
     for x in range(size):
         u, v = m.tau * x / size, m.tau * y / size

@@ -96,6 +96,8 @@ def export(name):
 
 for i in range(4):
     box(0, (i - 1.5) * 18, 75, 160, 17.9, 6, "Oak", 0.55)
+x: float
+y: float
 for x in (-61, 61):
     for y in (-24, 24):
         box(x, y, 36, 10, 10, 72, "Oak", 0.8)
@@ -150,7 +152,7 @@ for x in range(-47, -31, 2):
 turn([(-52, 1.4), (-50, 2.7), (-48, 2.7), (-47, 1.65)], "Bronze", True)
 box(-30, 0, 4.25, 4, 4, 0.6, "Bronze", 0.1, 45)
 box(-30, 0, 4.6, 2, 2, 0.4, "Ruby", 0.1, 45)
-verts = []
+verts: list[tuple[float, float, float]] = []
 for x, w, h in [(-29, 3.6, 0.75), (37, 2, 0.45), (52, 0.08, 0.06)]:
     verts.extend(
         (x / 100, y / 100, (2.7 + z) / 100)

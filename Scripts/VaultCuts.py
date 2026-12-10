@@ -13,7 +13,18 @@ out = Path.cwd() / "Saved"
 bpy.ops.wm.read_factory_settings(use_empty=True)
 materials = {
     name: bpy.data.materials.new(name)
-    for name in ("Ashlar", "Flagstone", "Moss", "Oak", "Granite", "Bronze", "Iron", "Ice", "Silver", "Hide")
+    for name in (
+        "Ashlar",
+        "Flagstone",
+        "Moss",
+        "Oak",
+        "Granite",
+        "Bronze",
+        "Iron",
+        "Ice",
+        "Silver",
+        "Hide",
+    )
 }
 parts = []
 
@@ -61,7 +72,7 @@ def prism(x, depth, points, *args):
         [(x + d, y, z) for d in (-depth / 2, depth / 2) for y, z in points],
         [list(range(n)), list(range(n, 2 * n))]
         + [(i, (i + 1) % n, (i + 1) % n + n, i + n) for i in range(n)],
-        *args
+        *args,
     )
 
 
@@ -73,7 +84,7 @@ def box(x, y, z, depth, width, height, *args):
             (y + a * width / 2, z + b * height / 2)
             for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))
         ],
-        *args
+        *args,
     )
 
 

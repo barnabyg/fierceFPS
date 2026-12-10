@@ -28,12 +28,14 @@ function Invoke-Step($name, $exe, [string[]]$arguments, [double]$minutes = 90, [
     $start.RedirectStandardOutput = $true
     $start.RedirectStandardError = $true
     Write-Information -InformationAction Continue -MessageData "Running $name"
-    $p = [Diagnostics.Process]::Start($start)
     $log = "$LogDirectory/$name.txt"
     $errorLog = "$LogDirectory/$name.stderr.txt"
     $stdout = [IO.File]::Create($log)
-    $stderr = [IO.File]::Create($errorLog)
+    $stderr = $null
+    $p = $null
     try {
+        $stderr = [IO.File]::Create($errorLog)
+        $p = [Diagnostics.Process]::Start($start)
         $outCopy = $p.StandardOutput.BaseStream.CopyToAsync($stdout)
         $errCopy = $p.StandardError.BaseStream.CopyToAsync($stderr)
         $timedOut = !$p.WaitForExit([int]($minutes * 60000))
@@ -45,10 +47,11 @@ function Invoke-Step($name, $exe, [string[]]$arguments, [double]$minutes = 90, [
             throw "Output pipes did not close. See $log and $errorLog"
         }
         $exitCode = $p.ExitCode
-    } finally {
+    }
+    finally {
         $stdout.Dispose()
-        $stderr.Dispose()
-        $p.Dispose()
+        if ($stderr) { $stderr.Dispose() }
+        if ($p) { $p.Dispose() }
     }
     [IO.File]::AppendAllText($log, [Environment]::NewLine + [IO.File]::ReadAllText($errorLog))
     if ($timedOut) { throw "$name timed out after $minutes minutes. See $log" }

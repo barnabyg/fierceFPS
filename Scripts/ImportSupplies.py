@@ -66,14 +66,20 @@ for name, colour, metallic, roughness in (
     edit.recompile_material(mat)
     lib.save_loaded_asset(mat)
 
-names = ("Trestle", "FieldBook", "Flask", "Sunbrand")
+names: tuple[str, ...] = ("Trestle", "FieldBook", "Flask", "Sunbrand")
 if "-TreasuryAssets" in u.SystemLibrary.get_command_line():
     names = ("Namesake", "SunSeat", "Standard")
     mats["Granite"] = lib.load_asset("/Game/Vault/M_Granite")
     if not lib.does_asset_exist(dest + "/M_Ice"):
         mat = tools.create_asset("M_Ice", dest, u.Material, u.MaterialFactoryNew())
-        connect(put(node(u.MaterialExpressionConstant3Vector, 0),
-                    constant=u.LinearColor(.04, 2.8, 3.8, 1)), "", "EMISSIVE_COLOR")
+        connect(
+            put(
+                node(u.MaterialExpressionConstant3Vector, 0),
+                constant=u.LinearColor(0.04, 2.8, 3.8, 1),
+            ),
+            "",
+            "EMISSIVE_COLOR",
+        )
         edit.recompile_material(mat)
         lib.save_loaded_asset(mat)
     mats["Ice"] = lib.load_asset(dest + "/M_Ice")

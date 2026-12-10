@@ -58,7 +58,16 @@ From the repository root, the canonical check is
 pwsh -File ./Scripts/Game.ps1 Verify
 ```
 
-Install clang-format 22.1.3 on PATH or via Visual Studio's LLVM tools for Verify.
+For Verify, install Python 3.12 and the pinned check tools once from PowerShell 7.4 or newer (or install clang-format 22.1.3 through Visual Studio).
+
+```powershell
+python -m pip install clang-format==22.1.3 ruff==0.14.10 mypy==1.19.1
+Install-PSResource PSScriptAnalyzer -Version 1.24.0 -Scope CurrentUser -TrustRepository
+```
+
+Hosted Windows CI runs `pwsh -File ./Scripts/Portable.ps1` on pushes and pull requests. It checks tracked C++ formatting, Git whitespace, Python formatting, lint and types, PowerShell formatting and static diagnostics, runner failure handling and credential patterns. Fix PowerShell formatting with the pinned module's default Invoke-Formatter. Python checking covers unannotated bodies but cannot validate embedded Blender and Unreal APIs or optional audio libraries without portable stubs. Revisit those named imports when stubs are available. Blender scripts defer local imports until the host path is set. Their inline E402 exceptions can go when the helpers are installed modules. The optional art downloader compares Poly Haven's MD5 transfer checksums over HTTPS. Switch to a stronger digest when the provider supplies one.
+
+Full Verify includes these portable checks.
 The command checks C++ formatting and Git whitespace, runs Unreal's header and
 compiler checks and MSVC static analysis, drives the running game, scans tracked
 text for common private keys and token patterns, builds a Windows Development
@@ -70,8 +79,7 @@ runs collect failures across the suite. Setting CI stops at the first failure.
 Both build targets wait for UnrealBuildTool. Packaging waits for AutomationTool
 because worktrees share the installed engine. Unreal parallelises compilation. No project package manager
 dependencies exist to audit. The credential check has limited pattern coverage.
-A CI runner would need the same licensed Windows engine and toolchain installed.
-Until one is available run Verify locally on the commit being handed off.
+The hosted runner has no licensed Unreal installation. Run Verify locally on the exact handoff commit for the Unreal compiler, MSVC analysis, gameplay, cook and packaged checks. Keep GPU reviews local too.
 
 For quicker checks substitute Test to build and run headless gameplay automation,
 or Package to build, cook, archive and smoke-test Windows. Launch

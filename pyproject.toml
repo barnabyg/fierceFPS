@@ -1,0 +1,17 @@
+[tool.ruff]
+required-version = "==0.14.10"
+cache-dir = "Saved/ruff"
+
+[tool.mypy]
+python_version = "3.12"
+explicit_package_bases = true
+mypy_path = ["Scripts", "Scripts/Explorer"]
+check_untyped_defs = true
+warn_unused_ignores = true
+cache_dir = "Saved/mypy"
+
+# Embedded APIs and optional audio libraries have no bundled project stubs.
+# Revisit each entry when its host ships portable typing information.
+[[tool.mypy.overrides]]
+module = ["bpy", "bmesh", "mathutils", "unreal", "numpy", "scipy", "soundfile"]
+ignore_missing_imports = true

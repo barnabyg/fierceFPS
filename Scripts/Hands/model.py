@@ -6,7 +6,8 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "Explorer"))
-from vault_geometry import export, faces, line, oval, surface, tube, verts
+# Blender needs the path and bytecode setup above until these are installed modules.
+from vault_geometry import export, faces, line, oval, surface, tube, verts  # noqa: E402
 
 variant = "--frost" in sys.argv
 leather, seam, pad, thread = "784932", "352523", "532f24", "c39760"
@@ -205,11 +206,14 @@ for face in [-1, 1]:
             (75, 1.9, 0.48),
             (89, 0.025, 0.01),
         ]:
-            a, b = [(face * x * h, y * w, z) for y, x in profile[i : i + 2]]
+            left, right = [(face * x * h, y * w, z) for y, x in profile[i : i + 2]]
             rows.append(
-                [a, b, (b[0] - face * 0.025, b[1], z), (a[0] - face * 0.025, a[1], z)][
-                    ::face
-                ]
+                [
+                    left,
+                    right,
+                    (right[0] - face * 0.025, right[1], z),
+                    (left[0] - face * 0.025, left[1], z),
+                ][::face]
             )
         surface(rows, c)
 facets = range(first_facet, len(faces))

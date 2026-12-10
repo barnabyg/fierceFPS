@@ -1,6 +1,6 @@
 #requires -Version 7.2
 param(
-    [ValidateSet('Play','Test','Package','Verify')] [string]$Action = 'Play',
+    [ValidateSet('Play', 'Test', 'Package', 'Verify')] [string]$Action = 'Play',
     [string]$UE = $(if ($env:UE_ROOT) { $env:UE_ROOT } else { 'C:/Program Files/Epic Games/UE_5.8' }),
     [string]$Tests = 'HollowVault',
     [switch]$CombatRoom,
@@ -29,7 +29,7 @@ param(
     [switch]$CaptureTraversal
 )
 $ErrorActionPreference = 'Stop'
-if (@($ReviewVault,$ReviewAdventure,$Launch | Where-Object { $_ }).Count -gt 1) {
+if (@($ReviewVault, $ReviewAdventure, $Launch | Where-Object { $_ }).Count -gt 1) {
     throw 'Choose one of -ReviewVault, -ReviewAdventure or -Launch'
 }
 if (($ReviewVault -or $ReviewAdventure -or $Launch) -and $Action -ne 'Package') {
@@ -47,23 +47,14 @@ New-Item -ItemType Directory -Force $logs | Out-Null
 Push-Location $root
 try {
     if ($Action -eq 'Verify') {
-        $format = (Get-Command clang-format.exe -ErrorAction Ignore).Source
-        if (!$format) {
-            $format = (Get-Item 'C:/Program Files/Microsoft Visual Studio/*/*/VC/Tools/Llvm/x64/bin/clang-format.exe' |
-                Select-Object -Last 1).FullName
-        }
-        if ((& $format --version) -notmatch 'version 22\.1\.3 ') { throw 'Install clang-format 22.1.3' }
-        $files = (Get-ChildItem Source -Recurse -Include *.cpp,*.h).FullName
-        Invoke-Step Format $format (@('--dry-run','--Werror') + $files)
-        git diff --check HEAD
-        if ($LASTEXITCODE) { throw 'Whitespace check failed' }
+        & "$PSScriptRoot/Portable.ps1" -SourceOnly
     }
-    Invoke-Step Build "$batch/Build.bat" @('HollowVaultEditor','Win64','Development',$project,'-WaitMutex','-NoHotReloadFromIDE')
+    Invoke-Step Build "$batch/Build.bat" @('HollowVaultEditor', 'Win64', 'Development', $project, '-WaitMutex', '-NoHotReloadFromIDE')
     if ($Action -eq 'Verify') {
-        Invoke-Step Analysis "$batch/Build.bat" @('HollowVaultEditor','Win64','Development',$project,
-            '-WaitMutex','-StaticAnalyzer=Default','-StaticAnalyzerProjectOnly')
+        Invoke-Step Analysis "$batch/Build.bat" @('HollowVaultEditor', 'Win64', 'Development', $project,
+            '-WaitMutex', '-StaticAnalyzer=Default', '-StaticAnalyzerProjectOnly')
     }
-    if (@($CombatRoom,$TreasuryRoom,$ResourceRoom,$TraversalRoom,$InteractionRoom,$OpenVault,$DialogueRoom | Where-Object { $_ }).Count -gt 1) { throw "Choose one room" }
+    if (@($CombatRoom, $TreasuryRoom, $ResourceRoom, $TraversalRoom, $InteractionRoom, $OpenVault, $DialogueRoom | Where-Object { $_ }).Count -gt 1) { throw "Choose one room" }
     $room = if ($CombatRoom) { '-CombatRoom' } elseif ($TreasuryRoom) { '-TreasuryRoom' } elseif ($ResourceRoom) { '-ResourceRoom' } elseif ($DialogueRoom) { '-DialogueRoom' } elseif ($InteractionRoom) { '-InteractionRoom' } elseif ($TraversalRoom) { '-TraversalRoom' } elseif ($OpenVault) { '-OpenVault' }
     if ($Action -eq 'Play') {
         if ($FrostKeeper) { $room += " -FrostKeeper" }
@@ -71,22 +62,22 @@ try {
         Start-Process "$editor.exe" -WorkingDirectory $root -ArgumentList """$project"" -game -windowed $room"
     }
     $cases = [ordered]@{
-        Traversal = @{ Fixture = '-TraversalRoom'; Capture = if ($CaptureTraversal) { '-CaptureTraversal' } }
-        Interaction = @{ Fixture = '-InteractionRoom'; Capture = if ($CaptureInteractions) { '-CaptureInteractions' } }
+        Traversal    = @{ Fixture = '-TraversalRoom'; Capture = if ($CaptureTraversal) { '-CaptureTraversal' } }
+        Interaction  = @{ Fixture = '-InteractionRoom'; Capture = if ($CaptureInteractions) { '-CaptureInteractions' } }
         Architecture = @{ Fixture = '-OpenVault'; Capture = if ($CaptureArchitecture) { '-CaptureArchitecture' } }
-        Gate = @{  }
-        Puzzle = @{ Capture = if ($CapturePuzzle) { '-CapturePuzzle' } }
-        Adventure = @{  }
-        Retry = @{ Capture = if ($CaptureGuardian) { '-CaptureGuardian' } }
-        Guardian = @{ Capture = if ($CaptureGuardian) { '-CaptureGuardian' } }
-        Keeper = @{ Fixture = '-FrostKeeper' }
-        Combat = @{ Fixture = '-CombatRoom'; Capture = if ($CaptureCombat) { '-CaptureCombat' } }
-        Resource = @{ Fixture = '-ResourceRoom'; Capture = if ($CaptureResource) { '-CaptureResource' } }
-        Inventory = @{ Fixture = '-SampleBook'; Capture = if ($CaptureInventory) { '-CaptureInventory' } }
-        Dialogue = @{ Fixture = '-DialogueRoom'; Capture = if ($CaptureDialogue) { '-CaptureDialogue' } }
-        Explorer = @{ Capture = if ($CaptureDialogue) { '-CaptureDialogue' } }
-        Camp = @{ Capture = if ($CaptureCamp) { '-CaptureCamp' } }
-        Treasury = @{ Fixture = '-TreasuryRoom'; Capture = if ($CaptureTreasury) { '-CaptureTreasury' } }
+        Gate         = @{  }
+        Puzzle       = @{ Capture = if ($CapturePuzzle) { '-CapturePuzzle' } }
+        Adventure    = @{  }
+        Retry        = @{ Capture = if ($CaptureGuardian) { '-CaptureGuardian' } }
+        Guardian     = @{ Capture = if ($CaptureGuardian) { '-CaptureGuardian' } }
+        Keeper       = @{ Fixture = '-FrostKeeper' }
+        Combat       = @{ Fixture = '-CombatRoom'; Capture = if ($CaptureCombat) { '-CaptureCombat' } }
+        Resource     = @{ Fixture = '-ResourceRoom'; Capture = if ($CaptureResource) { '-CaptureResource' } }
+        Inventory    = @{ Fixture = '-SampleBook'; Capture = if ($CaptureInventory) { '-CaptureInventory' } }
+        Dialogue     = @{ Fixture = '-DialogueRoom'; Capture = if ($CaptureDialogue) { '-CaptureDialogue' } }
+        Explorer     = @{ Capture = if ($CaptureDialogue) { '-CaptureDialogue' } }
+        Camp         = @{ Capture = if ($CaptureCamp) { '-CaptureCamp' } }
+        Treasury     = @{ Fixture = '-TreasuryRoom'; Capture = if ($CaptureTreasury) { '-CaptureTreasury' } }
     }
     function Test-Game($exe, $prefix, $scenario, $packaged) {
         $name = if ($packaged) { "Packaged$scenario" } else { "Tests$scenario" }
@@ -95,18 +86,20 @@ try {
         $capture = $cases[$scenario].Capture
         $report = "$logs/$([guid]::NewGuid())"
         $render = if ($capture) {
-            $size = if ($scenario -eq 'Inventory') { '-ForceRes','-ResX=2560','-ResY=1440' } else { '-ResX=1280','-ResY=720' }
-            @($capture,'-RenderOffscreen','-windowed') + $size
-        } else { @('-nullrhi') }
+            $size = if ($scenario -eq 'Inventory') { '-ForceRes', '-ResX=2560', '-ResY=1440' } else { '-ResX=1280', '-ResY=720' }
+            @($capture, '-RenderOffscreen', '-windowed') + $size
+        }
+        else { @('-nullrhi') }
         # Cooked builds omit the editor HTML report template. Require the named success event there.
         $export = if (!$packaged) { @("-ReportExportPath=$report") }
         # Record the offscreen mix in real time. Unreal otherwise mutes unfocused windows.
-        $timing = if ($capture -in '-CaptureCamp','-CaptureCombat') {
-            @('-AudioMixer','-ini:Engine:[Audio]:UnfocusedVolumeMultiplier=1.0')
-        } else { @('-nosound','-UseFixedTimeStep','-FPS=60') }
-        Invoke-Step $name $exe ($prefix + $export + $render + $fixture + $timing + @('-game','-unattended','-nosplash',
-            '-stdout','-FullStdOutLogOutput',"-ExecCmds=Automation RunTests $filter",
-            '-TestExit=Automation Test Queue Empty')) 30
+        $timing = if ($capture -in '-CaptureCamp', '-CaptureCombat') {
+            @('-AudioMixer', '-ini:Engine:[Audio]:UnfocusedVolumeMultiplier=1.0')
+        }
+        else { @('-nosound', '-UseFixedTimeStep', '-FPS=60') }
+        Invoke-Step $name $exe ($prefix + $export + $render + $fixture + $timing + @('-game', '-unattended', '-nosplash',
+                '-stdout', '-FullStdOutLogOutput', "-ExecCmds=Automation RunTests $filter",
+                '-TestExit=Automation Test Queue Empty')) 30
         if ($packaged) {
             if (!(Select-String -Quiet -Path "$logs/$name.txt" -SimpleMatch "Result={Success} Name={$scenario} Path={$filter}")) {
                 throw "Packaged $scenario did not pass. See $logs/$name.txt"
@@ -121,20 +114,19 @@ try {
     }
     $scenarios = $cases.Keys | Where-Object { "HollowVault.$_".StartsWith($Tests, [StringComparison]::OrdinalIgnoreCase) }
     if (!$scenarios) { throw "Unknown automation filter $Tests" }
-    if ($Action -in 'Test','Verify') {
+    if ($Action -in 'Test', 'Verify') {
+        if ($Action -eq 'Verify') { & "$PSScriptRoot/TestChecks.ps1" }
         Invoke-ScenarioSuite -Names $scenarios -Run { param($scenario) Test-Game -Exe "$editor-Cmd.exe" -Prefix @($project) -Scenario $scenario -Packaged $false }
     }
     if ($Action -eq 'Verify') {
-        # No third-party package manifests. Check tracked text for leaked common credentials.
-        git grep -IlE '(SecurityToken=[[:alnum:]]{16}|BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|gh[pousr]_[[:alnum:]]{36}|AKIA[A-Z0-9]{16})'
-        if ($LASTEXITCODE -ne 1) { throw 'Credential scan failed or found a match' }
+        & "$PSScriptRoot/Scan.ps1"
     }
-    if ($Action -in 'Package','Verify') {
+    if ($Action -in 'Package', 'Verify') {
         # UAT puts -UbtArgs inside a target, where the process-wide UBT mutex ignores -WaitMutex.
-        Invoke-Step BuildGame "$batch/Build.bat" @('HollowVault','Win64','Development',$project,'-WaitMutex')
-        Invoke-Step Package "$batch/RunUAT.bat" @('BuildCookRun','-WaitForUATMutex',"-project=$project",'-noP4','-platform=Win64',
-            '-clientconfig=Development','-skipbuild','-cook','-stage','-pak','-archive',"-archivedirectory=$root/Saved/Package",
-            '-unattended','-utf8output') 180
+        Invoke-Step BuildGame "$batch/Build.bat" @('HollowVault', 'Win64', 'Development', $project, '-WaitMutex')
+        Invoke-Step Package "$batch/RunUAT.bat" @('BuildCookRun', '-WaitForUATMutex', "-project=$project", '-noP4', '-platform=Win64',
+            '-clientconfig=Development', '-skipbuild', '-cook', '-stage', '-pak', '-archive', "-archivedirectory=$root/Saved/Package",
+            '-unattended', '-utf8output') 180
         if (!(Test-Path 'Saved/Package/Windows/HollowVault.exe')) { throw 'Windows executable missing' }
         Invoke-ScenarioSuite -Names $scenarios -Run {
             param($scenario)
@@ -147,4 +139,5 @@ try {
     if ($ReviewVault -or $ReviewAdventure) {
         & "$PSScriptRoot/ReviewVault.ps1" -NoPlay:$NoPlay
     }
-} finally { Pop-Location }
+}
+finally { Pop-Location }

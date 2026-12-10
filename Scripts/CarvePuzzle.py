@@ -6,7 +6,8 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).parent))
-from VaultCuts import box, bpy, export, lozenge, materials, parts, prism, rng
+# Blender needs the path and bytecode setup above until these are installed modules.
+from VaultCuts import box, bpy, export, lozenge, materials, parts, prism, rng  # noqa: E402
 
 for name in ("Amber", "Glaze", "Ivory"):
     materials[name] = bpy.data.materials.new(name)
@@ -113,15 +114,17 @@ for i, kind in enumerate(("Pine", "Sun", "Waves")):
         )
     for k in range(6):
         a = y - 75 + 25 * k
-        h = rng.uniform(380, 415)
-        prism(-130 - k * 0.5, 2, [(a, 360), (a + 13, h), (a + 25, 360)], "Granite", 0.4)
+        peak = rng.uniform(380, 415)
+        prism(
+            -130 - k * 0.5, 2, [(a, 360), (a + 13, peak), (a + 25, 360)], "Granite", 0.4
+        )
         prism(
             -132 - k * 0.5,
             1,
             [
-                (a + 9, h - (h - 360) * 4 / 13),
-                (a + 13, h),
-                (a + 17, h - (h - 360) * 4 / 12),
+                (a + 9, peak - (peak - 360) * 4 / 13),
+                (a + 13, peak),
+                (a + 17, peak - (peak - 360) * 4 / 12),
             ],
             "Ivory",
             0.2,
