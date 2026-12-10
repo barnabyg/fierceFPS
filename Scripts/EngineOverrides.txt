@@ -18,6 +18,7 @@ Runtime/Engine/Classes/Engine/SkeletalMesh.h(3009,51): warning C4996: 'USkinnedA
 Runtime/Engine/Classes/Engine/SkeletalMesh.h(3015,57): warning C4996: 'USkinnedAsset::GetLODInfoArray':
 Runtime/Engine/Classes/Engine/StaticMesh.h(2005,26): warning C4996: 'UObject::GetAssetRegistryTags':
 Runtime/Engine/Classes/Engine/Texture.h(2069,26): warning C4996: 'UObject::GetAssetRegistryTags':
+Runtime/Engine/Classes/Engine/Texture2D.h(125,15): warning C4996: 'UObject::GetAssetRegistryTags':
 Runtime/Engine/Classes/Engine/Texture2D.h(125,15): warning C4996: 'UTexture::GetAssetRegistryTags':
 Runtime/Engine/Classes/GameFramework/Character.h(798,31): warning C4996: 'APawn::GetMovementBase':
 Runtime/Engine/Classes/Sound/SoundCue.h(359,48): warning C4996: 'Audio::ILegacyParameterTransmitter::GetReferencedObjects':
