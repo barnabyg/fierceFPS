@@ -14,6 +14,7 @@ public:
 	void Configure(const FVaultStack& Stack);
 	FVaultOffer Offer() const override;
 	void Use(APawn& User) override;
+	void SetTaken(bool Taken);
 
 private:
 	UPROPERTY()

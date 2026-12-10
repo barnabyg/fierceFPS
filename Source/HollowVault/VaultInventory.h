@@ -52,6 +52,13 @@ struct FVaultStack
 	int32 Quantity = 1;
 };
 
+struct FVaultPackSnapshot
+{
+	TArray<FVaultStack> Owned;
+	FName Equipped;
+	bool bDraw = false;
+	int32 Selected = 0;
+};
 UCLASS(Config = Game)
 class UVaultInventory : public UActorComponent, public IVaultMenu
 {
@@ -73,6 +80,11 @@ public:
 		return Model.Get();
 	}
 	static const FVaultItem* FindItem(FName Id);
+	FVaultPackSnapshot Snapshot() const
+	{
+		return {Owned, Equipped, bDraw, Selected};
+	}
+	void Restore(const FVaultPackSnapshot& Pack);
 	bool Collect(const FVaultStack& Stack);
 	bool Has(FName Item) const;
 	bool Consume(FName Item);

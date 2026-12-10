@@ -29,13 +29,22 @@ enum class EStep
 	Damage,
 	Blade,
 	Pack,
-	Equip,
+	Enter,
+	Tonic,
+	Drank,
+	CheckPack,
+	FirstItem,
+	NextItem,
 	Draw,
 	Guard,
 	BlockedHit,
 	Power,
 	Release,
 	Hit,
+	Sprint,
+	Walk,
+	Spent,
+	Restored,
 	GateBlocked
 };
 struct FStep
@@ -111,14 +120,14 @@ const FStep Approach[] = {
     {S::X, 3100},
     {S::Across},
 };
-const FStep ReturnTrip[] = {
+const FStep BackToCamp[] = {
     // Return for missed supplies and cross again without another interaction.
-    {S::X, 2730}, {S::Y, 270},  {S::X, 2270},
-    {S::Y, 0},    {S::Prompt},  {S::X, 590},
-    {S::Y, -90},  {S::Camp},    {S::Prompt, 0, TEXT("[E] Take Field journal")},
-    {S::View},    {S::Y, 0},    {S::X, 2270},
-    {S::Y, 270},  {S::X, 2730}, {S::Y, 0},
-    {S::X, 3100}, {S::Across}};
+    {S::X, 2730}, {S::Y, 270}, {S::X, 2270},
+    {S::Y, 0},    {S::Prompt}, {S::X, 590},
+    {S::Y, -90},  {S::Camp},   {S::Prompt, 0, TEXT("[E] Take Field journal")},
+};
+const FStep ToSeal[] = {{S::View},    {S::Y, 0}, {S::X, 2270}, {S::Y, 270},
+                        {S::X, 2730}, {S::Y, 0}, {S::X, 3100}, {S::Across}};
 const FStep Retreat[] = {{S::Capture, 0, TEXT("Burial.png")},
                          {S::X, 3180},
                          {S::Y, 235},
@@ -146,7 +155,7 @@ const FStep Retreat[] = {{S::Capture, 0, TEXT("Burial.png")},
                          {S::Prompt, 0, TEXT("[E] Take Sunbrand")},
                          {S::Use},
                          {S::Pack},
-                         {S::Equip},
+                         {S::Enter},
                          {S::Pack},
                          {S::Draw},
                          {S::View},
@@ -156,6 +165,36 @@ const FStep Retreat[] = {{S::Capture, 0, TEXT("Burial.png")},
                          {S::X, 2730},
                          {S::Y, 0},
                          {S::X, 3100}};
+const FStep EmptyRetry[] = {{S::Sprint}, {S::X, 3350}, {S::Walk},   {S::Wait, 16},
+                            {S::Enter},  {S::Spent},   {S::Wait, 2}};
+const FStep Supplies[] = {{S::X, 590}, {S::Y, -90}, {S::Tonic}, {S::Prompt, 0, TEXT("[E] Take Rowan tonic")},
+                          {S::Use},    {S::Blade},  {S::Use},   {S::Draw},
+                          {S::View},   {S::Y, 0}};
+const FStep Failure[] = {{S::X, 3350},
+                         {S::Damage},
+                         {S::Power},
+                         {S::Wait, .55},
+                         {S::Release},
+                         {S::Wait, .32},
+                         {S::Hit, 1},
+                         {S::Pack},
+                         {S::FirstItem},
+                         {S::Use},
+                         {S::Drank},
+                         {S::Pack},
+                         {S::Draw},
+                         {S::Pack},
+                         {S::Wait, 16},
+                         {S::Prompt, 0, TEXT("[Enter] Retry from the seal")},
+                         {S::Capture, 0, TEXT("Fallen.png")},
+                         {S::Enter},
+                         {S::Restored},
+                         {S::Pack},
+                         {S::NextItem},
+                         {S::CheckPack},
+                         {S::Capture, 0, TEXT("Restored.png")},
+                         {S::Pack}};
+const FStep CollectJournal[] = {{S::Use}, {S::Prompt}, {S::Tonic}, {S::Prompt}, {S::Blade}, {S::Prompt}};
 const FStep Victory[] = {{S::X, 3350},
                          {S::Guard},
                          {S::Wait, .65},
@@ -283,13 +322,36 @@ public:
 			    FParse::Param(FCommandLine::Get(), TEXT("CaptureGuardian")))
 				FScreenshotRequest::RequestScreenshot(Step.Text, false, false);
 			break;
+		case S::Tonic:
+			Player->SetControlRotation((FVector(629, -220, 86) - Eye).Rotation());
+			break;
+		case S::FirstItem:
+			Tap(EKeys::Up);
+			Next = World->TimeSeconds + .03;
+			break;
+		case S::NextItem:
+			Tap(EKeys::Down);
+			break;
+		case S::Drank:
+			Test.TestTrue(TEXT("Drinking heals and consumes the only tonic"),
+			              HUD->Resources().Health == 100 &&
+			                  !HUD->MenuPage().Rows.Contains(TEXT("Rowan tonic   x1")));
+			break;
+		case S::CheckPack: {
+			const auto Page = HUD->MenuPage();
+			Test.TestTrue(TEXT("Only checkpoint items return, equipped and drawn"),
+			              Page.Rows.Num() == 2 && Page.Rows[0] == TEXT("Rowan tonic   x1") &&
+			                  Page.Rows[1] == TEXT("Sunbrand   x1   Equipped") &&
+			                  Page.Body.Contains(TEXT("Drawn")));
+			break;
+		}
 		case S::Blade:
 			Player->SetControlRotation((FVector(610, -254, 81) - Eye).Rotation());
 			break;
 		case S::Pack:
 			Tap(EKeys::Tab);
 			break;
-		case S::Equip:
+		case S::Enter:
 			Tap(EKeys::Enter);
 			break;
 		case S::Draw:
@@ -336,6 +398,23 @@ public:
 			}
 			Test.TestEqual(TEXT("First keeper impact"), HUD->Resources().Health, Frost ? 88 : 80);
 			DeadlineDamage = 0;
+			break;
+		case S::Sprint:
+			Key(EKeys::LeftShift, true);
+			break;
+		case S::Walk:
+			Key(EKeys::LeftShift, false);
+			break;
+		case S::Spent:
+			Test.TestTrue(TEXT("Retry restores the sprint cost at the seal"),
+			              FMath::Abs(Eye.X - 3100) < 10 && HUD->Resources().Stamina > 75 &&
+			                  HUD->Resources().Stamina < 100);
+			break;
+		case S::Restored:
+			Test.TestTrue(TEXT("Retry returns safely to the seal"),
+			              FMath::Abs(Eye.X - 3100) < 10 && FMath::Abs(Eye.Y) < 10 &&
+			                  Look.Equals(FRotator::ZeroRotator, 1) && HUD->Resources().Health == 100 &&
+			                  HUD->Resources().Stamina == 100 && HUD->MenuPage().Title.IsEmpty());
 			break;
 		case S::GateBlocked:
 		case S::Blocked:
@@ -389,7 +468,28 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPuzzleTest, "HollowVault.Puzzle",
 bool FPuzzleTest::RunTest(const FString&)
 {
 	VaultWalk::QueueApproach(*this);
-	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, ReturnTrip));
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, BackToCamp));
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, ToSeal));
+	return true;
+}
+void VaultWalk::QueueRetryVictory(FAutomationTestBase& Test)
+{
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(Test, Supplies));
+	QueueApproach(Test);
+	for (int Attempt = 0; Attempt < 2; ++Attempt)
+	{
+		ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(Test, Failure));
+		ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(Test, BackToCamp));
+		ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(Test, CollectJournal));
+		ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(Test, ToSeal));
+	}
+	QueueVictory(Test);
+}
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRetryTest, "HollowVault.Retry",
+                                 EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
+bool FRetryTest::RunTest(const FString&)
+{
+	VaultWalk::QueueRetryVictory(*this);
 	return true;
 }
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGuardianTest, "HollowVault.Guardian",
@@ -397,6 +497,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGuardianTest, "HollowVault.Guardian",
 bool FGuardianTest::RunTest(const FString&)
 {
 	VaultWalk::QueueApproach(*this);
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, EmptyRetry));
 	VaultWalk::QueueEncounter(*this);
 	return true;
 }

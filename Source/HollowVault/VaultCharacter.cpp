@@ -1,6 +1,9 @@
 #include "VaultCharacter.h"
 #include "VaultInteraction.h"
 #include "VaultInventory.h"
+#include "VaultKeeper.h"
+#include "VaultPickup.h"
+#include "EngineUtils.h"
 #include "VaultSpeaker.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -78,7 +81,49 @@ void AVaultCharacter::Hurt(int32 Amount)
 		CloseMenu();
 		StopJumping();
 		GetCharacterMovement()->DisableMovement();
+		if (CanRetry())
+			GetController()->SetIgnoreLookInput(true);
 	}
+}
+void AVaultCharacter::RememberSeal(AVaultKeeper& Keeper, FVector ReturnPoint)
+{
+	if (Encounter.IsValid())
+		return;
+	// The entrance and solved seal stay open permanently. The treasury cannot
+	// open until victory, so those actors already retain their checkpoint state.
+	Encounter = &Keeper;
+	Seal = ReturnPoint;
+	SavedPack = Inventory->Snapshot();
+	for (TActorIterator<AVaultPickup> Pickup(GetWorld()); Pickup; ++Pickup)
+		if (!Pickup->IsHidden())
+			Available.Add(*Pickup);
+	SavedHealth = HitPoints;
+	SavedEnergy = Energy;
+	SavedDelay = RecoveryDelay;
+	bSavedExhaustion = bExhausted;
+	Notice = TEXT("Checkpoint reached   /   The seal");
+	NoticeTime = 2;
+}
+void AVaultCharacter::Retry()
+{
+	Encounter->ResetEncounter();
+	SetActorLocationAndRotation(Seal, FRotator::ZeroRotator, false, nullptr, ETeleportType::TeleportPhysics);
+	GetController()->SetControlRotation(FRotator::ZeroRotator);
+	GetController()->SetIgnoreLookInput(false);
+	Inventory->Restore(SavedPack);
+	for (auto Pickup : Available)
+		if (Pickup.IsValid())
+			Pickup->SetTaken(false);
+	HitPoints = SavedHealth;
+	Energy = SavedEnergy;
+	RecoveryDelay = SavedDelay;
+	bExhausted = bSavedExhaustion;
+	Walk();
+	Stand();
+	ConsumeMovementInputVector();
+	GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+	Notice = TEXT("Checkpoint restored");
+	NoticeTime = 1.5f;
 }
 void AVaultCharacter::Forward(float Value)
 {
@@ -132,7 +177,7 @@ void AVaultCharacter::Walk()
 }
 void AVaultCharacter::Duck()
 {
-	if (!HasMenu())
+	if (!HasMenu() && !IsDefeated())
 		Crouch();
 }
 void AVaultCharacter::Stand()
@@ -190,7 +235,9 @@ void AVaultCharacter::Next()
 }
 void AVaultCharacter::Confirm()
 {
-	if (ActiveMenu)
+	if (CanRetry())
+		Retry();
+	else if (ActiveMenu)
 		ActiveMenu->Confirm();
 }
 void AVaultCharacter::Cancel()
@@ -200,7 +247,7 @@ void AVaultCharacter::Cancel()
 }
 void AVaultCharacter::StartJump()
 {
-	if (!HasMenu())
+	if (!HasMenu() && !IsDefeated())
 		Jump();
 }
 void AVaultCharacter::Interact()

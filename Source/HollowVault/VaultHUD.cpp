@@ -18,6 +18,8 @@ FVaultMeters AVaultHUD::Resources() const
 }
 FString AVaultHUD::InteractionPrompt() const
 {
+	if (auto* Hero = Cast<AVaultCharacter>(PlayerOwner->GetPawn()); Hero && Hero->CanRetry())
+		return TEXT("[Enter] Retry from the seal");
 	if (Resources().Health == 0)
 		return TEXT("You have fallen");
 	if (auto* Hero = Cast<AVaultCharacter>(PlayerOwner->GetPawn()); Hero && Hero->HasMenu())
@@ -38,6 +40,25 @@ FString AVaultHUD::CombatPrompt() const
 void AVaultHUD::DrawHUD()
 {
 	Super::DrawHUD();
+	if (auto* Hero = Cast<AVaultCharacter>(PlayerOwner->GetPawn()); Hero && Hero->CanRetry())
+	{
+		DrawRect(FLinearColor(.012f, .006f, .009f, .68f), 0, 0, Canvas->ClipX, Canvas->ClipY);
+		const float S = FMath::Min(Canvas->ClipX / 720.f, Canvas->ClipY / 540.f);
+		const float X = Canvas->ClipX * .5f, Y = Canvas->ClipY * .5f;
+		const FLinearColor Gold(.95f, .63f, .24f), Ivory(1, .92f, .78f);
+		auto Center = [&](const FString& Text, float Offset, float Scale, FLinearColor Color) {
+			auto* Font = GEngine->GetMediumFont();
+			float Width, Height;
+			GetTextSize(Text, Width, Height, Font, S * Scale);
+			DrawText(Text, Color, X - Width * .5f, Y + Offset * S - Height * .5f, Font, S * Scale);
+		};
+		DrawRect(FLinearColor(.015f, .012f, .01f, .90f), X - 236 * S, Y - 85 * S, 472 * S, 170 * S);
+		DrawRect(Gold, X - 236 * S, Y - 85 * S, 472 * S, S);
+		Center(TEXT("You have fallen"), -43, 2, Gold);
+		Center(TEXT("Retry restores your pack and leaves the seal open."), 1, 1, Ivory);
+		Center(InteractionPrompt(), 46, 1.25f, Gold);
+		return;
+	}
 	const auto Page = MenuPage();
 	if (Page.Folio.IsEmpty())
 		DrawMeters(Page.bShowFullMeters);

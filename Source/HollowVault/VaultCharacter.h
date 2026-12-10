@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
-#include "VaultMenu.h"
+#include "VaultInventory.h"
 #include "VaultCharacter.generated.h"
 
 UCLASS()
@@ -30,6 +30,11 @@ public:
 	void ReceiveImpact(int32 Amount);
 	void CancelCombat();
 	void Hurt(int32 Amount);
+	void RememberSeal(class AVaultKeeper& Keeper, FVector ReturnPoint);
+	bool CanRetry() const
+	{
+		return IsDefeated() && Encounter.IsValid();
+	}
 	bool IsExhausted() const
 	{
 		return bExhausted;
@@ -52,6 +57,14 @@ public:
 	}
 
 private:
+	TWeakObjectPtr<AVaultKeeper> Encounter;
+	FVaultPackSnapshot SavedPack;
+	TArray<TWeakObjectPtr<class AVaultPickup>> Available;
+	FVector Seal;
+	int32 SavedHealth = 0;
+	float SavedEnergy = 0, SavedDelay = 0;
+	bool bSavedExhaustion = false;
+	void Retry();
 	int32 HitPoints = 100;
 	float Energy = 100;
 	float RecoveryDelay = 0;

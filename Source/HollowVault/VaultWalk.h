@@ -3,6 +3,8 @@
 class FAutomationTestBase;
 namespace VaultWalk
 {
+// Fresh camp through two deaths, backtracking and victory. Ends inside the treasury facing +X.
+void QueueRetryVictory(FAutomationTestBase& Test);
 // Fresh approach from camp, facing +X. Ends inside the solved seal.
 void QueueApproach(FAutomationTestBase& Test);
 // From the seal with an empty pack. Tests the lock and retrieves Sunbrand before victory.

@@ -129,7 +129,10 @@ void AVaultKeeper::Tick(float Delta)
 	if (!Inside && Phase != EPhase::Sleep && Phase != EPhase::Return)
 		Enter(EPhase::Return);
 	if (Inside && (Phase == EPhase::Sleep || Phase == EPhase::Return))
+	{
+		Hero->RememberSeal(*this, Home + Approach * (RetreatDistance + 100));
 		Enter(EPhase::Wake);
+	}
 	const FVector Position = GetActorLocation();
 	auto Face = [this](FVector Direction) { SetActorRotation(FRotator(0, (-Direction).Rotation().Yaw, 0)); };
 	auto Move = [this, Delta](FVector Direction, double Distance) {

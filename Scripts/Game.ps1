@@ -100,6 +100,7 @@ try {
             'Camp' { @() }
             'Gate' { @() }
             'Inventory' { '-SampleBook' }
+            'Retry' { @() }
             'Guardian' { @() }
             'Keeper' { '-FrostKeeper' }
             'Puzzle' { @() }
@@ -110,7 +111,7 @@ try {
             elseif ($scenario -eq 'Combat' -and $CaptureCombat) { '-CaptureCombat' }
             elseif ($scenario -eq 'Treasury' -and $CaptureTreasury) { '-CaptureTreasury' }
             elseif ($scenario -eq 'Resource' -and $CaptureResource) { '-CaptureResource' }
-            elseif ($scenario -eq 'Guardian' -and $CaptureGuardian) { '-CaptureGuardian' }
+            elseif ($scenario -in 'Guardian','Retry' -and $CaptureGuardian) { '-CaptureGuardian' }
             elseif ($scenario -eq 'Puzzle' -and $CapturePuzzle) { '-CapturePuzzle' }
             elseif ($scenario -eq 'Camp' -and $CaptureCamp) { '-CaptureCamp' }
             elseif ($scenario -eq 'Interaction' -and $CaptureInteractions) { '-CaptureInteractions' }
@@ -143,7 +144,7 @@ try {
         }
         Write-Host "$($result.succeeded) tests passed"
     }
-    $scenarios = @('Traversal','Interaction','Architecture','Gate','Puzzle','Guardian','Keeper','Combat','Resource','Inventory','Dialogue','Explorer','Camp','Treasury') | Where-Object { "HollowVault.$_".StartsWith($Tests, [StringComparison]::OrdinalIgnoreCase) }
+    $scenarios = @('Traversal','Interaction','Architecture','Gate','Puzzle','Retry','Guardian','Keeper','Combat','Resource','Inventory','Dialogue','Explorer','Camp','Treasury') | Where-Object { "HollowVault.$_".StartsWith($Tests, [StringComparison]::OrdinalIgnoreCase) }
     if (!$scenarios) { throw "Unknown automation filter $Tests" }
     if ($Action -in 'Test','Verify') {
         foreach ($scenario in $scenarios) { Test-Game "$editor-Cmd.exe" @($project) $scenario $false }

@@ -22,6 +22,15 @@ void UVaultInventory::Equip(FName Id)
 	bDraw = false;
 	Progress = 0;
 }
+void UVaultInventory::Restore(const FVaultPackSnapshot& Pack)
+{
+	Owned = Pack.Owned;
+	Selected = Pack.Selected;
+	Leaf = INDEX_NONE;
+	Equip(Pack.Equipped);
+	bDraw = Pack.bDraw && Model != nullptr;
+	Progress = bDraw ? 1.f : 0.f;
+}
 void UVaultInventory::ToggleDraw()
 {
 	if (Equipped.IsNone())

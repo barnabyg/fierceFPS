@@ -34,12 +34,17 @@ void AVaultPickup::Configure(const FVaultStack& Stack)
 FVaultOffer AVaultPickup::Offer() const
 {
 	if (const auto* Item = UVaultInventory::FindItem(Contents.Item))
-		return {TEXT("Take ") + Item->Label, !IsActorBeingDestroyed()};
+		return {TEXT("Take ") + Item->Label, !IsHidden() && !IsActorBeingDestroyed()};
 	return {};
 }
 void AVaultPickup::Use(APawn& User)
 {
 	auto* Pack = User.FindComponentByClass<UVaultInventory>();
-	if (!IsActorBeingDestroyed() && Pack && Pack->Collect(Contents))
-		Destroy();
+	if (!IsHidden() && !IsActorBeingDestroyed() && Pack && Pack->Collect(Contents))
+		SetTaken(true);
+}
+void AVaultPickup::SetTaken(bool Taken)
+{
+	SetActorHiddenInGame(Taken);
+	SetActorEnableCollision(!Taken);
 }
