@@ -7,6 +7,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "UnrealClient.h"
+#include "VaultFrameTimes.h"
 #include "VaultHUD.h"
 
 namespace
@@ -33,6 +34,7 @@ public:
 			Test.AddError(TEXT("Missing playable character or HUD"));
 			return true;
 		}
+		Frames.Sample(Stage);
 		if (World->TimeSeconds < Next)
 			return false;
 		FVector Eye;
@@ -52,6 +54,7 @@ public:
 			Next = World->TimeSeconds + 3;
 			break;
 		default:
+			Frames.Report(Test);
 			SendGalleryKey(Player, EKeys::W, false);
 			Test.TestTrue(TEXT("Walk through the raised gate into the gallery"), Eye.X > 1900 && Eye.Z > 140);
 			return true;
@@ -60,6 +63,7 @@ public:
 	}
 
 private:
+	FVaultFrameTimes Frames;
 	FAutomationTestBase& Test;
 	int Stage = 0;
 	double Next = 0;

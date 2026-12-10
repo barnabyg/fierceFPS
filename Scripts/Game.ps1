@@ -15,6 +15,8 @@ param(
     [switch]$CaptureArchitecture,
     [switch]$InteractionRoom,
     [switch]$CaptureInteractions,
+    [switch]$ReviewVault,
+    [switch]$NoPlay,
     [switch]$CaptureTraversal
 )
 $ErrorActionPreference = 'Stop'
@@ -137,12 +139,18 @@ try {
         if ($LASTEXITCODE -ne 1) { throw 'Credential scan failed or found a match' }
     }
     if ($Action -in 'Package','Verify') {
+        # UAT puts -UbtArgs inside a target, where the process-wide UBT mutex ignores -WaitMutex.
+        Invoke-Step BuildGame "$batch/Build.bat" @('HollowVault','Win64','Development',$project,'-WaitMutex')
         Invoke-Step Package "$batch/RunUAT.bat" @('BuildCookRun','-WaitForUATMutex',"-project=$project",'-noP4','-platform=Win64',
-            '-clientconfig=Development','-build','-cook','-stage','-pak','-archive',"-archivedirectory=$root/Saved/Package",
+            '-clientconfig=Development','-skipbuild','-cook','-stage','-pak','-archive',"-archivedirectory=$root/Saved/Package",
             '-unattended','-utf8output') 180
         if (!(Test-Path 'Saved/Package/Windows/HollowVault.exe')) { throw 'Windows executable missing' }
         foreach ($scenario in $scenarios) {
             Test-Game "$root/Saved/Package/Windows/HollowVault/Binaries/Win64/HollowVault.exe" @() $scenario $true
         }
+    }
+    if ($ReviewVault) {
+        if ($Action -ne 'Package') { throw 'Use -ReviewVault with Package' }
+        . "$PSScriptRoot/ReviewVault.ps1"
     }
 } finally { Pop-Location }

@@ -8,6 +8,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "UnrealClient.h"
+#include "VaultFrameTimes.h"
 
 namespace
 {
@@ -34,6 +35,7 @@ public:
 			                                      false);
 			NextFrame = World->TimeSeconds + .25;
 		}
+		Frames.Sample(Stage);
 		if (World->TimeSeconds < Next)
 			return false;
 		FVector Eye;
@@ -45,7 +47,8 @@ public:
 			                                    FPlatformTime::Cycles64()));
 		};
 		auto Capture = [](const TCHAR* Name) {
-			if (FParse::Param(FCommandLine::Get(), TEXT("CaptureCamp")))
+			if (FParse::Param(FCommandLine::Get(), TEXT("CaptureCamp")) ||
+			    FParse::Param(FCommandLine::Get(), TEXT("ReviewViews")))
 				FScreenshotRequest::RequestScreenshot(Name, false, false);
 		};
 		Next = World->TimeSeconds;
@@ -117,12 +120,14 @@ public:
 			Next += 1;
 			break;
 		default:
+			Frames.Report(Test);
 			return true;
 		}
 		return false;
 	}
 
 private:
+	FVaultFrameTimes Frames;
 	FAutomationTestBase& Test;
 	int Stage = 0;
 	double Next = 0;
