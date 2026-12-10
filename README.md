@@ -1,5 +1,7 @@
 # The Hollow Vault
 
+See the [packaged antechamber review](docs/review.md) for the owner’s decision, eye-level views, playable walkthrough and 1440p frame timings.
+
 From the repository root, run `pwsh -File ./Scripts/Game.ps1 Play` to explore the [vault](docs/architecture.md). Walk up to the closed gate, look at it and press E. The gate should rise and let you through. Use `-OpenVault` to start with the passage clear.
 
 See the [camp walkthrough, stereo recording and asset credits](docs/camp.md).
@@ -46,7 +48,7 @@ compiler checks and MSVC static analysis, drives the running game, scans tracked
 text for common private keys and token patterns, builds a Windows Development
 package and repeats the scenarios in the packaged game. Logs and fresh automation
 reports go under Saved/Checks. Build, analysis and cook share Unreal intermediates
-and run in sequence. Packaging waits for the engine-wide AutomationTool mutex
+and run in sequence. Both build targets wait for UnrealBuildTool. Packaging waits for AutomationTool
 because worktrees share the installed engine. Unreal parallelises compilation. No project package manager
 dependencies exist to audit. The credential check has limited pattern coverage.
 A CI runner would need the same licensed Windows engine and toolchain installed.

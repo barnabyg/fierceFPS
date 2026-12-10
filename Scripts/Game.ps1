@@ -12,6 +12,8 @@ param(
     [switch]$CaptureArchitecture,
     [switch]$InteractionRoom,
     [switch]$CaptureInteractions,
+    [switch]$ReviewVault,
+    [switch]$NoPlay,
     [switch]$CaptureTraversal
 )
 $ErrorActionPreference = 'Stop'
@@ -140,5 +142,9 @@ try {
         foreach ($scenario in $scenarios) {
             Test-Game "$root/Saved/Package/Windows/HollowVault/Binaries/Win64/HollowVault.exe" @() $scenario $true
         }
+    }
+    if ($ReviewVault) {
+        if ($Action -ne 'Package') { throw 'Use -ReviewVault with Package' }
+        . "$PSScriptRoot/ReviewVault.ps1"
     }
 } finally { Pop-Location }
