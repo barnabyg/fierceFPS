@@ -10,6 +10,7 @@ class AVaultDoor : public AActor, public IVaultInteraction
 	GENERATED_BODY()
 public:
 	AVaultDoor();
+	void Open();
 	void Unlock()
 	{
 		LockReason.Reset();

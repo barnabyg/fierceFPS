@@ -20,7 +20,7 @@ All pieces in Content/Vault use centimetres at unit scale. Local +X points onwar
 | Gate | Match the portal pivot. The iron-bound oak leaf rises vertically into the lintel. |
 | EndWall | Centre across a terminal seam. Its inner face projects 35 cm into the room. |
 
-BuildAntechamber in VaultGameMode.cpp demonstrates one entrance bay, four main bays and two gallery bays. The second hall begins at x=1600 cm and shares the onward portal. Change the bay count and move the terminal wall by 350 cm per added bay. The static meshes use their visible triangles for collision. The smaller gallery exercises reuse and backtracking while later encounters are developed.
+BuildAntechamber in VaultGameMode.cpp demonstrates one entrance bay, four main bays and two gallery bays in the open fixture. Ordinary play uses four [puzzle chamber](puzzle.md) bays and a second shared portal at x=3000 cm. The second hall begins at x=1600 cm and shares the onward portal. Change the bay count and move the terminal wall by 350 cm per added bay. The static meshes use their visible triangles for collision. The smaller gallery exercises reuse and backtracking.
 
 ## Source and rights
 
