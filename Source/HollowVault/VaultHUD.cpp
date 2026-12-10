@@ -10,8 +10,16 @@ FVaultPage AVaultHUD::MenuPage() const
 	auto* Hero = Cast<AVaultCharacter>(PlayerOwner->GetPawn());
 	return Hero ? Hero->MenuPage() : FVaultPage{};
 }
+FVaultMeters AVaultHUD::Resources() const
+{
+	if (auto* Hero = Cast<AVaultCharacter>(PlayerOwner->GetPawn()))
+		return {Hero->Health(), Hero->Stamina(), Hero->IsExhausted()};
+	return {};
+}
 FString AVaultHUD::InteractionPrompt() const
 {
+	if (Resources().Health == 0)
+		return TEXT("You have fallen");
 	if (auto* Hero = Cast<AVaultCharacter>(PlayerOwner->GetPawn()); Hero && Hero->HasMenu())
 		return {};
 	if (auto* Target = IVaultInteraction::Focus(*PlayerOwner))
@@ -26,6 +34,8 @@ void AVaultHUD::DrawHUD()
 {
 	Super::DrawHUD();
 	const auto Page = MenuPage();
+	if (Page.Folio.IsEmpty())
+		DrawMeters(Page.bShowFullMeters);
 	if (!Page.Title.IsEmpty())
 	{
 		DrawPage(Page);
@@ -41,6 +51,31 @@ void AVaultHUD::DrawHUD()
 	const float X = (Canvas->ClipX - Width) * .5f, Y = Canvas->ClipY * .59f;
 	DrawRect(FLinearColor(0.015f, .012f, .01f, .76f), X - 10, Y - 5, Width + 20, Height + 10);
 	DrawText(Prompt, FLinearColor(1, .89f, .69f), X, Y, Font, Scale);
+}
+void AVaultHUD::DrawMeters(bool ShowFull)
+{
+	const auto Bars = Resources();
+	const float S = FMath::Min(Canvas->ClipX / 720.f, Canvas->ClipY / 540.f);
+	const float X = Canvas->ClipX - 178 * S;
+	float Y = Canvas->ClipY - 53 * S;
+	auto Meter = [&](const TCHAR* Label, float Value, FLinearColor Color) {
+		if (!ShowFull && Value >= 100)
+			return;
+		const FLinearColor Gold(.86f, .62f, .32f), Ink(.009f, .012f, .016f, .86f);
+		DrawRect(Ink, X - 8 * S, Y - 5 * S, 160 * S, 34 * S);
+		DrawText(Label, Gold, X, Y, GEngine->GetMediumFont(), S);
+		DrawText(FString::FromInt(FMath::CeilToInt(Value)), FLinearColor::White, X + 117 * S, Y,
+		         GEngine->GetMediumFont(), S);
+		DrawRect(FLinearColor(.12f, .1f, .085f), X, Y + 18 * S, 144 * S, 6 * S);
+		DrawRect(Color, X, Y + 18 * S, 1.44f * Value * S, 6 * S);
+		DrawRect(Color * 1.45f, X, Y + 18 * S, 1.44f * Value * S, S);
+		for (float End : {X - 2 * S, X + 145 * S})
+			DrawRect(Gold, End, Y + 16 * S, S, 10 * S);
+		Y -= 37 * S;
+	};
+	Meter(TEXT("Health"), Bars.Health, FLinearColor(.69f, .055f, .043f));
+	Meter(Bars.bExhausted ? TEXT("Exhausted") : TEXT("Stamina"), Bars.Stamina,
+	      FLinearColor(.12f, .49f, .27f));
 }
 void AVaultHUD::DrawPage(const FVaultPage& Page)
 {

@@ -10,6 +10,8 @@ Press Tab at the entrance. The pack should be empty. Close it with Escape, walk 
 
 Close the pack, take the journal with E and press E again without moving. Collect the red flask and the silver sword. Each should vanish as you take it. Tab should show one of each. Use Up and Down to inspect the descriptions and revisit the journal clue. Escape or Tab should restore walking, looking and interaction. Inventory inspection does not pause the simulation.
 
+When wounded, select Rowan tonic and press E or Enter. One dose leaves the selected stack only when health increases. See the [damage fixture](resources.md) for a repeatable check. To make another healing item, set `Healing` to the number of points per dose and leave `Pages` empty. Readable pages take priority.
+
 ## Add an item
 
 1. Put a static mesh under `Content/Supplies`. Use centimetres and a pivot at the base. The packaging settings cook this directory because the catalogue resolves meshes by path.

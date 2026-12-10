@@ -8,6 +8,7 @@ struct FVaultPage
 	int32 Selected = 0;
 	FString Help;
 	FString Folio;
+	bool bShowFullMeters = false;
 };
 
 class IVaultMenu

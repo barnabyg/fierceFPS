@@ -18,6 +18,8 @@ struct FVaultItem
 	FString Mesh;
 	UPROPERTY()
 	TArray<FString> Pages;
+	UPROPERTY()
+	int32 Healing = 0;
 };
 
 USTRUCT()
@@ -52,4 +54,5 @@ private:
 	TArray<FVaultStack> Owned;
 	int32 Selected = 0;
 	int32 Leaf = INDEX_NONE;
+	void ConsumeAt(int32 Index);
 };

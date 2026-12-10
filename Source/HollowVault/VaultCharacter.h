@@ -12,6 +12,27 @@ class HOLLOWVAULT_API AVaultCharacter : public ACharacter
 
 public:
 	AVaultCharacter();
+	int32 Health() const
+	{
+		return HitPoints;
+	}
+	bool IsDefeated() const
+	{
+		return HitPoints == 0;
+	}
+	float Stamina() const
+	{
+		return Energy;
+	}
+	bool TrySpendStamina(float Cost);
+	void Tick(float DeltaSeconds) override;
+	void Hurt(int32 Amount);
+	bool IsExhausted() const
+	{
+		return bExhausted;
+	}
+	bool Heal(int32 Amount);
+	void BeginPlay() override;
 	void SetupPlayerInputComponent(UInputComponent* Input) override;
 
 	// Menus are owned by components that live as long as this character.
@@ -27,6 +48,12 @@ public:
 	}
 
 private:
+	int32 HitPoints = 100;
+	float Energy = 100;
+	float RecoveryDelay = 0;
+	bool bExhausted = false;
+	bool bSprintHeld = false;
+	void FixtureDamage();
 	UPROPERTY()
 	TObjectPtr<class UVaultInventory> Inventory;
 	IVaultMenu* ActiveMenu = nullptr;

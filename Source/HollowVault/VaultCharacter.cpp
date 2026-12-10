@@ -2,6 +2,8 @@
 #include "VaultInteraction.h"
 #include "VaultInventory.h"
 #include "VaultSpeaker.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "GameFramework/PlayerController.h"
 #include "Components/InputComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -18,6 +20,8 @@ AVaultCharacter::AVaultCharacter()
 void AVaultCharacter::SetupPlayerInputComponent(UInputComponent* Input)
 {
 	Super::SetupPlayerInputComponent(Input);
+	if (FParse::Param(FCommandLine::Get(), TEXT("ResourceRoom")))
+		Input->BindKey(EKeys::H, IE_Pressed, this, &AVaultCharacter::FixtureDamage);
 	Input->BindAction("Inventory", IE_Pressed, this, &AVaultCharacter::ToggleInventory);
 	Input->BindAction("Previous", IE_Pressed, this, &AVaultCharacter::Previous);
 	Input->BindAction("Next", IE_Pressed, this, &AVaultCharacter::Next);
@@ -36,6 +40,36 @@ void AVaultCharacter::SetupPlayerInputComponent(UInputComponent* Input)
 	Input->BindAction("Crouch", IE_Released, this, &AVaultCharacter::Stand);
 }
 
+void AVaultCharacter::BeginPlay()
+{
+	Super::BeginPlay();
+	if (FParse::Param(FCommandLine::Get(), TEXT("ResourceRoom")))
+		Inventory->Collect({TEXT("Fixture.Tonics"), TEXT("Potion"), 2});
+}
+bool AVaultCharacter::Heal(int32 Amount)
+{
+	if (Amount <= 0 || IsDefeated() || HitPoints == 100)
+		return false;
+	HitPoints += FMath::Min(Amount, 100 - HitPoints);
+	return true;
+}
+void AVaultCharacter::FixtureDamage()
+{
+	if (!HasMenu())
+		Hurt(30);
+}
+void AVaultCharacter::Hurt(int32 Amount)
+{
+	if (Amount <= 0 || IsDefeated())
+		return;
+	HitPoints = FMath::Max(0, HitPoints - Amount);
+	if (IsDefeated())
+	{
+		CloseMenu();
+		StopJumping();
+		GetCharacterMovement()->DisableMovement();
+	}
+}
 void AVaultCharacter::Forward(float Value)
 {
 	AddMovementInput(GetActorForwardVector(), Value);
@@ -44,13 +78,45 @@ void AVaultCharacter::Right(float Value)
 {
 	AddMovementInput(GetActorRightVector(), Value);
 }
+bool AVaultCharacter::TrySpendStamina(float Cost)
+{
+	if (IsDefeated() || !FMath::IsFinite(Cost) || Cost <= 0 || Cost > Energy)
+		return false;
+	Energy -= Cost;
+	RecoveryDelay = .65f;
+	if (Energy <= 0)
+		bExhausted = true;
+	return true;
+}
+void AVaultCharacter::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	if (IsDefeated())
+		return;
+	auto* Movement = GetCharacterMovement();
+	const bool Running = bSprintHeld && !HasMenu() && !bIsCrouched && !bExhausted;
+	if (Running && Movement->IsMovingOnGround() && GetVelocity().SizeSquared2D() > 1 &&
+	    !Movement->GetCurrentAcceleration().IsNearlyZero())
+	{
+		TrySpendStamina(FMath::Min(Energy, 40.f * DeltaSeconds));
+	}
+	else
+	{
+		const float Rest = FMath::Max(0.f, DeltaSeconds - RecoveryDelay);
+		RecoveryDelay = FMath::Max(0.f, RecoveryDelay - DeltaSeconds);
+		Energy = FMath::Min(100.f, Energy + 25.f * Rest);
+		if (Energy >= 30)
+			bExhausted = false;
+	}
+	Movement->MaxWalkSpeed = Running && !bExhausted ? 550 : 280;
+}
 void AVaultCharacter::Sprint()
 {
-	if (!HasMenu())
-		GetCharacterMovement()->MaxWalkSpeed = 550;
+	bSprintHeld = !HasMenu() && !IsDefeated();
 }
 void AVaultCharacter::Walk()
 {
+	bSprintHeld = false;
 	GetCharacterMovement()->MaxWalkSpeed = 280;
 }
 void AVaultCharacter::Duck()
@@ -64,9 +130,10 @@ void AVaultCharacter::Stand()
 }
 bool AVaultCharacter::OpenMenu(IVaultMenu& Menu)
 {
-	if (HasMenu() || !GetController())
+	if (IsDefeated() || HasMenu() || !GetController())
 		return false;
 	ActiveMenu = &Menu;
+	Walk();
 	GetController()->SetIgnoreMoveInput(true);
 	GetController()->SetIgnoreLookInput(true);
 	StopJumping();
@@ -118,6 +185,8 @@ void AVaultCharacter::StartJump()
 }
 void AVaultCharacter::Interact()
 {
+	if (IsDefeated())
+		return;
 	if (HasMenu())
 	{
 		Confirm();

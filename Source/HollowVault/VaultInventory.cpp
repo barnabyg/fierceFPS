@@ -24,6 +24,11 @@ bool UVaultInventory::Consume(FName Item)
 	    Owned.IndexOfByPredicate([Item](const FVaultStack& Stack) { return Stack.Item == Item; });
 	if (Index == INDEX_NONE)
 		return false;
+	ConsumeAt(Index);
+	return true;
+}
+void UVaultInventory::ConsumeAt(int32 Index)
+{
 	if (--Owned[Index].Quantity == 0)
 	{
 		if (Index == Selected)
@@ -32,12 +37,12 @@ bool UVaultInventory::Consume(FName Item)
 		if (Selected > Index || Selected == Owned.Num())
 			Selected = FMath::Max(0, Selected - 1);
 	}
-	return true;
 }
 FVaultPage UVaultInventory::Page() const
 {
 	FVaultPage View;
 	View.Title = TEXT("Inventory");
+	View.bShowFullMeters = true;
 	View.Help = TEXT("Esc   Close");
 	if (Owned.IsEmpty())
 	{
@@ -63,6 +68,14 @@ FVaultPage UVaultInventory::Page() const
 	View.Body = Item.Description;
 	if (!Item.Pages.IsEmpty())
 		View.Help = TEXT("Up / Down   Inspect      E   Read      Esc   Close");
+	else if (Item.Healing > 0)
+	{
+		View.Body += FString::Printf(TEXT(" Restores up to %d health."), Item.Healing);
+		if (CastChecked<AVaultCharacter>(GetOwner())->Health() == 100)
+			View.Body += TEXT(" Your health is full.");
+		else
+			View.Help = TEXT("Up / Down   Inspect      E   Drink      Esc   Close");
+	}
 	return View;
 }
 void UVaultInventory::Select(int32 Delta)
@@ -82,6 +95,8 @@ void UVaultInventory::Confirm()
 		Leaf = 0;
 		return;
 	}
+	if (Item.Healing > 0 && CastChecked<AVaultCharacter>(GetOwner())->Heal(Item.Healing))
+		ConsumeAt(Selected);
 }
 void UVaultInventory::Cancel()
 {

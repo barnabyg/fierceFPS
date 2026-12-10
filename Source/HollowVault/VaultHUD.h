@@ -4,15 +4,23 @@
 #include "VaultMenu.h"
 #include "VaultHUD.generated.h"
 
+struct FVaultMeters
+{
+	int32 Health = 100;
+	float Stamina = 100;
+	bool bExhausted = false;
+};
 UCLASS()
 class AVaultHUD : public AHUD
 {
 	GENERATED_BODY()
 public:
+	FVaultMeters Resources() const;
 	FVaultPage MenuPage() const;
 	FString InteractionPrompt() const;
 	void DrawHUD() override;
 
 private:
+	void DrawMeters(bool ShowFull);
 	void DrawPage(const FVaultPage& Page);
 };
