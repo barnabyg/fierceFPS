@@ -3,6 +3,7 @@
 From the repository root, run `pwsh -File ./Scripts/Game.ps1 Play` to explore the [vault](docs/architecture.md). Walk up to the closed gate, look at it and press E. The gate should rise and let you through. Use `-OpenVault` to start with the passage clear.
 
 See the [camp walkthrough, stereo recording and asset credits](docs/camp.md).
+Collect [camp supplies](docs/inventory.md) with E. Press Tab to inspect the pack, Up or Down to select an item and Escape to close it.
 
 ## Play the traversal room
 

@@ -6,6 +6,7 @@ param(
     [switch]$TraversalRoom,
     [switch]$OpenVault,
     [switch]$CaptureCamp,
+    [switch]$CaptureInventory,
     [switch]$CaptureArchitecture,
     [switch]$InteractionRoom,
     [switch]$CaptureInteractions,
@@ -82,10 +83,12 @@ try {
             'Architecture' { '-OpenVault' }
             'Camp' { @() }
             'Gate' { @() }
+            'Inventory' { @() }
             default { "-${scenario}Room" }
         })
         $capture = if ($scenario -eq 'Camp' -and $CaptureCamp) { '-CaptureCamp' }
             elseif ($scenario -eq 'Interaction' -and $CaptureInteractions) { '-CaptureInteractions' }
+            elseif ($scenario -eq 'Inventory' -and $CaptureInventory) { '-CaptureInventory' }
             elseif ($scenario -eq 'Architecture' -and $CaptureArchitecture) { '-CaptureArchitecture' }
             elseif ($scenario -eq 'Traversal' -and $CaptureTraversal) { '-CaptureTraversal' }
         $report = "$logs/$([guid]::NewGuid())"
@@ -113,7 +116,7 @@ try {
         }
         Write-Host "$($result.succeeded) tests passed"
     }
-    $scenarios = @('Traversal','Interaction','Architecture','Gate','Camp') | Where-Object { "HollowVault.$_".StartsWith($Tests, [StringComparison]::OrdinalIgnoreCase) }
+    $scenarios = @('Traversal','Interaction','Architecture','Gate','Inventory','Camp') | Where-Object { "HollowVault.$_".StartsWith($Tests, [StringComparison]::OrdinalIgnoreCase) }
     if (!$scenarios) { throw "Unknown automation filter $Tests" }
     if ($Action -in 'Test','Verify') {
         foreach ($scenario in $scenarios) { Test-Game "$editor-Cmd.exe" @($project) $scenario $false }
