@@ -1,3 +1,4 @@
+param([switch]$NoPlay)
 # Called by Game.ps1 after packaging. Keep writes and screenshot readback out of timing runs.
 $game = "$root/Saved/Package/Windows/HollowVault"
 $exe = "$game/Binaries/Win64/HollowVault.exe"
@@ -32,10 +33,10 @@ function Get-Timing($label, [double[]]$frames) {
 $start = [datetime]::UtcNow
 if ($ReviewAdventure) {
     # Fixed simulation keeps screenshot readback stalls out of input timing.
-    Invoke-Walk AdventureViews Adventure @('-CaptureGuardian','-CaptureTreasury','-UseFixedTimeStep','-FPS=60','-nosound')
+    Invoke-Walk -Name AdventureViews -Scenario Adventure -Mode @('-CaptureGuardian','-CaptureTreasury','-UseFixedTimeStep','-FPS=60','-nosound')
     $views = 'Arrival','Runa','Gate','Chamber','Lifting','Passage','Pause','Fallen','Restored','Pursuit','Guard','Fall','Released','Treasury','Namesake','Departure'
 } else {
-    Invoke-Walk ReviewViews Camp '-ReviewViews'
+    Invoke-Walk -Name ReviewViews -Scenario Camp -Mode '-ReviewViews'
     $views = 'Arrival','Hearth','Exit'
 }
 foreach ($name in $views) {
@@ -49,7 +50,7 @@ foreach ($name in $views) {
 }
 $routes = if ($ReviewAdventure) { 'Adventure' } else { 'Camp','Gate' }
 $results = foreach ($scenario in $routes) {
-    Invoke-Walk "Profile$scenario" $scenario '-ProfileVault'
+    Invoke-Walk -Name "Profile$scenario" -Scenario $scenario -Mode '-ProfileVault'
     $samples = @(Select-String -Path "$logs/Profile$scenario.txt" -Pattern 'VaultFrame (\d+) ([0-9.]+)' | ForEach-Object {
         [pscustomobject]@{ Stage = [int]$_.Matches[0].Groups[1].Value; Ms = [double]$_.Matches[0].Groups[2].Value }
     })
@@ -65,7 +66,7 @@ $results = foreach ($scenario in $routes) {
 $results | Export-Csv "$logs/FrameTimes.csv" -NoTypeInformation
 $results | Format-Table
 if ($ReviewAdventure) {
-    Invoke-Walk AdventureAudio Adventure '-RecordAdventure'
+    Invoke-Walk -Name AdventureAudio -Scenario Adventure -Mode '-RecordAdventure'
     $wave = Get-Item "$game/Saved/BouncedWavFiles/Adventure.wav"
     if ($wave.LastWriteTimeUtc -lt $start) { throw 'Stale audio capture' }
     Copy-Item $wave.FullName "$logs/Adventure.wav"

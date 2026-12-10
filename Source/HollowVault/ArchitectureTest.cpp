@@ -2,7 +2,7 @@
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
-#include "InputKeyEventArgs.h"
+#include "VaultTestInput.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -12,12 +12,6 @@
 
 namespace
 {
-void SendGalleryKey(APlayerController* Player, FKey Button, bool Down)
-{
-	Player->InputKey(FInputKeyEventArgs(nullptr, INPUTDEVICEID_NONE, Button, Down ? IE_Pressed : IE_Released,
-	                                    Down ? 1.f : 0.f, false, FPlatformTime::Cycles64()));
-}
-
 class FOpenGalleryGate final : public IAutomationLatentCommand
 {
 public:
@@ -43,19 +37,19 @@ public:
 		switch (Stage++)
 		{
 		case 0:
-			SendGalleryKey(Player, EKeys::W, true);
+			SendVaultKey(Player, EKeys::W, true);
 			Next = World->TimeSeconds + 8;
 			break;
 		case 1:
 			Test.TestTrue(TEXT("Closed gate stops forward movement"), Eye.X > 1450 && Eye.X < 1600);
 			Test.TestEqual(TEXT("Gate offers use"), HUD->InteractionPrompt(), FString(TEXT("[E] Open door")));
-			SendGalleryKey(Player, EKeys::E, true);
-			SendGalleryKey(Player, EKeys::E, false);
+			SendVaultKey(Player, EKeys::E, true);
+			SendVaultKey(Player, EKeys::E, false);
 			Next = World->TimeSeconds + 3;
 			break;
 		default:
 			Frames.Report(Test);
-			SendGalleryKey(Player, EKeys::W, false);
+			SendVaultKey(Player, EKeys::W, false);
 			Test.TestTrue(TEXT("Walk through the raised gate into the gallery"), Eye.X > 1900 && Eye.Z > 140);
 			return true;
 		}
@@ -90,7 +84,7 @@ public:
 		FRotator Look;
 		Player->GetPlayerViewPoint(Eye, Look);
 		Test.AddInfo(Eye.ToString());
-		auto Key = [Player](FKey Button, bool Down) { SendGalleryKey(Player, Button, Down); };
+		auto Key = [Player](FKey Button, bool Down) { SendVaultKey(Player, Button, Down); };
 		auto Capture = [](const TCHAR* Name) {
 			if (FParse::Param(FCommandLine::Get(), TEXT("CaptureArchitecture")))
 				FScreenshotRequest::RequestScreenshot(Name, false, false);

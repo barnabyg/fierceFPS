@@ -70,33 +70,29 @@ try {
         if ($SampleBook) { $room += " -SampleBook" }
         Start-Process "$editor.exe" -WorkingDirectory $root -ArgumentList """$project"" -game -windowed $room"
     }
+    $cases = [ordered]@{
+        Traversal = @{ Fixture = '-TraversalRoom'; Capture = if ($CaptureTraversal) { '-CaptureTraversal' } }
+        Interaction = @{ Fixture = '-InteractionRoom'; Capture = if ($CaptureInteractions) { '-CaptureInteractions' } }
+        Architecture = @{ Fixture = '-OpenVault'; Capture = if ($CaptureArchitecture) { '-CaptureArchitecture' } }
+        Gate = @{  }
+        Puzzle = @{ Capture = if ($CapturePuzzle) { '-CapturePuzzle' } }
+        Adventure = @{  }
+        Retry = @{ Capture = if ($CaptureGuardian) { '-CaptureGuardian' } }
+        Guardian = @{ Capture = if ($CaptureGuardian) { '-CaptureGuardian' } }
+        Keeper = @{ Fixture = '-FrostKeeper' }
+        Combat = @{ Fixture = '-CombatRoom'; Capture = if ($CaptureCombat) { '-CaptureCombat' } }
+        Resource = @{ Fixture = '-ResourceRoom'; Capture = if ($CaptureResource) { '-CaptureResource' } }
+        Inventory = @{ Fixture = '-SampleBook'; Capture = if ($CaptureInventory) { '-CaptureInventory' } }
+        Dialogue = @{ Fixture = '-DialogueRoom'; Capture = if ($CaptureDialogue) { '-CaptureDialogue' } }
+        Explorer = @{ Capture = if ($CaptureDialogue) { '-CaptureDialogue' } }
+        Camp = @{ Capture = if ($CaptureCamp) { '-CaptureCamp' } }
+        Treasury = @{ Fixture = '-TreasuryRoom'; Capture = if ($CaptureTreasury) { '-CaptureTreasury' } }
+    }
     function Test-Game($exe, $prefix, $scenario, $packaged) {
         $name = if ($packaged) { "Packaged$scenario" } else { "Tests$scenario" }
         $filter = "HollowVault.$scenario"
-        $fixture = @(switch ($scenario) {
-            'Architecture' { '-OpenVault' }
-            'Camp' { @() }
-            'Gate' { @() }
-            'Inventory' { '-SampleBook' }
-            'Adventure' { @() }
-            'Retry' { @() }
-            'Guardian' { @() }
-            'Keeper' { '-FrostKeeper' }
-            'Puzzle' { @() }
-            'Explorer' { @() }
-            default { "-${scenario}Room" }
-        })
-        $capture = if ($scenario -in 'Dialogue','Explorer' -and $CaptureDialogue) { '-CaptureDialogue' }
-            elseif ($scenario -eq 'Combat' -and $CaptureCombat) { '-CaptureCombat' }
-            elseif ($scenario -eq 'Treasury' -and $CaptureTreasury) { '-CaptureTreasury' }
-            elseif ($scenario -eq 'Resource' -and $CaptureResource) { '-CaptureResource' }
-            elseif ($scenario -in 'Guardian','Retry' -and $CaptureGuardian) { '-CaptureGuardian' }
-            elseif ($scenario -eq 'Puzzle' -and $CapturePuzzle) { '-CapturePuzzle' }
-            elseif ($scenario -eq 'Camp' -and $CaptureCamp) { '-CaptureCamp' }
-            elseif ($scenario -eq 'Interaction' -and $CaptureInteractions) { '-CaptureInteractions' }
-            elseif ($scenario -eq 'Inventory' -and $CaptureInventory) { '-CaptureInventory' }
-            elseif ($scenario -eq 'Architecture' -and $CaptureArchitecture) { '-CaptureArchitecture' }
-            elseif ($scenario -eq 'Traversal' -and $CaptureTraversal) { '-CaptureTraversal' }
+        $fixture = @($cases[$scenario].Fixture | Where-Object { $_ })
+        $capture = $cases[$scenario].Capture
         $report = "$logs/$([guid]::NewGuid())"
         $render = if ($capture) {
             $size = if ($scenario -eq 'Inventory') { '-ForceRes','-ResX=2560','-ResY=1440' } else { '-ResX=1280','-ResY=720' }
@@ -121,12 +117,12 @@ try {
         if (!$result.succeeded -or $result.failed -or $result.notRun -or $result.succeededWithWarnings) {
             throw "Incomplete or failed automation. See $report/index.json"
         }
-        Write-Host "$($result.succeeded) tests passed"
+        Write-Output "$($result.succeeded) tests passed"
     }
-    $scenarios = @('Traversal','Interaction','Architecture','Gate','Puzzle','Adventure','Retry','Guardian','Keeper','Combat','Resource','Inventory','Dialogue','Explorer','Camp','Treasury') | Where-Object { "HollowVault.$_".StartsWith($Tests, [StringComparison]::OrdinalIgnoreCase) }
+    $scenarios = $cases.Keys | Where-Object { "HollowVault.$_".StartsWith($Tests, [StringComparison]::OrdinalIgnoreCase) }
     if (!$scenarios) { throw "Unknown automation filter $Tests" }
     if ($Action -in 'Test','Verify') {
-        Invoke-ScenarioSuite -Names $scenarios -Run { param($scenario) Test-Game "$editor-Cmd.exe" @($project) $scenario $false }
+        Invoke-ScenarioSuite -Names $scenarios -Run { param($scenario) Test-Game -Exe "$editor-Cmd.exe" -Prefix @($project) -Scenario $scenario -Packaged $false }
     }
     if ($Action -eq 'Verify') {
         # No third-party package manifests. Check tracked text for leaked common credentials.
@@ -142,13 +138,13 @@ try {
         if (!(Test-Path 'Saved/Package/Windows/HollowVault.exe')) { throw 'Windows executable missing' }
         Invoke-ScenarioSuite -Names $scenarios -Run {
             param($scenario)
-            Test-Game "$root/Saved/Package/Windows/HollowVault/Binaries/Win64/HollowVault.exe" @() $scenario $true
+            Test-Game -Exe "$root/Saved/Package/Windows/HollowVault/Binaries/Win64/HollowVault.exe" -Prefix @() -Scenario $scenario -Packaged $true
         }
     }
     if ($Launch) {
         Start-Process "$root/Saved/Package/Windows/HollowVault.exe" -WorkingDirectory $root -ArgumentList '-windowed -ResX=1280 -ResY=720'
     }
     if ($ReviewVault -or $ReviewAdventure) {
-        . "$PSScriptRoot/ReviewVault.ps1"
+        & "$PSScriptRoot/ReviewVault.ps1" -NoPlay:$NoPlay
     }
 } finally { Pop-Location }

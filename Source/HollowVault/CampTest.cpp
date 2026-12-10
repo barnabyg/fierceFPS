@@ -3,7 +3,7 @@
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
-#include "InputKeyEventArgs.h"
+#include "VaultTestInput.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -41,11 +41,7 @@ public:
 		FVector Eye;
 		FRotator Look;
 		Player->GetPlayerViewPoint(Eye, Look);
-		auto Key = [Player](FKey Button, bool Down) {
-			Player->InputKey(FInputKeyEventArgs(nullptr, INPUTDEVICEID_NONE, Button,
-			                                    Down ? IE_Pressed : IE_Released, Down ? 1.f : 0.f, false,
-			                                    FPlatformTime::Cycles64()));
-		};
+		auto Key = [Player](FKey Button, bool Down) { SendVaultKey(Player, Button, Down); };
 		auto Capture = [](const TCHAR* Name) {
 			if (FParse::Param(FCommandLine::Get(), TEXT("CaptureCamp")) ||
 			    FParse::Param(FCommandLine::Get(), TEXT("ReviewViews")))
