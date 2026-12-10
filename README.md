@@ -105,7 +105,8 @@ these exceptions whenever upgrading UE or MSVC.
   diagnostic. A timeout or failed package still fails verification.
 - UE 5.8.3 prefers MSVC 14.50. The installed 14.51.36260 emits the specific
   non-preferred version advisory and C4996 on deprecated overrides inside Epic's
-  shipped Runtime and Editor headers. Those headers belong to the binary engine.
+  shipped headers. `Scripts/EngineOverrides.txt` lists the exact relative header,
+  source position and symbol allowed under the selected engine root. Those headers belong to the binary engine.
   Project diagnostics remain enabled. Remove the exceptions when using the
   preferred compiler or when Epic updates the headers.
 - In standalone headless play, LogEditorDataStorageUI reports widget factories
