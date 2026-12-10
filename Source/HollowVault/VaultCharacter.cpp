@@ -1,4 +1,6 @@
 #include "VaultCharacter.h"
+#include "VaultInteraction.h"
+#include "GameFramework/PlayerController.h"
 #include "Components/InputComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 
@@ -12,6 +14,7 @@ AVaultCharacter::AVaultCharacter()
 void AVaultCharacter::SetupPlayerInputComponent(UInputComponent* Input)
 {
 	Super::SetupPlayerInputComponent(Input);
+	Input->BindAction("Interact", IE_Pressed, this, &AVaultCharacter::Interact);
 	Input->BindAxis("Forward", this, &AVaultCharacter::Forward);
 	Input->BindAxis("Right", this, &AVaultCharacter::Right);
 	Input->BindAxis("Turn", static_cast<APawn*>(this), &APawn::AddControllerYawInput);
@@ -47,4 +50,13 @@ void AVaultCharacter::Duck()
 void AVaultCharacter::Stand()
 {
 	UnCrouch();
+}
+void AVaultCharacter::Interact()
+{
+	if (auto* Player = Cast<APlayerController>(GetController()))
+	{
+		auto* Target = IVaultInteraction::Focus(*Player);
+		if (Target && Target->Offer().bAvailable)
+			Target->Use(*this);
+	}
 }

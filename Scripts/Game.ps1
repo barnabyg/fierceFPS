@@ -4,6 +4,8 @@ param(
     [string]$UE = $(if ($env:UE_ROOT) { $env:UE_ROOT } else { 'C:/Program Files/Epic Games/UE_5.8' }),
     [string]$Tests = 'HollowVault',
     [switch]$TraversalRoom,
+    [switch]$InteractionRoom,
+    [switch]$CaptureInteractions,
     [switch]$CaptureTraversal
 )
 $ErrorActionPreference = 'Stop'
@@ -40,6 +42,7 @@ function Invoke-Step($name, $exe, [string[]]$arguments, $minutes = 90) {
         $_ -match '\b(?:warning|error)(?:\s+[A-Z]+\d+)?:' -and
         $_ -notmatch '^\s*Warning: Visual Studio compiler 14\.51\.36260 is not a preferred version\s*$' -and
         $_ -notmatch '\\UE_5\.8\\Engine\\Source\\(?:Runtime|Editor)\\.*\.h\(\d+,\d+\): warning C4996:' -and
+        $_ -notmatch "^\s*Warning: Another instance of UAT at '[^']+' is running, and the -WaitForUATMutex parameter has been used\. Waiting for other UAT to finish\.\.\.\s*$" -and
         $_ -notmatch "LogEditorDataStorageUI: Warning: Unable to register widget factory '\w+' as purpose '0' isn't registered\."
     }
     if ($warnings) { throw "Unexpected diagnostics in $log$([Environment]::NewLine)$(@($warnings)[0])" }
@@ -64,23 +67,29 @@ try {
         Invoke-Step Analysis "$batch/Build.bat" @('HollowVaultEditor','Win64','Development',$project,
             '-WaitMutex','-StaticAnalyzer=Default','-StaticAnalyzerProjectOnly')
     }
-    $room = if ($TraversalRoom) { '-TraversalRoom' }
+    if ($TraversalRoom -and $InteractionRoom) { throw "Choose one room" }
+    $room = if ($InteractionRoom) { '-InteractionRoom' } elseif ($TraversalRoom) { '-TraversalRoom' }
     if ($Action -eq 'Play') {
         Start-Process "$editor.exe" -WorkingDirectory $root -ArgumentList """$project"" -game -windowed $room"
     }
-    function Test-Game($name, $exe, $prefix, $filter) {
+    function Test-Game($exe, $prefix, $scenario, $packaged) {
+        $name = if ($packaged) { "Packaged$scenario" } else { "Tests$scenario" }
+        $filter = "HollowVault.$scenario"
+        $fixture = "-${scenario}Room"
+        $capture = if ($scenario -eq 'Interaction' -and $CaptureInteractions) { '-CaptureInteractions' }
+            elseif ($scenario -eq 'Traversal' -and $CaptureTraversal) { '-CaptureTraversal' }
         $report = "$logs/$([guid]::NewGuid())"
-        $render = if ($CaptureTraversal) {
-            @('-CaptureTraversal','-RenderOffscreen','-windowed','-ResX=1280','-ResY=720')
+        $render = if ($capture) {
+            @($capture,'-RenderOffscreen','-windowed','-ResX=1280','-ResY=720')
         } else { @('-nullrhi') }
         # Cooked builds omit the editor HTML report template. Require the named success event there.
-        $export = if ($name -ne 'PackagedTests') { @("-ReportExportPath=$report") }
-        Invoke-Step $name $exe ($prefix + $export + $render + @('-game','-TraversalRoom','-unattended','-nosplash','-nosound',
+        $export = if (!$packaged) { @("-ReportExportPath=$report") }
+        Invoke-Step $name $exe ($prefix + $export + $render + @('-game',$fixture,'-unattended','-nosplash','-nosound',
             '-UseFixedTimeStep','-FPS=60','-stdout','-FullStdOutLogOutput',"-ExecCmds=Automation RunTests $filter",
             '-TestExit=Automation Test Queue Empty')) 30
-        if ($name -eq 'PackagedTests') {
-            if (!(Select-String -Quiet -Path "$logs/$name.txt" -SimpleMatch 'Result={Success} Name={Traversal} Path={HollowVault.Traversal}')) {
-                throw "Packaged traversal did not pass. See $logs/$name.txt"
+        if ($packaged) {
+            if (!(Select-String -Quiet -Path "$logs/$name.txt" -SimpleMatch "Result={Success} Name={$scenario} Path={$filter}")) {
+                throw "Packaged $scenario did not pass. See $logs/$name.txt"
             }
             return
         }
@@ -90,8 +99,10 @@ try {
         }
         Write-Host "$($result.succeeded) tests passed"
     }
+    $scenarios = @('Traversal','Interaction') | Where-Object { "HollowVault.$_".StartsWith($Tests, [StringComparison]::OrdinalIgnoreCase) }
+    if (!$scenarios) { throw "Unknown automation filter $Tests" }
     if ($Action -in 'Test','Verify') {
-        Test-Game Tests "$editor-Cmd.exe" @($project) $Tests
+        foreach ($scenario in $scenarios) { Test-Game "$editor-Cmd.exe" @($project) $scenario $false }
     }
     if ($Action -eq 'Verify') {
         # No third-party package manifests. Check tracked text for leaked common credentials.
@@ -99,10 +110,12 @@ try {
         if ($LASTEXITCODE -ne 1) { throw 'Credential scan failed or found a match' }
     }
     if ($Action -in 'Package','Verify') {
-        Invoke-Step Package "$batch/RunUAT.bat" @('BuildCookRun',"-project=$project",'-noP4','-platform=Win64',
+        Invoke-Step Package "$batch/RunUAT.bat" @('BuildCookRun','-WaitForUATMutex',"-project=$project",'-noP4','-platform=Win64',
             '-clientconfig=Development','-build','-cook','-stage','-pak','-archive',"-archivedirectory=$root/Saved/Package",
             '-unattended','-utf8output') 180
         if (!(Test-Path 'Saved/Package/Windows/HollowVault.exe')) { throw 'Windows executable missing' }
-        Test-Game PackagedTests "$root/Saved/Package/Windows/HollowVault/Binaries/Win64/HollowVault.exe" @() 'HollowVault.Traversal'
+        foreach ($scenario in $scenarios) {
+            Test-Game "$root/Saved/Package/Windows/HollowVault/Binaries/Win64/HollowVault.exe" @() $scenario $true
+        }
     }
 } finally { Pop-Location }

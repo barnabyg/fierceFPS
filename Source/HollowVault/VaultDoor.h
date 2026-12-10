@@ -1,0 +1,50 @@
+#pragma once
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "VaultInteraction.h"
+#include "VaultDoor.generated.h"
+
+UCLASS()
+class AVaultDoor : public AActor, public IVaultInteraction
+{
+	GENERATED_BODY()
+public:
+	AVaultDoor();
+	void Unlock()
+	{
+		LockReason.Reset();
+	}
+	bool IsLocked() const
+	{
+		return !LockReason.IsEmpty();
+	}
+	void Configure(UStaticMesh* Mesh, float Height, FString LockedReason = {});
+	FVaultOffer Offer() const override;
+	void Use(APawn& User) override;
+
+private:
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> Panel;
+	void Tick(float DeltaSeconds) override;
+	FString LockReason;
+	double ClosedZ = 0;
+	float Travel = 0;
+	float Progress = 0;
+	bool bOpening = false;
+};
+
+UCLASS()
+class AVaultSwitch : public AActor, public IVaultInteraction
+{
+	GENERATED_BODY()
+public:
+	AVaultSwitch();
+	void Configure(UStaticMesh* Mesh, AVaultDoor* Door);
+	FVaultOffer Offer() const override;
+	void Use(APawn& User) override;
+
+private:
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> Button;
+	TWeakObjectPtr<AVaultDoor> Target;
+};

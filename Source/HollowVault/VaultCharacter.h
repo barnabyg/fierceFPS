@@ -14,6 +14,7 @@ public:
 	void SetupPlayerInputComponent(UInputComponent* Input) override;
 
 private:
+	void Interact();
 	void Forward(float Value);
 	void Right(float Value);
 	void Sprint();

@@ -23,4 +23,5 @@ private:
 	TObjectPtr<UStaticMesh> Block;
 
 	void BuildTraversalRoom();
+	void BuildInteractionRoom();
 };

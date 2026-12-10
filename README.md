@@ -22,6 +22,9 @@ Walk into the central passage standing. Its lintel should stop you. Hold left
 Ctrl to enter, release halfway through and keep walking. You should stay low
 until clear, stand automatically and stop at the far wall. Use Alt+F4 to quit.
 
+See the [door interaction check](docs/interactions.md) for a separate playable
+fixture with E prompts, a locked door and a wall switch.
+
 ## Verification and packaging
 
 From the repository root, the canonical check is
@@ -34,9 +37,10 @@ Install clang-format 22.1.3 on PATH or via Visual Studio's LLVM tools for Verify
 The command checks C++ formatting and Git whitespace, runs Unreal's header and
 compiler checks and MSVC static analysis, drives the running game, scans tracked
 text for common private keys and token patterns, builds a Windows Development
-package and repeats traversal in the packaged game. Logs and fresh automation
+package and repeats the scenarios in the packaged game. Logs and fresh automation
 reports go under Saved/Checks. Build, analysis and cook share Unreal intermediates
-and run in sequence. Unreal parallelises compilation. No project package manager
+and run in sequence. Packaging waits for the engine-wide AutomationTool mutex
+because worktrees share the installed engine. Unreal parallelises compilation. No project package manager
 dependencies exist to audit. The credential check has limited pattern coverage.
 A CI runner would need the same licensed Windows engine and toolchain installed.
 Until one is available run Verify locally on the commit being handed off.
@@ -66,6 +70,9 @@ The room is a collision fixture. Its plain surfaces are temporary.
 Game.ps1 retains raw logs and fails on unexpected warning diagnostics. Revisit
 these exceptions whenever upgrading UE or MSVC.
 
+- AutomationTool reports waiting for another instance as a warning. Only its
+  exact mutex wait notice is allowed. Recheck if Epic changes the mutex or its
+  diagnostic. A timeout or failed package still fails verification.
 - UE 5.8.3 prefers MSVC 14.50. The installed 14.51.36260 emits the specific
   non-preferred version advisory and C4996 on deprecated overrides inside Epic's
   shipped Runtime and Editor headers. Those headers belong to the binary engine.
