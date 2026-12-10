@@ -8,6 +8,7 @@
 #include "Misc/Parse.h"
 #include "UnrealClient.h"
 #include "VaultHUD.h"
+#include "VaultWalk.h"
 
 namespace
 {
@@ -24,7 +25,18 @@ enum class EStep
 	Capture,
 	Blocked,
 	Across,
-	Camp
+	Camp,
+	Damage,
+	Blade,
+	Pack,
+	Equip,
+	Draw,
+	Guard,
+	BlockedHit,
+	Power,
+	Release,
+	Hit,
+	GateBlocked
 };
 struct FStep
 {
@@ -33,92 +45,153 @@ struct FStep
 	const TCHAR* Text = TEXT("");
 };
 using S = EStep;
-const FStep Walk[] = {{S::X, 1470},
-                      {S::Use},
-                      {S::Wait, 1.2},
-                      {S::X, 1880},
-                      {S::View, 12},
-                      {S::Capture, 0, TEXT("Chamber.png")},
-                      {S::View},
-                      {S::X, 2270},
-                      {S::Prompt, 0, TEXT("[E] Turn stone - Waves")},
-                      // Cycle through a full revolution and retry. Two presses during one turn advance once.
-                      {S::Use},
-                      {S::Wait, .12},
-                      {S::Use},
-                      {S::Wait, .6},
-                      {S::Prompt, 0, TEXT("[E] Turn stone - Peak")},
-                      {S::Use},
-                      {S::Wait, .5},
-                      {S::Use},
-                      {S::Wait, .5},
-                      {S::Use},
-                      {S::Wait, .5},
-                      {S::Prompt, 0, TEXT("[E] Turn stone - Waves")},
-                      {S::Y, -150},
-                      {S::Prompt, 0, TEXT("[E] Turn stone - Peak")},
-                      {S::Use},
-                      {S::Wait, .55},
-                      {S::Prompt, 0, TEXT("[E] Turn stone - Pine")},
-                      {S::Y, 0},
-                      {S::Use},
-                      {S::Wait, .55},
-                      {S::Use},
-                      {S::Wait, .55},
-                      {S::Use},
-                      {S::Wait, .55},
-                      {S::Prompt, 0, TEXT("[E] Turn stone - Sun")},
-                      // Two correct marks must leave a solid seal.
-                      {S::Y, 270},
-                      {S::X, 2730},
-                      {S::Y, 0},
-                      {S::X, 2850},
-                      {S::Prompt, 0, TEXT("Sealed - match the stones to the mural")},
-                      {S::Use},
-                      {S::Blocked},
-                      {S::X, 2730},
-                      {S::Y, 270},
-                      {S::X, 2270},
-                      {S::Y, 150},
-                      {S::Prompt, 0, TEXT("[E] Turn stone - Sun")},
-                      {S::Capture, 0, TEXT("TurningStone.png")},
-                      {S::Y, 270},
-                      {S::X, 2470},
-                      {S::AimRight},
-                      {S::Use},
-                      {S::WatchSeal},
-                      {S::Wait, .56},
-                      {S::Capture, 0, TEXT("Lifting.png")},
-                      {S::Wait, .4},
-                      {S::Capture, 0, TEXT("Dust.png")},
-                      {S::View},
-                      {S::X, 2730},
-                      {S::Y, 0},
-                      {S::Capture, 0, TEXT("Passage.png")},
-                      {S::X, 3100},
-                      {S::Across},
-                      // Return for missed supplies and cross again without another interaction.
-                      {S::X, 2730},
-                      {S::Y, 270},
-                      {S::X, 2270},
-                      {S::Y, 0},
-                      {S::Prompt},
-                      {S::X, 590},
-                      {S::Y, -90},
-                      {S::Camp},
-                      {S::Prompt, 0, TEXT("[E] Take Field journal")},
-                      {S::View},
-                      {S::Y, 0},
-                      {S::X, 2270},
-                      {S::Y, 270},
-                      {S::X, 2730},
-                      {S::Y, 0},
-                      {S::X, 3100},
-                      {S::Across}};
-class FWalkPuzzle final : public IAutomationLatentCommand
+const FStep Approach[] = {
+    {S::X, 1470},
+    {S::Use},
+    {S::Wait, 1.2},
+    {S::X, 1880},
+    {S::View, 12},
+    {S::Capture, 0, TEXT("Chamber.png")},
+    {S::View},
+    {S::X, 2270},
+    {S::Prompt, 0, TEXT("[E] Turn stone - Waves")},
+    // Cycle through a full revolution and retry. Two presses during one turn advance once.
+    {S::Use},
+    {S::Wait, .12},
+    {S::Use},
+    {S::Wait, .6},
+    {S::Prompt, 0, TEXT("[E] Turn stone - Peak")},
+    {S::Use},
+    {S::Wait, .5},
+    {S::Use},
+    {S::Wait, .5},
+    {S::Use},
+    {S::Wait, .5},
+    {S::Prompt, 0, TEXT("[E] Turn stone - Waves")},
+    {S::Y, -150},
+    {S::Prompt, 0, TEXT("[E] Turn stone - Peak")},
+    {S::Use},
+    {S::Wait, .55},
+    {S::Prompt, 0, TEXT("[E] Turn stone - Pine")},
+    {S::Y, 0},
+    {S::Use},
+    {S::Wait, .55},
+    {S::Use},
+    {S::Wait, .55},
+    {S::Use},
+    {S::Wait, .55},
+    {S::Prompt, 0, TEXT("[E] Turn stone - Sun")},
+    // Two correct marks must leave a solid seal.
+    {S::Y, 270},
+    {S::X, 2730},
+    {S::Y, 0},
+    {S::X, 2850},
+    {S::Prompt, 0, TEXT("Sealed - match the stones to the mural")},
+    {S::Use},
+    {S::Blocked},
+    {S::X, 2730},
+    {S::Y, 270},
+    {S::X, 2270},
+    {S::Y, 150},
+    {S::Prompt, 0, TEXT("[E] Turn stone - Sun")},
+    {S::Capture, 0, TEXT("TurningStone.png")},
+    {S::Y, 270},
+    {S::X, 2470},
+    {S::AimRight},
+    {S::Use},
+    {S::WatchSeal},
+    {S::Wait, .56},
+    {S::Capture, 0, TEXT("Lifting.png")},
+    {S::Wait, .4},
+    {S::Capture, 0, TEXT("Dust.png")},
+    {S::View},
+    {S::X, 2730},
+    {S::Y, 0},
+    {S::Capture, 0, TEXT("Passage.png")},
+    {S::X, 3100},
+    {S::Across},
+};
+const FStep ReturnTrip[] = {
+    // Return for missed supplies and cross again without another interaction.
+    {S::X, 2730}, {S::Y, 270},  {S::X, 2270},
+    {S::Y, 0},    {S::Prompt},  {S::X, 590},
+    {S::Y, -90},  {S::Camp},    {S::Prompt, 0, TEXT("[E] Take Field journal")},
+    {S::View},    {S::Y, 0},    {S::X, 2270},
+    {S::Y, 270},  {S::X, 2730}, {S::Y, 0},
+    {S::X, 3100}, {S::Across}};
+const FStep Retreat[] = {{S::Capture, 0, TEXT("Burial.png")},
+                         {S::X, 3180},
+                         {S::Y, 235},
+                         {S::X, 4200},
+                         {S::Y, 0},
+                         {S::X, 4260},
+                         {S::Prompt, 0, TEXT("Bound to the keeper")},
+                         {S::Use},
+                         {S::GateBlocked},
+                         {S::X, 4200},
+                         {S::Y, -235},
+                         {S::X, 3180},
+                         {S::Y, 0},
+                         {S::Wait, 6},
+                         {S::X, 3350},
+                         {S::Damage},
+                         // Retreat through the solved passage for the missed item.
+                         {S::X, 2730},
+                         {S::Y, 270},
+                         {S::X, 2270},
+                         {S::Y, 0},
+                         {S::X, 590},
+                         {S::Y, -90},
+                         {S::Blade},
+                         {S::Prompt, 0, TEXT("[E] Take Sunbrand")},
+                         {S::Use},
+                         {S::Pack},
+                         {S::Equip},
+                         {S::Pack},
+                         {S::Draw},
+                         {S::View},
+                         {S::Y, 0},
+                         {S::X, 2270},
+                         {S::Y, 270},
+                         {S::X, 2730},
+                         {S::Y, 0},
+                         {S::X, 3100}};
+const FStep Victory[] = {{S::X, 3350},
+                         {S::Guard},
+                         {S::Wait, .65},
+                         {S::Capture, 0, TEXT("Awake.png")},
+                         {S::Wait, 1.25},
+                         {S::Capture, 0, TEXT("Pursuit.png")},
+                         {S::Wait, 1.6},
+                         {S::Capture, 0, TEXT("Warning.png")},
+                         {S::BlockedHit},
+                         {S::Power},
+                         {S::Wait, .55},
+                         {S::Release},
+                         {S::Wait, .32},
+                         {S::Hit, 1},
+                         {S::Capture, 0, TEXT("Recoil.png")},
+                         // Crossing the retreat line preserves the wound.
+                         {S::X, 3100},
+                         {S::Wait, 5},
+                         {S::X, 3350},
+                         {S::Guard},
+                         {S::BlockedHit},
+                         {S::Power},
+                         {S::Wait, .55},
+                         {S::Release},
+                         {S::Wait, .35},
+                         {S::Hit},
+                         {S::Capture, 0, TEXT("Fall.png")},
+                         {S::Wait, 1.4},
+                         {S::Capture, 0, TEXT("Released.png")},
+                         {S::X, 4550},
+                         {S::X, 4100},
+                         {S::X, 4550}};
+class FWalkVault final : public IAutomationLatentCommand
 {
 public:
-	explicit FWalkPuzzle(FAutomationTestBase& InTest) : Test(InTest)
+	FWalkVault(FAutomationTestBase& InTest, TConstArrayView<FStep> Steps) : Walk(Steps), Test(InTest)
 	{
 	}
 	bool Update() override
@@ -140,6 +213,10 @@ public:
 			Player->InputKey(FInputKeyEventArgs(nullptr, INPUTDEVICEID_NONE, Button,
 			                                    Down ? IE_Pressed : IE_Released, Down ? 1.f : 0.f, false,
 			                                    FPlatformTime::Cycles64()));
+		};
+		auto Tap = [&](FKey Button) {
+			Key(Button, true);
+			Key(Button, false);
 		};
 		auto Use = [&]() {
 			Key(EKeys::E, true);
@@ -202,9 +279,65 @@ public:
 			Next += .5;
 			break;
 		case S::Capture:
-			if (FParse::Param(FCommandLine::Get(), TEXT("CapturePuzzle")))
+			if (FParse::Param(FCommandLine::Get(), TEXT("CapturePuzzle")) ||
+			    FParse::Param(FCommandLine::Get(), TEXT("CaptureGuardian")))
 				FScreenshotRequest::RequestScreenshot(Step.Text, false, false);
 			break;
+		case S::Blade:
+			Player->SetControlRotation((FVector(610, -254, 81) - Eye).Rotation());
+			break;
+		case S::Pack:
+			Tap(EKeys::Tab);
+			break;
+		case S::Equip:
+			Tap(EKeys::Enter);
+			break;
+		case S::Draw:
+			Tap(EKeys::R);
+			break;
+		case S::Guard:
+			Health = HUD->Resources().Health;
+			Key(EKeys::RightMouseButton, true);
+			Deadline = World->TimeSeconds + 12;
+			break;
+		case S::BlockedHit:
+			if (!HUD->CombatPrompt().Contains(TEXT("Blocked")) && World->TimeSeconds < Deadline)
+			{
+				Next = 0;
+				return false;
+			}
+			Test.TestTrue(TEXT("Keeper can be blocked"),
+			              HUD->CombatPrompt().Contains(TEXT("Blocked")) && HUD->Resources().Health == Health);
+			if (FParse::Param(FCommandLine::Get(), TEXT("CaptureGuardian")))
+				FScreenshotRequest::RequestScreenshot(TEXT("Guard.png"), false, false);
+			Key(EKeys::RightMouseButton, false);
+			break;
+		case S::Power:
+			Key(EKeys::LeftMouseButton, true);
+			break;
+		case S::Release:
+			Key(EKeys::LeftMouseButton, false);
+			Next = World->TimeSeconds + .03;
+			break;
+		case S::Hit:
+			Next = 0;
+			Test.TestEqual(TEXT("Keeper health after contact"), HUD->CombatPrompt(),
+			               FString::Printf(TEXT("%s   Hit   %d health"),
+			                               Frost ? TEXT("Frost keeper") : TEXT("Barrow keeper"),
+			                               Step.Value > 0 ? (Frost ? 20 : 45) : 0));
+			break;
+		case S::Damage:
+			if (!DeadlineDamage)
+				DeadlineDamage = World->TimeSeconds + 12;
+			if (HUD->Resources().Health == 100 && World->TimeSeconds < DeadlineDamage)
+			{
+				Next = 0;
+				return false;
+			}
+			Test.TestEqual(TEXT("First keeper impact"), HUD->Resources().Health, Frost ? 88 : 80);
+			DeadlineDamage = 0;
+			break;
+		case S::GateBlocked:
 		case S::Blocked:
 			if (!Moving.IsValid())
 			{
@@ -215,28 +348,67 @@ public:
 			}
 			Key(Moving, false);
 			Moving = FKey();
-			Test.TestTrue(TEXT("Incorrect arrangement blocks passage"), Eye.X > 2870 && Eye.X < 3000);
+			Test.TestTrue(TEXT("Locked passage blocks movement"), Step.Action == S::GateBlocked
+			                                                          ? Eye.X > 4300 && Eye.X < 4400
+			                                                          : Eye.X > 2870 && Eye.X < 3000);
 			break;
 		case S::Across:
 			Test.TestTrue(TEXT("Walk through raised seal"), Eye.X > 3050 && Eye.Z > 140);
 			break;
 		}
-		return ++Stage == UE_ARRAY_COUNT(Walk);
+		return ++Stage == Walk.Num();
 	}
 
 private:
+	int32 Health = 0;
+	const bool Frost = FParse::Param(FCommandLine::Get(), TEXT("FrostKeeper"));
+	TConstArrayView<FStep> Walk;
 	FKey Moving;
+	double DeadlineDamage = 0;
 	double Deadline = 0;
 	FAutomationTestBase& Test;
 	int Stage = 0;
 	double Next = 0;
 };
 } // namespace
+void VaultWalk::QueueApproach(FAutomationTestBase& Test)
+{
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(Test, Approach));
+}
+void VaultWalk::QueueVictory(FAutomationTestBase& Test)
+{
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(Test, Victory));
+}
+void VaultWalk::QueueEncounter(FAutomationTestBase& Test)
+{
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(Test, Retreat));
+	QueueVictory(Test);
+}
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPuzzleTest, "HollowVault.Puzzle",
                                  EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
 bool FPuzzleTest::RunTest(const FString&)
 {
-	ADD_LATENT_AUTOMATION_COMMAND(FWalkPuzzle(*this));
+	VaultWalk::QueueApproach(*this);
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, ReturnTrip));
+	return true;
+}
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGuardianTest, "HollowVault.Guardian",
+                                 EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
+bool FGuardianTest::RunTest(const FString&)
+{
+	VaultWalk::QueueApproach(*this);
+	VaultWalk::QueueEncounter(*this);
+	return true;
+}
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FKeeperTest, "HollowVault.Keeper",
+                                 EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
+bool FKeeperTest::RunTest(const FString&)
+{
+	if (!TestTrue(TEXT("Launch the alternate encounter with -FrostKeeper"),
+	              FParse::Param(FCommandLine::Get(), TEXT("FrostKeeper"))))
+		return false;
+	VaultWalk::QueueApproach(*this);
+	VaultWalk::QueueEncounter(*this);
 	return true;
 }
 #endif

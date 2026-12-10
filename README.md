@@ -15,6 +15,8 @@ Approach the [injured explorer](docs/dialogue.md) on the left, aim at her and pr
 
 See [health, stamina and healing](docs/resources.md) to try the damage fixture and drink Rowan tonic.
 
+Beyond the solved seal, face the [barrow keeper](docs/guardian.md). Victory opens the treasury. The running-game checks are `HollowVault.Guardian` and `HollowVault.Keeper` (alternate encounter).
+
 Try the [treasury and ending](docs/treasury.md) independently with `pwsh -File ./Scripts/Game.ps1 Play -TreasuryRoom`.
 
 ## Play the traversal room

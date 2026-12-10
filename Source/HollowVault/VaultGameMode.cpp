@@ -1,5 +1,6 @@
 #include "VaultGameMode.h"
 #include "VaultCharacter.h"
+#include "VaultKeeper.h"
 #include "VaultVitality.h"
 #include "VaultSpeaker.h"
 #include "VaultHUD.h"
@@ -227,8 +228,15 @@ void AVaultGameMode::BuildAntechamber()
 		Hall(1600, 4);
 		Place(TEXT("Portal"), 3000);
 		GetWorld()->SpawnActor<AVaultPuzzle>(FVector(3000, 0, 0), FRotator::ZeroRotator)->Build();
-		Hall(3000, 1);
-		Place(TEXT("EndWall"), 3350);
+		Hall(3000, 4);
+		Place(TEXT("Portal"), 4400);
+		auto* Gate = GetWorld()->SpawnActor<AVaultDoor>(FVector(4400, 0, 0), FRotator::ZeroRotator);
+		Gate->Configure(Kit.FindChecked(TEXT("Gate")), 290, TEXT("Bound to the keeper"));
+		auto* Keeper = GetWorld()->SpawnActor<AVaultKeeper>(FVector(3800, 0, 116), FRotator::ZeroRotator);
+		Keeper->Gate = Gate;
+		if (FParse::Param(FCommandLine::Get(), TEXT("FrostKeeper")))
+			Keeper->Form = FrostKeeper;
+		BuildTreasury(4400);
 	}
 	auto Light = [Room](FVector Position, FLinearColor Colour, float Power, float Radius) {
 		auto* Lamp = NewObject<UPointLightComponent>(Room);
@@ -259,5 +267,26 @@ void AVaultGameMode::BuildAntechamber()
 		Light({2670, -120, 530}, {.42f, .85f, 1}, 7300, 910);
 		Light({2740, 200, 170}, {1, .44f, .15f}, 1750, 620);
 		Light({3150, 0, 220}, {.36f, .78f, 1}, 3500, 600);
+		auto Carving = [Room](UStaticMesh* Asset, FVector Position, double Yaw) {
+			auto* Mesh = NewObject<UStaticMeshComponent>(Room);
+			Mesh->SetMobility(EComponentMobility::Static);
+			Mesh->SetStaticMesh(Asset);
+			Mesh->SetCollisionProfileName(TEXT("BlockAll"));
+			Mesh->SetWorldLocationAndRotation(Position, FRotator(0, Yaw, 0));
+			Mesh->RegisterComponent();
+		};
+		Carving(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Keeper/Eclipse.Eclipse")), {4270, 0, 491}, 0);
+		auto* Bier = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Keeper/Bier.Bier"));
+		for (double Side : {-1., 1.})
+		{
+			for (double X : {3210., 3540., 3870., 4200.})
+			{
+				Carving(Bier, {X, Side * 365, 0}, Side > 0 ? 180 : 0);
+				Light({X, Side * 280, 213}, {1, .34f, .09f}, 620, 365);
+			}
+		}
+		Light({3630, -75, 490}, {.17f, .64f, .85f}, 7500, 1080);
+		Light({4140, 90, 440}, {1, .47f, .16f}, 3800, 690);
+		Light({4140, -45, 185}, {.3f, .53f, 1}, 1150, 540);
 	}
 }

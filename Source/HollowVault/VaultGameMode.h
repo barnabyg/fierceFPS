@@ -2,9 +2,10 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"
+#include "VaultKeeper.h"
 #include "VaultGameMode.generated.h"
 
-UCLASS()
+UCLASS(Config = Game)
 class HOLLOWVAULT_API AVaultGameMode : public AGameModeBase
 {
 	GENERATED_BODY()
@@ -16,6 +17,8 @@ public:
 	AActor* ChoosePlayerStart_Implementation(AController* Player) override;
 
 private:
+	UPROPERTY(Config)
+	FKeeperForm FrostKeeper;
 	UPROPERTY()
 	TObjectPtr<class APlayerStart> Start;
 

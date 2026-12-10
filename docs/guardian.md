@@ -1,0 +1,55 @@
+# The barrow keeper
+
+Use the Windows, Unreal 5.8.3 and Visual Studio prerequisites in the [README](../README.md). From the repository root in PowerShell 7 run
+
+```powershell
+pwsh -File ./Scripts/Game.ps1 Play
+```
+
+Open the first gate with E. Match the [mural](puzzle.md) by turning the left stone once, the middle three times and the right once. Stop just through the seal. Eight stone effigies flank the aisle beneath a bronze eclipse. Turn your head to locate the keeper's breathing.
+
+![The keeper at rest beneath the eclipse](keeper-Burial.jpg)
+
+## Try the encounter
+
+1. Step into the aisle. The mask rises and the keeper calls and glides towards you. Pass down one side and try the far gate. It stays shut and explains why. When the keeper raises its arms, stand in front once to see health fall by 20.
+2. Retreat through the seal. The keeper returns to its post. Go back for Sunbrand on the camp table. Press E to collect it, Tab to open the pack, select Sunbrand and press Enter to equip. Close the pack and press R to draw.
+3. Return, face the mask and hold the right mouse button through the rising call. A successful block spends stamina and preserves health. Release the button. Aim at the chest, hold left until the power prompt and release. The mask should recoil and the hit should leave 45 health.
+4. Retreat again. The same wounded keeper should fall on the next power hit. Listen for the descending call and the gate sliding up. Cross into the [treasury](treasury.md), return and cross again. The gate stays open.
+
+![The keeper approaches](keeper-Pursuit.jpg)
+
+![The mask brightens and both arms rise](keeper-Warning.jpg)
+
+![A blocked sweep](keeper-Guard.jpg)
+
+![The mask recoils after the first hit](keeper-Recoil.jpg)
+
+![The keeper falls](keeper-Fall.jpg)
+
+![Open route to the treasury](keeper-Released.jpg)
+
+## Reuse and retry
+
+Place one `AVaultKeeper` per encounter, with its origin 116 cm above the floor and the mask (local −X) facing the approach. Give it a clear, level aisle. Pursuit uses swept movement and a sight check at contact. It cannot plan a path around a maze. Assign a locked `AVaultDoor` to Gate before play. Edit Form on the instance or Blueprint to set the name, health, damage, speed, warning duration, light colour and voice pitch. The shared vitality component handles incoming hits. The keeper applies one impact at the end of each warning if the player is still visible, in front and in reach.
+
+For the alternate encounter add `-FrostKeeper` to the Play command. The sample Form in `Config/DefaultGame.ini` gives the same actor cold light, a higher voice, 65 health and 12 damage. Its first power hit leaves 20 health.
+
+RetreatDistance measures the safe boundary from the home position towards the entrance. Here the keeper sleeps at x = 38 m and wakes beyond x = 32 m. The centre of the passage at x = 31 m is safe for a checkpoint. Ordinary retreat preserves wounds. For a retry, restore the player outside the boundary and call `ResetEncounter()` on the existing actor. It restores the living keeper and cancels a pending sweep. Victory is terminal and releases the gate once.
+
+## Verification
+
+`HollowVault.Guardian` and `HollowVault.Keeper` exercise the ordinary and alternate routes through player input. Both check the gate prompt and collision, damage, return for supplies, blocking, health after retreat, victory and repeated passage. The shared commands in `VaultWalk.h` can also drive the solved approach and victory separately. Replay the eye-level views with `pwsh -File ./Scripts/Game.ps1 Test -Tests HollowVault.Guardian -CaptureGuardian`. The originals go to Saved/Screenshots/WindowsEditor. The UE 5.8.3 capture run passed. The eclipse frames the whole silhouette on entry. At close range the antler tips leave the frame, while the bright mask, rising arms and recoil stay visible. Captures are silent. Check directional sound, movement and timing in Play.
+
+## Assets and rights
+
+The articulated mask, shroud, hands, effigies, eclipse, animation and four synthesised mono calls are original project work. No separate redistribution licence is granted. No external samples or new third-party artwork are used. Existing [vault](architecture.md), [puzzle](puzzle.md) and [supply](inventory.md) materials and the stone lift sound retain their documented sources, credits and terms. Engine terms are in the README.
+
+Play uses the checked-in assets. To rebuild them, use a disposable checkout, build the editor target first, then move Content/Keeper outside Content. From the root with Blender 5.2 and Python 3 on PATH run
+
+```powershell
+blender -b --python-exit-code 1 -P Scripts/CarveKeeper.py
+python Scripts/KeeperSounds.py
+$ue = if ($env:UE_ROOT) { $env:UE_ROOT } else { 'C:/Program Files/Epic Games/UE_5.8' }
+& "$ue/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" "$pwd/HollowVault.uproject" -EnablePlugins=PythonScriptPlugin -run=pythonscript "-script=$pwd/Scripts/ImportKeeper.py" -unattended -nullrhi '-ini:Engine:[ConsoleVariables]:Interchange.FeatureFlags.Import.FBX=0'
+```

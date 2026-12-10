@@ -13,6 +13,8 @@ param(
     [switch]$CaptureDialogue,
     [switch]$TraversalRoom,
     [switch]$OpenVault,
+    [switch]$CaptureGuardian,
+    [switch]$FrostKeeper,
     [switch]$CapturePuzzle,
     [switch]$CaptureCamp,
     [switch]$CaptureInventory,
@@ -86,6 +88,7 @@ try {
     if (@($CombatRoom,$TreasuryRoom,$ResourceRoom,$TraversalRoom,$InteractionRoom,$OpenVault,$DialogueRoom | Where-Object { $_ }).Count -gt 1) { throw "Choose one room" }
     $room = if ($CombatRoom) { '-CombatRoom' } elseif ($TreasuryRoom) { '-TreasuryRoom' } elseif ($ResourceRoom) { '-ResourceRoom' } elseif ($DialogueRoom) { '-DialogueRoom' } elseif ($InteractionRoom) { '-InteractionRoom' } elseif ($TraversalRoom) { '-TraversalRoom' } elseif ($OpenVault) { '-OpenVault' }
     if ($Action -eq 'Play') {
+        if ($FrostKeeper) { $room += " -FrostKeeper" }
         if ($SampleBook) { $room += " -SampleBook" }
         Start-Process "$editor.exe" -WorkingDirectory $root -ArgumentList """$project"" -game -windowed $room"
     }
@@ -97,6 +100,8 @@ try {
             'Camp' { @() }
             'Gate' { @() }
             'Inventory' { '-SampleBook' }
+            'Guardian' { @() }
+            'Keeper' { '-FrostKeeper' }
             'Puzzle' { @() }
             'Explorer' { @() }
             default { "-${scenario}Room" }
@@ -105,6 +110,7 @@ try {
             elseif ($scenario -eq 'Combat' -and $CaptureCombat) { '-CaptureCombat' }
             elseif ($scenario -eq 'Treasury' -and $CaptureTreasury) { '-CaptureTreasury' }
             elseif ($scenario -eq 'Resource' -and $CaptureResource) { '-CaptureResource' }
+            elseif ($scenario -eq 'Guardian' -and $CaptureGuardian) { '-CaptureGuardian' }
             elseif ($scenario -eq 'Puzzle' -and $CapturePuzzle) { '-CapturePuzzle' }
             elseif ($scenario -eq 'Camp' -and $CaptureCamp) { '-CaptureCamp' }
             elseif ($scenario -eq 'Interaction' -and $CaptureInteractions) { '-CaptureInteractions' }
@@ -137,7 +143,7 @@ try {
         }
         Write-Host "$($result.succeeded) tests passed"
     }
-    $scenarios = @('Traversal','Interaction','Architecture','Gate','Puzzle','Combat','Resource','Inventory','Dialogue','Explorer','Camp','Treasury') | Where-Object { "HollowVault.$_".StartsWith($Tests, [StringComparison]::OrdinalIgnoreCase) }
+    $scenarios = @('Traversal','Interaction','Architecture','Gate','Puzzle','Guardian','Keeper','Combat','Resource','Inventory','Dialogue','Explorer','Camp','Treasury') | Where-Object { "HollowVault.$_".StartsWith($Tests, [StringComparison]::OrdinalIgnoreCase) }
     if (!$scenarios) { throw "Unknown automation filter $Tests" }
     if ($Action -in 'Test','Verify') {
         foreach ($scenario in $scenarios) { Test-Game "$editor-Cmd.exe" @($project) $scenario $false }
