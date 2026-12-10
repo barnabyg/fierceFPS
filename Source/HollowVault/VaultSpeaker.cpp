@@ -1,0 +1,123 @@
+#include "VaultSpeaker.h"
+#include "VaultCharacter.h"
+#include "Components/BoxComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+#include "UObject/ConstructorHelpers.h"
+
+namespace
+{
+const FName Greeting(TEXT("Greeting"));
+}
+
+AVaultSpeaker::AVaultSpeaker()
+{
+	SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Feet")));
+	auto* Body = CreateDefaultSubobject<UBoxComponent>(TEXT("Body"));
+	Body->SetupAttachment(RootComponent);
+	Body->SetRelativeLocation({0, 0, 63});
+	Body->SetBoxExtent({26, 29, 63});
+	Body->SetCollisionProfileName(TEXT("BlockAll"));
+	auto* Legs = CreateDefaultSubobject<UBoxComponent>(TEXT("Legs"));
+	Legs->SetupAttachment(RootComponent);
+	Legs->SetRelativeLocation({39, 0, 24});
+	Legs->SetBoxExtent({24, 26, 24});
+	Legs->SetCollisionProfileName(TEXT("BlockAll"));
+	Legs->CanCharacterStepUpOn = ECB_No;
+	PrimaryActorTick.bCanEverTick = true;
+	Chest = CreateDefaultSubobject<USceneComponent>(TEXT("Chest"));
+	Chest->SetupAttachment(RootComponent);
+	Chest->SetRelativeLocation({0, 0, 49});
+	Neck = CreateDefaultSubobject<USceneComponent>(TEXT("Neck"));
+	Neck->SetupAttachment(Chest);
+	Neck->SetRelativeLocation({0, 0, 46});
+	// Blender exports a common floor origin and faces local +Y. Rotate about the seated waist and neck.
+	auto Part = [this](const TCHAR* Name, USceneComponent* Parent, double Height) {
+		auto* Mesh = CreateDefaultSubobject<UStaticMeshComponent>(Name);
+		Mesh->SetupAttachment(Parent);
+		Mesh->SetRelativeLocation({0, 0, -Height});
+		Mesh->SetRelativeRotation(FRotator(0, -90, 0));
+		Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		ConstructorHelpers::FObjectFinder<UStaticMesh> Asset(
+		    *FString::Printf(TEXT("/Game/Explorer/%s.%s"), Name, Name));
+		Mesh->SetStaticMesh(Asset.Object);
+	};
+	Part(TEXT("Seat"), RootComponent, 0);
+	Part(TEXT("Mantle"), Chest, 49);
+	Part(TEXT("Hood"), Neck, 95);
+	Conversation.Speaker = TEXT("Runa");
+	Conversation.Lines.Add(Greeting, FVaultLine{TEXT("Mind the blood. I can still read the old marks, but I "
+	                                                 "can't turn those stones with one good arm."),
+	                                            {{TEXT("How do I open the passage?"), TEXT("Mural")},
+	                                             {TEXT("Why risk coming here?"), TEXT("Relic")}}});
+	Conversation.Lines.Add(TEXT("Mural"),
+	                       FVaultLine{TEXT("Look for the mural beyond the gate. Match the three turning "
+	                                       "stones to its marks, in the order you see them."),
+	                                  {{TEXT("Ask something else"), Greeting}}});
+	Conversation.Lines.Add(TEXT("Relic"),
+	                       FVaultLine{TEXT("My mother carved the names of our lost on that relic. The vault "
+	                                       "was sealed before she could bring it home."),
+	                                  {{TEXT("Ask something else"), Greeting}}});
+}
+void AVaultSpeaker::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	const float Time = GetWorld()->GetTimeSeconds();
+	const float Breath = FMath::Sin(Time * 2.1f + .25f * FMath::Sin(Time * .73f));
+	Chest->SetRelativeRotation(FRotator(-3 + 1.4f * Breath, 0, -2));
+	Neck->SetRelativeRotation(
+	    FRotator(8 + 3 * FMath::Sin(Time * 1.2f) - Breath, 7 * FMath::Sin(Time * .74f), 2));
+}
+FVaultOffer AVaultSpeaker::Offer() const
+{
+	if (Conversation.Speaker.IsEmpty() || !Conversation.Lines.Contains(Greeting))
+		return {};
+	return {TEXT("Talk to ") + Conversation.Speaker, true};
+}
+void AVaultSpeaker::Use(APawn& User)
+{
+	if (auto* Dialogue = User.FindComponentByClass<UVaultDialogue>())
+		Dialogue->BeginConversation(Conversation);
+}
+void UVaultDialogue::BeginConversation(const FVaultConversation& Script)
+{
+	auto* Hero = Cast<AVaultCharacter>(GetOwner());
+	if (!Hero || !Script.Lines.Contains(Greeting) || !Hero->OpenMenu(*this))
+		return;
+	Conversation = Script;
+	Current = Greeting;
+	Selected = 0;
+}
+FVaultPage UVaultDialogue::Page() const
+{
+	const auto& Line = Conversation.Lines.FindChecked(Current);
+	FVaultPage Result;
+	Result.Title = Conversation.Speaker;
+	Result.Body = Line.Text;
+	for (const auto& Reply : Line.Replies)
+		Result.Rows.Add(Reply.Label);
+	Result.Rows.Add(TEXT("Leave"));
+	Result.Selected = Selected;
+	Result.Help = TEXT("Up / Down   Choose      E / Enter   Reply      Esc   Leave");
+	return Result;
+}
+void UVaultDialogue::Select(int32 Delta)
+{
+	Selected = FMath::Clamp(Selected + Delta, 0, Conversation.Lines.FindChecked(Current).Replies.Num());
+}
+void UVaultDialogue::Confirm()
+{
+	const auto& Replies = Conversation.Lines.FindChecked(Current).Replies;
+	if (!Replies.IsValidIndex(Selected) || !Conversation.Lines.Contains(Replies[Selected].Next))
+	{
+		Cancel();
+		return;
+	}
+	Current = Replies[Selected].Next;
+	Selected = 0;
+}
+void UVaultDialogue::Cancel()
+{
+	CastChecked<AVaultCharacter>(GetOwner())->CloseMenu();
+}

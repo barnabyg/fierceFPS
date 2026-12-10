@@ -1,12 +1,14 @@
 #include "VaultCharacter.h"
 #include "VaultInteraction.h"
 #include "VaultInventory.h"
+#include "VaultSpeaker.h"
 #include "GameFramework/PlayerController.h"
 #include "Components/InputComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 
 AVaultCharacter::AVaultCharacter()
 {
+	CreateDefaultSubobject<UVaultDialogue>(TEXT("Dialogue"));
 	Inventory = CreateDefaultSubobject<UVaultInventory>(TEXT("Inventory"));
 	GetCharacterMovement()->GetNavAgentPropertiesRef().bCanCrouch = true;
 	GetCharacterMovement()->MaxWalkSpeedCrouched = 120;

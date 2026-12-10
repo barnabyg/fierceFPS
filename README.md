@@ -4,6 +4,8 @@ From the repository root, run `pwsh -File ./Scripts/Game.ps1 Play` to explore th
 
 Collect [camp supplies](docs/inventory.md) with E. Press Tab to inspect the pack, Up or Down to select an item and Escape to close it.
 
+Approach the [injured explorer](docs/dialogue.md) on the left, aim at her and press E. Use Up or Down to choose a reply, E or Enter to confirm and Esc to leave.
+
 ## Play the traversal room
 
 Use Windows 11 x64, Git, PowerShell 7.2 or later, Epic's Unreal Engine 5.8.3
@@ -54,7 +56,7 @@ or Package to build, cook, archive and smoke-test Windows. Launch
 `Saved/Package/Windows/HollowVault.exe` and keep its sibling directories intact.
 Use `-Tests HollowVault.Gate` to check the closed gate, the E prompt and passage
 into the gallery. Other filters are `HollowVault.Architecture` (clear passage),
-`HollowVault.Traversal` and `HollowVault.Interaction`. Close running game instances before
+`HollowVault.Traversal`, `HollowVault.Interaction`, `HollowVault.Inventory`, `HollowVault.Dialogue` (two-speaker room) and `HollowVault.Explorer` (camp). Close running game instances before
 rebuilding. The automation injects controller key and mouse events at a fixed
 simulation rate and checks the resulting eye position and orientation. It does
 not exercise physical mouse capture or judge rendering quality.
