@@ -21,7 +21,7 @@ Allow time for the first build and shaders. Click the game window to capture the
 | Walk and look | WASD and mouse. Hold left Shift to sprint or left Ctrl to crouch. Space jumps. |
 | Talk, take or operate | Aim the centre dot at something nearby and press E. |
 | Pack and conversation | Tab opens the pack. Up and Down select. E or Enter confirms. Esc backs out one screen. The pack leaves the world running. |
-| Sunbrand | Take it, then press R to draw or stow. Click left to strike, hold and release for a stronger strike, or hold right to block while facing the keeper. |
+| Sunbrand | Take it, then press R to draw or stow. Click left to strike, hold and release for a stronger strike, or hold right to block from any direction. |
 | Pause and retry | Esc in the world pauses and shows controls. Esc resumes. Q while paused quits. After defeat press Enter to retry. The checkpoint lasts only for this session. |
 
 For a first visit, try finishing with just the in-game clues. For a short pause check, speak to Runa and press Esc twice. The first press should return to the camp and the second should pause. Resume, look around and walk to the table. Repeat during the encounter and check that you take no damage until you resume. Leaving with the relic should show **Adventure complete**.

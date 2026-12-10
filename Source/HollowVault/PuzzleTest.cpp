@@ -388,6 +388,9 @@ public:
 			Tap(EKeys::R);
 			break;
 		case S::Guard:
+			// Exercise both directions across the normal and alternate encounters.
+			if (Frost)
+				Player->SetControlRotation(FRotator(0, 180, 0));
 			Health = HUD->Resources().Health;
 			Key(EKeys::RightMouseButton, true);
 			Deadline = World->TimeSeconds + 12;
@@ -403,6 +406,8 @@ public:
 			if (FParse::Param(FCommandLine::Get(), TEXT("CaptureGuardian")))
 				FScreenshotRequest::RequestScreenshot(TEXT("Guard.png"), false, false);
 			Key(EKeys::RightMouseButton, false);
+			if (Frost)
+				Player->SetControlRotation(FRotator::ZeroRotator);
 			break;
 		case S::Power:
 			Key(EKeys::LeftMouseButton, true);
@@ -451,6 +456,8 @@ public:
 				}
 				return false;
 			}
+			Test.TestTrue(TEXT("Controls describe blocking from any direction"),
+			              HUD->MenuPage().Rows.Contains(TEXT("Hold right mouse   Block from any direction")));
 			Test.TestTrue(TEXT("Escape shows controls and freezes incoming damage despite menu input"),
 			              HUD->MenuPage().Title == TEXT("Paused") &&
 			                  HUD->MenuPage().Help.Contains(TEXT("Resume")) &&

@@ -259,7 +259,7 @@ FVaultPage AVaultCharacter::MenuPage() const
 	             TEXT("Tab   Pack       Up / Down   Choose       E   Use item"),
 	             TEXT("R   Draw or stow Sunbrand from the camp table"),
 	             TEXT("Left click   Strike       Hold and release   Power strike"),
-	             TEXT("Hold right mouse   Block facing the keeper")};
+	             TEXT("Hold right mouse   Block from any direction")};
 	Page.Selected = INDEX_NONE;
 	Page.Help = TEXT("Esc   Resume       Q   Quit and lose this run");
 	return Page;
