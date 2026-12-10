@@ -2,7 +2,6 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"
-#include "VaultKeeper.h"
 #include "VaultGameMode.generated.h"
 
 UCLASS(Config = Game)
@@ -18,8 +17,6 @@ public:
 	AActor* ChoosePlayerStart_Implementation(AController* Player) override;
 
 private:
-	UPROPERTY(Config)
-	FKeeperForm FrostKeeper;
 	UPROPERTY()
 	TObjectPtr<class APlayerStart> Start;
 

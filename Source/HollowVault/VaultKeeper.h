@@ -30,6 +30,9 @@ class AVaultKeeper : public AActor
 	GENERATED_BODY()
 public:
 	AVaultKeeper();
+	// Used when the adventure assembles this encounter. Hand-placed instances use their level transform.
+	UPROPERTY(EditDefaultsOnly, Category = "Encounter")
+	FTransform AdventurePlacement = FTransform(FVector(3800, 0, 116));
 	UPROPERTY(EditAnywhere)
 	FKeeperForm Form;
 	UPROPERTY(EditInstanceOnly)

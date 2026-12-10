@@ -31,9 +31,9 @@ Open the first gate with E. Match the [mural](puzzle.md) by turning the left sto
 
 ## Reuse and retry
 
-Place one `AVaultKeeper` per encounter, with its origin 116 cm above the floor and the mask (local −X) facing the approach. Give it a clear, level aisle. Pursuit uses swept movement and a sight check at contact. It cannot plan a path around a maze. Assign a locked `AVaultDoor` to Gate before play. Edit Form on the instance or Blueprint to set the name, health, damage, speed, warning duration, light colour and voice pitch. The shared vitality component handles incoming hits. The keeper applies one impact at the end of each warning if the player is still visible, in front and in reach.
+Place one `AVaultKeeper` per encounter, with its origin 116 cm above the floor and the mask (local âˆ’X) facing the approach. Give it a clear, level aisle. Pursuit uses swept movement and a sight check at contact. It cannot plan a path around a maze. Assign a locked `AVaultDoor` to Gate before play. Edit Form on the instance or Blueprint to set the name, health, damage, speed, warning duration, light colour and voice pitch. The shared vitality component handles incoming hits. The keeper applies one impact at the end of each warning if the player is still visible, in front and in reach.
 
-For the alternate encounter add `-FrostKeeper` to the Play command. The sample Form in `Config/DefaultGame.ini` gives the same actor cold light, a higher voice, 65 health and 12 damage. Its first power hit leaves 20 health.
+For the alternate encounter add `-FrostKeeper` to the Play command. The Form on `/Game/Keeper/BP_Frost` gives the same actor cold light, a higher voice, 65 health and 12 damage. Its first power hit leaves 20 health.
 
 RetreatDistance measures the safe boundary from the home position towards the entrance. Here the keeper sleeps at x = 38 m and wakes beyond x = 32 m. The centre of the passage at x = 31 m is safe for a checkpoint. Ordinary retreat preserves wounds. For a retry, restore the player outside the boundary and call `ResetEncounter()` on the existing actor. It restores the living keeper and cancels a pending sweep. Victory is terminal and releases the gate once.
 
@@ -53,3 +53,11 @@ python Scripts/KeeperSounds.py
 $ue = if ($env:UE_ROOT) { $env:UE_ROOT } else { 'C:/Program Files/Epic Games/UE_5.8' }
 & "$ue/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" "$pwd/HollowVault.uproject" -EnablePlugins=PythonScriptPlugin -run=pythonscript "-script=$pwd/Scripts/ImportKeeper.py" -unattended -nullrhi '-ini:Engine:[ConsoleVariables]:Interchange.FeatureFlags.Import.FBX=0'
 ```
+
+### Edit the encounter in Unreal
+
+From the project root run `pwsh -File ./Scripts/Game.ps1 Play -FrostKeeper` to build and preview the alternate encounter. Close the game and open HollowVault.uproject in Unreal. Under Content → Keeper open BP_Barrow (normal adventure) or BP_Frost. In Class Defaults adjust Adventure Placement, then expand Form and change Glow or Voice. Compile, save and repeat the preview. The keeper should appear at the new position with the chosen light or voice. Omit the switch for BP_Barrow.
+
+These are data-only Actor Blueprints. The adventure builds its hall at runtime and spawns the selected Blueprint at its authored transform, then supplies its gate. The checked-in Frost variant exercises different presentation and encounter values in both editor and cooked tests. Keep the placement near (3800, 0, 116) cm on the clear aisle. Movement, timing and checkpoint rules remain native.
+
+For a separate hand-built level drag a keeper Blueprint into the level, use its level transform and assign Gate on the instance. A Blueprint subclass of VaultDoor can call Configure from its construction script with a panel mesh, lift distance in centimetres and nonempty lock message. The main adventure still uses its own generated gate.

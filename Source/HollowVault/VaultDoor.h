@@ -4,7 +4,7 @@
 #include "VaultInteraction.h"
 #include "VaultDoor.generated.h"
 
-UCLASS()
+UCLASS(Blueprintable)
 class AVaultDoor : public AActor, public IVaultInteraction
 {
 	GENERATED_BODY()
@@ -19,7 +19,8 @@ public:
 	{
 		return !LockReason.IsEmpty();
 	}
-	void Configure(UStaticMesh* Mesh, float Height, FString LockedReason = {});
+	UFUNCTION(BlueprintCallable, Category = "Vault")
+	void Configure(UStaticMesh* Mesh, float Height, FString LockedReason = FString());
 	FVaultOffer Offer() const override;
 	void Use(APawn& User) override;
 

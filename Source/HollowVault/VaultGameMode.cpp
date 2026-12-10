@@ -233,10 +233,18 @@ void AVaultGameMode::BuildAntechamber()
 		Place(TEXT("Portal"), 4400);
 		auto* Gate = GetWorld()->SpawnActor<AVaultDoor>(FVector(4400, 0, 0), FRotator::ZeroRotator);
 		Gate->Configure(Kit.FindChecked(TEXT("Gate")), 290, TEXT("Bound to the keeper"));
-		auto* Keeper = GetWorld()->SpawnActor<AVaultKeeper>(FVector(3800, 0, 116), FRotator::ZeroRotator);
+		const TCHAR* Encounter = FParse::Param(FCommandLine::Get(), TEXT("FrostKeeper"))
+		                             ? TEXT("/Game/Keeper/BP_Frost.BP_Frost_C")
+		                             : TEXT("/Game/Keeper/BP_Barrow.BP_Barrow_C");
+		UClass* KeeperClass = LoadClass<AVaultKeeper>(nullptr, Encounter);
+		if (!KeeperClass)
+		{
+			UE_LOG(LogTemp, Fatal, TEXT("Missing encounter Blueprint %s"), Encounter);
+			return;
+		}
+		const FTransform Placement = KeeperClass->GetDefaultObject<AVaultKeeper>()->AdventurePlacement;
+		auto* Keeper = GetWorld()->SpawnActor<AVaultKeeper>(KeeperClass, Placement);
 		Keeper->Gate = Gate;
-		if (FParse::Param(FCommandLine::Get(), TEXT("FrostKeeper")))
-			Keeper->Form = FrostKeeper;
 		BuildTreasury(4400);
 	}
 	auto Light = [Room](FVector Position, FLinearColor Colour, float Power, float Radius) {
