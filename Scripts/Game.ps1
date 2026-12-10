@@ -74,6 +74,7 @@ function Invoke-Step($name, $exe, [string[]]$arguments, $minutes = 90) {
     if ($warnings) { throw "Unexpected diagnostics in $log$([Environment]::NewLine)$(@($warnings)[0])" }
 }
 
+. "$PSScriptRoot/Checks.ps1"
 Push-Location $root
 try {
     if ($Action -eq 'Verify') {
@@ -156,7 +157,7 @@ try {
     $scenarios = @('Traversal','Interaction','Architecture','Gate','Puzzle','Adventure','Retry','Guardian','Keeper','Combat','Resource','Inventory','Dialogue','Explorer','Camp','Treasury') | Where-Object { "HollowVault.$_".StartsWith($Tests, [StringComparison]::OrdinalIgnoreCase) }
     if (!$scenarios) { throw "Unknown automation filter $Tests" }
     if ($Action -in 'Test','Verify') {
-        foreach ($scenario in $scenarios) { Test-Game "$editor-Cmd.exe" @($project) $scenario $false }
+        Invoke-Scenarios -Names $scenarios -Run { param($scenario) Test-Game "$editor-Cmd.exe" @($project) $scenario $false }
     }
     if ($Action -eq 'Verify') {
         # No third-party package manifests. Check tracked text for leaked common credentials.
@@ -170,7 +171,8 @@ try {
             '-clientconfig=Development','-skipbuild','-cook','-stage','-pak','-archive',"-archivedirectory=$root/Saved/Package",
             '-unattended','-utf8output') 180
         if (!(Test-Path 'Saved/Package/Windows/HollowVault.exe')) { throw 'Windows executable missing' }
-        foreach ($scenario in $scenarios) {
+        Invoke-Scenarios -Names $scenarios -Run {
+            param($scenario)
             Test-Game "$root/Saved/Package/Windows/HollowVault/Binaries/Win64/HollowVault.exe" @() $scenario $true
         }
     }

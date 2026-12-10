@@ -64,7 +64,10 @@ compiler checks and MSVC static analysis, drives the running game, scans tracked
 text for common private keys and token patterns, builds a Windows Development
 package and repeats the scenarios in the packaged game. Logs and fresh automation
 reports go under Saved/Checks. Build, analysis and cook share Unreal intermediates
-and run in sequence. Both build targets wait for UnrealBuildTool. Packaging waits for AutomationTool
+and run in sequence. Scenarios also run serially because each executable writes
+to the same Unreal Saved directory, including logs, screenshots and audio. Local
+runs collect failures across the suite. Setting CI stops at the first failure.
+Both build targets wait for UnrealBuildTool. Packaging waits for AutomationTool
 because worktrees share the installed engine. Unreal parallelises compilation. No project package manager
 dependencies exist to audit. The credential check has limited pattern coverage.
 A CI runner would need the same licensed Windows engine and toolchain installed.
