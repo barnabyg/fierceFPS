@@ -33,6 +33,7 @@ public:
 	}
 	bool Heal(int32 Amount);
 	void BeginPlay() override;
+	void CalcCamera(float Delta, FMinimalViewInfo& View) override;
 	void SetupPlayerInputComponent(UInputComponent* Input) override;
 
 	// Menus are owned by components that live as long as this character.
@@ -57,6 +58,16 @@ private:
 	UPROPERTY()
 	TObjectPtr<class UVaultInventory> Inventory;
 	IVaultMenu* ActiveMenu = nullptr;
+	void CreateHands();
+	void ToggleDraw();
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> Grip;
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> Reach;
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> Held;
+	float Stride = 0;
+	float Motion = 0;
 	void ToggleInventory();
 	void Previous();
 	void Next();

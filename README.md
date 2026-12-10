@@ -7,6 +7,8 @@ From the repository root, run `pwsh -File ./Scripts/Game.ps1 Play` to explore th
 See the [camp walkthrough, stereo recording and asset credits](docs/camp.md).
 Collect [camp supplies](docs/inventory.md) with E. Press Tab to inspect the pack, Up or Down to select an item and E or Enter to read the journal. Escape backs out one screen at a time.
 
+Equip [Sunbrand](docs/equipment.md) with E or Enter in the pack. Press R outside menus to draw or stow it.
+
 Approach the [injured explorer](docs/dialogue.md) on the left, aim at her and press E. Use Up or Down to choose a reply, E or Enter to confirm and Esc to leave.
 
 See [health, stamina and healing](docs/resources.md) to try the damage fixture and drink Rowan tonic.

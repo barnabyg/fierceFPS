@@ -17,6 +17,8 @@ struct FVaultItem
 	UPROPERTY()
 	FString Mesh;
 	UPROPERTY()
+	FString HeldMesh;
+	UPROPERTY()
 	TArray<FString> Pages;
 	UPROPERTY()
 	int32 Healing = 0;
@@ -39,6 +41,17 @@ class UVaultInventory : public UActorComponent, public IVaultMenu
 {
 	GENERATED_BODY()
 public:
+	UVaultInventory();
+	void TickComponent(float Delta, ELevelTick TickType, FActorComponentTickFunction* Tick) override;
+	void ToggleDraw();
+	float DrawAmount() const
+	{
+		return Progress;
+	}
+	UStaticMesh* HeldModel() const
+	{
+		return Model.Get();
+	}
 	static const FVaultItem* FindItem(FName Id);
 	bool Collect(const FVaultStack& Stack);
 	bool Has(FName Item) const;
@@ -52,6 +65,12 @@ private:
 	UPROPERTY(Config)
 	TArray<FVaultItem> Items;
 	TArray<FVaultStack> Owned;
+	void Equip(FName Item);
+	FName Equipped;
+	UPROPERTY()
+	TObjectPtr<UStaticMesh> Model;
+	bool bDraw = false;
+	float Progress = 0;
 	int32 Selected = 0;
 	int32 Leaf = INDEX_NONE;
 	void ConsumeAt(int32 Index);
