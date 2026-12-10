@@ -4,6 +4,7 @@
 #include "VaultSpeaker.h"
 #include "VaultHUD.h"
 #include "VaultDoor.h"
+#include "VaultPuzzle.h"
 #include "VaultCamp.h"
 #include "VaultPickup.h"
 #include "Misc/CommandLine.h"
@@ -34,7 +35,13 @@ AVaultGameMode::AVaultGameMode()
 void AVaultGameMode::InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage)
 {
 	Super::InitGame(MapName, Options, ErrorMessage);
-	if (FParse::Param(FCommandLine::Get(), TEXT("InteractionRoom")))
+	if (FParse::Param(FCommandLine::Get(), TEXT("TreasuryRoom")))
+	{
+		BuildTreasury(4400, true);
+		Start = GetWorld()->SpawnActor<APlayerStart>(FVector(4550, 0, 100), FRotator::ZeroRotator);
+		return;
+	}
+	else if (FParse::Param(FCommandLine::Get(), TEXT("InteractionRoom")))
 		BuildInteractionRoom();
 	else if (FParse::Param(FCommandLine::Get(), TEXT("DialogueRoom")))
 	{
@@ -204,13 +211,25 @@ void AVaultGameMode::BuildAntechamber()
 	if (FParse::Param(FCommandLine::Get(), TEXT("SampleBook")))
 		Supply({TEXT("Camp.Ledger"), TEXT("Ledger"), 1}, {55, 15, 78});
 	Place(TEXT("Portal"), 1600);
-	if (!FParse::Param(FCommandLine::Get(), TEXT("OpenVault")))
+	const bool bGalleryFixture = FParse::Param(FCommandLine::Get(), TEXT("OpenVault"));
+	if (!bGalleryFixture)
 	{
 		auto* Door = GetWorld()->SpawnActor<AVaultDoor>(FVector(1600, 0, 0), FRotator::ZeroRotator);
 		Door->Configure(Kit.FindChecked(TEXT("Gate")), 290);
 	}
-	Hall(1600, 2);
-	Place(TEXT("EndWall"), 2300);
+	if (bGalleryFixture)
+	{
+		Hall(1600, 2);
+		Place(TEXT("EndWall"), 2300);
+	}
+	else
+	{
+		Hall(1600, 4);
+		Place(TEXT("Portal"), 3000);
+		GetWorld()->SpawnActor<AVaultPuzzle>(FVector(3000, 0, 0), FRotator::ZeroRotator)->Build();
+		Hall(3000, 1);
+		Place(TEXT("EndWall"), 3350);
+	}
 	auto Light = [Room](FVector Position, FLinearColor Colour, float Power, float Radius) {
 		auto* Lamp = NewObject<UPointLightComponent>(Room);
 		Lamp->SetMobility(EComponentMobility::Movable);
@@ -234,4 +253,11 @@ void AVaultGameMode::BuildAntechamber()
 	Light({680, 190, 475}, {.45f, .65f, 1}, 6100, 1300);
 	Light({1350, 55, 320}, {1, .63f, .31f}, 1850, 850);
 	Light({2050, -90, 330}, {.4f, .64f, 1}, 5000, 920);
+	if (!bGalleryFixture)
+	{
+		Light({2220, 80, 285}, {1, .58f, .24f}, 4200, 700);
+		Light({2670, -120, 530}, {.42f, .85f, 1}, 7300, 910);
+		Light({2740, 200, 170}, {1, .44f, .15f}, 1750, 620);
+		Light({3150, 0, 220}, {.36f, .78f, 1}, 3500, 600);
+	}
 }

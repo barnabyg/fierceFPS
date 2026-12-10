@@ -25,6 +25,10 @@ FVaultOffer AVaultDoor::Offer() const
 }
 void AVaultDoor::Use(APawn& User)
 {
+	Open();
+}
+void AVaultDoor::Open()
+{
 	if (!Offer().bAvailable)
 		return;
 	bOpening = true;

@@ -2,7 +2,7 @@
 
 See the [packaged antechamber review](docs/review.md) for the owner’s decision, eye-level views, playable walkthrough and 1440p frame timings.
 
-From the repository root, run `pwsh -File ./Scripts/Game.ps1 Play` to explore the [vault](docs/architecture.md). Walk up to the closed gate, look at it and press E. The gate should rise and let you through. Use `-OpenVault` to start with the passage clear.
+From the repository root, run `pwsh -File ./Scripts/Game.ps1 Play` to explore the [vault](docs/architecture.md). Walk up to the closed gate, look at it and press E. The gate should rise and let you through. Beyond it, match the [turning stones to the mural](docs/puzzle.md). Use `-OpenVault` for the original open gallery fixture.
 
 See the [camp walkthrough, stereo recording and asset credits](docs/camp.md).
 Collect [camp supplies](docs/inventory.md) with E. Press Tab to inspect the pack, Up or Down to select an item and E or Enter to read the journal. Escape backs out one screen at a time.
@@ -14,6 +14,8 @@ Try the [echo stone](docs/combat.md) to practise quick and power actions, blocki
 Approach the [injured explorer](docs/dialogue.md) on the left, aim at her and press E. Use Up or Down to choose a reply, E or Enter to confirm and Esc to leave.
 
 See [health, stamina and healing](docs/resources.md) to try the damage fixture and drink Rowan tonic.
+
+Try the [treasury and ending](docs/treasury.md) independently with `pwsh -File ./Scripts/Game.ps1 Play -TreasuryRoom`.
 
 ## Play the traversal room
 
@@ -64,7 +66,7 @@ For quicker checks substitute Test to build and run headless gameplay automation
 or Package to build, cook, archive and smoke-test Windows. Launch
 `Saved/Package/Windows/HollowVault.exe` and keep its sibling directories intact.
 Use `-Tests HollowVault.Gate` to check the closed gate, the E prompt and passage
-into the gallery. Other filters are `HollowVault.Architecture` (clear passage),
+into the gallery. Use `HollowVault.Puzzle` for the mural, passage and return to camp. Other filters are `HollowVault.Architecture` (clear passage),
 `HollowVault.Traversal`, `HollowVault.Interaction`, `HollowVault.Inventory`, `HollowVault.Dialogue` (two-speaker room), `HollowVault.Explorer` (camp conversation) and `HollowVault.Camp`. Close running game instances before
 rebuilding. The automation injects controller key and mouse events at a fixed
 simulation rate and checks the resulting eye position and orientation. It does

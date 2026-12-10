@@ -39,7 +39,7 @@ public:
 	void CalcCamera(float Delta, FMinimalViewInfo& View) override;
 	void SetupPlayerInputComponent(UInputComponent* Input) override;
 
-	// Menus are owned by components that live as long as this character.
+	// Menu owners must outlive the open menu. The departure gate lasts for the level.
 	bool OpenMenu(IVaultMenu& Menu);
 	void CloseMenu();
 	bool HasMenu() const
