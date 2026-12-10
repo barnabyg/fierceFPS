@@ -2,6 +2,8 @@
 
 From the repository root, run `pwsh -File ./Scripts/Game.ps1 Play` to explore the [vault](docs/architecture.md). Walk up to the closed gate, look at it and press E. The gate should rise and let you through. Use `-OpenVault` to start with the passage clear.
 
+Collect [camp supplies](docs/inventory.md) with E. Press Tab to inspect the pack, Up or Down to select an item and Escape to close it.
+
 ## Play the traversal room
 
 Use Windows 11 x64, Git, PowerShell 7.2 or later, Epic's Unreal Engine 5.8.3

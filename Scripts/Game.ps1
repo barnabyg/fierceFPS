@@ -5,6 +5,7 @@ param(
     [string]$Tests = 'HollowVault',
     [switch]$TraversalRoom,
     [switch]$OpenVault,
+    [switch]$CaptureInventory,
     [switch]$CaptureArchitecture,
     [switch]$InteractionRoom,
     [switch]$CaptureInteractions,
@@ -80,9 +81,11 @@ try {
         $fixture = @(switch ($scenario) {
             'Architecture' { '-OpenVault' }
             'Gate' { @() }
+            'Inventory' { @() }
             default { "-${scenario}Room" }
         })
         $capture = if ($scenario -eq 'Interaction' -and $CaptureInteractions) { '-CaptureInteractions' }
+            elseif ($scenario -eq 'Inventory' -and $CaptureInventory) { '-CaptureInventory' }
             elseif ($scenario -eq 'Architecture' -and $CaptureArchitecture) { '-CaptureArchitecture' }
             elseif ($scenario -eq 'Traversal' -and $CaptureTraversal) { '-CaptureTraversal' }
         $report = "$logs/$([guid]::NewGuid())"

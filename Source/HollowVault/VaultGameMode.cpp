@@ -2,6 +2,7 @@
 #include "VaultCharacter.h"
 #include "VaultHUD.h"
 #include "VaultDoor.h"
+#include "VaultPickup.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Components/PointLightComponent.h"
@@ -161,6 +162,20 @@ void AVaultGameMode::BuildAntechamber()
 	Place(TEXT("EndWall"), -150);
 	Place(TEXT("Portal"), 200);
 	Hall(200, 4);
+	const FVector CampTable(610, -235, 0);
+	auto* Table = NewObject<UStaticMeshComponent>(Room);
+	Table->SetMobility(EComponentMobility::Static);
+	Table->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Supplies/Trestle.Trestle")));
+	Table->SetCollisionProfileName(TEXT("BlockAll"));
+	Table->SetWorldLocation(CampTable);
+	Table->RegisterComponent();
+	auto Supply = [this, CampTable](FVaultStack Stack, FVector Offset) {
+		auto* Pickup = GetWorld()->SpawnActor<AVaultPickup>(CampTable + Offset, FRotator::ZeroRotator);
+		Pickup->Configure(Stack);
+	};
+	Supply({TEXT("Camp.Book"), TEXT("Journal"), 1}, {-38, 15, 78});
+	Supply({TEXT("Camp.Flask"), TEXT("Potion"), 1}, {19, 15, 78});
+	Supply({TEXT("Camp.Blade"), TEXT("Sword"), 1}, {0, -19, 78});
 	Place(TEXT("Portal"), 1600);
 	if (!FParse::Param(FCommandLine::Get(), TEXT("OpenVault")))
 	{
