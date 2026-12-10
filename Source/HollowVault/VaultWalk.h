@@ -3,6 +3,8 @@
 class FAutomationTestBase;
 namespace VaultWalk
 {
+// Visit Runa and return to the centre aisle.
+void QueueGreeting(FAutomationTestBase& Test);
 // Fresh camp through two deaths, backtracking and victory. Ends inside the treasury facing +X.
 void QueueRetryVictory(FAutomationTestBase& Test);
 // Fresh approach from camp, facing +X. Ends inside the solved seal.

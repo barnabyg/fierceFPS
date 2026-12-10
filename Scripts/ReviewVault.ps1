@@ -5,7 +5,7 @@ $settings = 'Scalability 3,r.DynamicRes.OperationMode 0,r.ScreenPercentage 100,r
 $display = @('-windowed','-ForceRes','-ResX=2560','-ResY=1440','-d3d12','-NoVSync')
 function Invoke-Walk($name, $scenario, $mode) {
     Invoke-Step $name $exe ($display + @('-RenderOffscreen','-unattended','-nosplash','-stdout','-FullStdOutLogOutput',
-        '-ini:Engine:[Audio]:UnfocusedVolumeMultiplier=1.0', $mode,
+        '-ini:Engine:[Audio]:UnfocusedVolumeMultiplier=1.0') + @($mode) + @(
         "-ExecCmds=$settings,Scalability,r.ScreenPercentage,r.SecondaryScreenPercentage.GameViewport,r.DynamicRes.OperationMode,r.AntiAliasingMethod,r.VSync,t.MaxFPS,r.DynamicGlobalIlluminationMethod,r.Shadow.Virtual.Enable,r.Nanite,Automation RunTests HollowVault.$scenario", '-TestExit=Automation Test Queue Empty')) 15
     if (!(Select-String -Quiet -Path "$logs/$name.txt" -SimpleMatch "Result={Success} Name={$scenario} Path={HollowVault.$scenario}")) {
         throw "Incomplete $scenario walk. See $logs/$name.txt"
@@ -30,8 +30,15 @@ function Get-Timing($label, [double[]]$frames) {
     }
 }
 $start = [datetime]::UtcNow
-Invoke-Walk ReviewViews Camp '-ReviewViews'
-foreach ($name in 'Arrival','Hearth','Exit') {
+if ($ReviewAdventure) {
+    # Fixed simulation keeps screenshot readback stalls out of input timing.
+    Invoke-Walk AdventureViews Adventure @('-CaptureGuardian','-CaptureTreasury','-UseFixedTimeStep','-FPS=60','-nosound')
+    $views = 'Arrival','Runa','Gate','Chamber','Lifting','Passage','Pause','Fallen','Restored','Pursuit','Guard','Fall','Released','Treasury','Namesake','Departure'
+} else {
+    Invoke-Walk ReviewViews Camp '-ReviewViews'
+    $views = 'Arrival','Hearth','Exit'
+}
+foreach ($name in $views) {
     $file = Get-Item "$game/Saved/Screenshots/Windows/$name.png"
     if ($file.LastWriteTimeUtc -lt $start) { throw "Stale capture $name" }
     $image = [Drawing.Image]::FromFile($file.FullName)
@@ -40,16 +47,29 @@ foreach ($name in 'Arrival','Hearth','Exit') {
     } finally { $image.Dispose() }
     Copy-Item $file.FullName "$logs/$name.png"
 }
-$results = foreach ($scenario in 'Camp','Gate') {
+$routes = if ($ReviewAdventure) { 'Adventure' } else { 'Camp','Gate' }
+$results = foreach ($scenario in $routes) {
     Invoke-Walk "Profile$scenario" $scenario '-ProfileVault'
     $samples = @(Select-String -Path "$logs/Profile$scenario.txt" -Pattern 'VaultFrame (\d+) ([0-9.]+)' | ForEach-Object {
         [pscustomobject]@{ Stage = [int]$_.Matches[0].Groups[1].Value; Ms = [double]$_.Matches[0].Groups[2].Value }
     })
     Get-Timing $scenario $samples.Ms
+    if ($scenario -eq 'Adventure') {
+        $zones = 'Paused','Camp','Gate','Puzzle','Seal','Encounter','Treasury threshold','Treasury'
+        for ($i = 0; $i -lt $zones.Count; $i++) {
+            Get-Timing $zones[$i] ($samples | Where-Object Stage -eq $i).Ms
+        }
+    }
     if ($scenario -eq 'Gate') { Get-Timing 'After E' ($samples | Where-Object Stage -eq 2).Ms }
 }
 $results | Export-Csv "$logs/FrameTimes.csv" -NoTypeInformation
 $results | Format-Table
+if ($ReviewAdventure) {
+    Invoke-Walk AdventureAudio Adventure '-RecordAdventure'
+    $wave = Get-Item "$game/Saved/BouncedWavFiles/Adventure.wav"
+    if ($wave.LastWriteTimeUtc -lt $start) { throw 'Stale audio capture' }
+    Copy-Item $wave.FullName "$logs/Adventure.wav"
+}
 if (!$NoPlay) {
     Start-Process $exe -WorkingDirectory $root -ArgumentList (@('-windowed','-ResX=1280','-ResY=720','-d3d12',"-ExecCmds=""$settings"""))
 }

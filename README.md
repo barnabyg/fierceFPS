@@ -1,32 +1,38 @@
 # The Hollow Vault
 
-See the [packaged antechamber review](docs/review.md) for the owner’s decision, eye-level views, playable walkthrough and 1440p frame timings.
+Runa came to recover a silver relic engraved with the names of the valley’s lost. She made it as far as the fire. Take her supplies, find a way through the sealed barrow and bring the Namesake home.
 
-From the repository root, run `pwsh -File ./Scripts/Game.ps1 Play` to explore the [vault](docs/architecture.md). Walk up to the closed gate, look at it and press E. The gate should rise and let you through. Beyond it, match the [turning stones to the mural](docs/puzzle.md). Use `-OpenVault` for the original open gallery fixture.
+![Inside the vault](docs/adventure-Arrival.jpg)
 
-See the [camp walkthrough, stereo recording and asset credits](docs/camp.md).
-Collect [camp supplies](docs/inventory.md) with E. Press Tab to inspect the pack, Up or Down to select an item and E or Enter to read the journal. Escape backs out one screen at a time.
+## Play on Windows
 
-Equip [Sunbrand](docs/equipment.md) with E or Enter in the pack. Press R outside menus to draw or stow it.
+Use Windows 11 x64, a DX12 graphics card, Git, PowerShell 7.2 or later, Epic's Unreal Engine 5.8.3 with Windows support, and Visual Studio Community 2026 with **Game development with C++**, x64 MSVC and Windows SDK 10.0.22621.0. These tools are free for eligible individual developers. Install Unreal in its default location or set UE_ROOT to the directory containing Engine. The art is checked in.
 
-Try the [echo stone](docs/combat.md) to practise quick and power actions, blocking and stamina recovery.
+From the repository root, build, cook, test and launch the Windows adventure with
 
-Approach the [injured explorer](docs/dialogue.md) on the left, aim at her and press E. Use Up or Down to choose a reply, E or Enter to confirm and Esc to leave.
+```powershell
+pwsh -File ./Scripts/Game.ps1 Package -Tests HollowVault.Adventure -Launch
+```
 
-See [health, stamina and healing](docs/resources.md) to try the damage fixture and drink Rowan tonic.
+Allow time for the first build and shaders. Click the game window to capture the mouse. To play again, open `Saved/Package/Windows/HollowVault.exe` with its sibling directories intact. For quicker development runs use `pwsh -File ./Scripts/Game.ps1 Play`. Neither command requires opening the editor yourself.
 
-Beyond the solved seal, face the [barrow keeper](docs/guardian.md). If you fall, press Enter to [retry from the seal](docs/retry.md). Victory opens the treasury. The running-game checks are `HollowVault.Guardian` and `HollowVault.Keeper` (alternate encounter).
+| Action | Controls |
+| --- | --- |
+| Walk and look | WASD and mouse. Hold left Shift to sprint or left Ctrl to crouch. Space jumps. |
+| Talk, take or operate | Aim the centre dot at something nearby and press E. |
+| Pack and conversation | Tab opens the pack. Up and Down select. E or Enter confirms. Esc backs out one screen. The pack leaves the world running. |
+| Sunbrand | Take it, then press R to draw or stow. Click left to strike, hold and release for a stronger strike, or hold right to block while facing the keeper. |
+| Pause and retry | Esc in the world pauses and shows controls. Esc resumes. Q while paused quits. After defeat press Enter to retry. The checkpoint lasts only for this session. |
 
-Try the [treasury and ending](docs/treasury.md) independently with `pwsh -File ./Scripts/Game.ps1 Play -TreasuryRoom`.
+For a first visit, try finishing with just the in-game clues. For a short pause check, speak to Runa and press Esc twice. The first press should return to the camp and the second should pause. Resume, look around and walk to the table. Repeat during the encounter and check that you take no damage until you resume. Leaving with the relic should show **Adventure complete**.
 
-## Play the traversal room
+See the [full route review, timings and authoring examples](docs/adventure.md) for spoilers and the [original room review](docs/review.md) for the owner’s visual decision.
 
-Use Windows 11 x64, Git, PowerShell 7.2 or later, Epic's Unreal Engine 5.8.3
-with Windows support, and Visual Studio Community 2026 with **Game development
-with C++**, x64 MSVC and Windows SDK 10.0.22621.0. These tools are available
-free for eligible individual developers. Install the engine in its default
-location or set UE_ROOT to the directory containing Engine. No project generation,
-editor configuration or asset download is required.
+## Development rooms and systems
+
+Normal play connects the [camp](docs/camp.md), [mural](docs/puzzle.md), [keeper](docs/guardian.md) and [treasury](docs/treasury.md). The [explorer](docs/dialogue.md), [pack](docs/inventory.md), [equipment](docs/equipment.md), [combat](docs/combat.md), [resources](docs/resources.md) and [retry](docs/retry.md) guides include focused checks. Use `Play -OpenVault` for the [open gallery](docs/architecture.md).
+
+### Play the traversal room
 
 From the repository root run
 
@@ -104,6 +110,8 @@ these exceptions whenever upgrading UE or MSVC.
   absent from gameplay. Recheck when the editor widget registration changes.
 
 ## Assets and rights
+
+See the [asset audit](docs/adventure.md#asset-audit) for the complete game, including CC0 sources and individual credits.
 
 The traversal layout and lighting are original project work. The project grants
 no separate redistribution licence for original work. The empty Entry map,

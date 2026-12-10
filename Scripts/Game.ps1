@@ -23,10 +23,18 @@ param(
     [switch]$InteractionRoom,
     [switch]$CaptureInteractions,
     [switch]$ReviewVault,
+    [switch]$ReviewAdventure,
+    [switch]$Launch,
     [switch]$NoPlay,
     [switch]$CaptureTraversal
 )
 $ErrorActionPreference = 'Stop'
+if (@($ReviewVault,$ReviewAdventure,$Launch | Where-Object { $_ }).Count -gt 1) {
+    throw 'Choose one of -ReviewVault, -ReviewAdventure or -Launch'
+}
+if (($ReviewVault -or $ReviewAdventure -or $Launch) -and $Action -ne 'Package') {
+    throw 'Use review and launch switches with Package'
+}
 $root = Split-Path $PSScriptRoot
 $project = "$root/HollowVault.uproject"
 $engine = "$UE/Engine"
@@ -100,6 +108,7 @@ try {
             'Camp' { @() }
             'Gate' { @() }
             'Inventory' { '-SampleBook' }
+            'Adventure' { @() }
             'Retry' { @() }
             'Guardian' { @() }
             'Keeper' { '-FrostKeeper' }
@@ -144,7 +153,7 @@ try {
         }
         Write-Host "$($result.succeeded) tests passed"
     }
-    $scenarios = @('Traversal','Interaction','Architecture','Gate','Puzzle','Retry','Guardian','Keeper','Combat','Resource','Inventory','Dialogue','Explorer','Camp','Treasury') | Where-Object { "HollowVault.$_".StartsWith($Tests, [StringComparison]::OrdinalIgnoreCase) }
+    $scenarios = @('Traversal','Interaction','Architecture','Gate','Puzzle','Adventure','Retry','Guardian','Keeper','Combat','Resource','Inventory','Dialogue','Explorer','Camp','Treasury') | Where-Object { "HollowVault.$_".StartsWith($Tests, [StringComparison]::OrdinalIgnoreCase) }
     if (!$scenarios) { throw "Unknown automation filter $Tests" }
     if ($Action -in 'Test','Verify') {
         foreach ($scenario in $scenarios) { Test-Game "$editor-Cmd.exe" @($project) $scenario $false }
@@ -165,8 +174,10 @@ try {
             Test-Game "$root/Saved/Package/Windows/HollowVault/Binaries/Win64/HollowVault.exe" @() $scenario $true
         }
     }
-    if ($ReviewVault) {
-        if ($Action -ne 'Package') { throw 'Use -ReviewVault with Package' }
+    if ($Launch) {
+        Start-Process "$root/Saved/Package/Windows/HollowVault.exe" -WorkingDirectory $root -ArgumentList '-windowed -ResX=1280 -ResY=720'
+    }
+    if ($ReviewVault -or $ReviewAdventure) {
         . "$PSScriptRoot/ReviewVault.ps1"
     }
 } finally { Pop-Location }

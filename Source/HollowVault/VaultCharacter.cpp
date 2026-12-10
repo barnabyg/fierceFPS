@@ -1,5 +1,6 @@
 #include "VaultCharacter.h"
 #include "VaultInteraction.h"
+#include "Kismet/KismetSystemLibrary.h"
 #include "VaultInventory.h"
 #include "VaultKeeper.h"
 #include "VaultPickup.h"
@@ -29,14 +30,15 @@ void AVaultCharacter::SetupPlayerInputComponent(UInputComponent* Input)
 		Input->BindKey(EKeys::H, IE_Pressed, this, &AVaultCharacter::FixtureDamage);
 	Input->BindAction("Primary", IE_Pressed, this, &AVaultCharacter::StartCharge);
 	Input->BindAction("Secondary", IE_Pressed, this, &AVaultCharacter::StartBlock);
-	Input->BindAction("Secondary", IE_Released, this, &AVaultCharacter::EndBlock);
+	Input->BindAction("Secondary", IE_Released, this, &AVaultCharacter::EndBlock).bExecuteWhenPaused = true;
 	Input->BindAction("Primary", IE_Released, this, &AVaultCharacter::Strike);
 	Input->BindAction("Draw", IE_Pressed, this, &AVaultCharacter::ToggleDraw);
 	Input->BindAction("Inventory", IE_Pressed, this, &AVaultCharacter::ToggleInventory);
 	Input->BindAction("Previous", IE_Pressed, this, &AVaultCharacter::Previous);
 	Input->BindAction("Next", IE_Pressed, this, &AVaultCharacter::Next);
 	Input->BindAction("Confirm", IE_Pressed, this, &AVaultCharacter::Confirm);
-	Input->BindAction("Dismiss", IE_Pressed, this, &AVaultCharacter::Cancel);
+	Input->BindAction("Dismiss", IE_Pressed, this, &AVaultCharacter::Cancel).bExecuteWhenPaused = true;
+	Input->BindKey(EKeys::Q, IE_Pressed, this, &AVaultCharacter::QuitPaused).bExecuteWhenPaused = true;
 	Input->BindAction("Interact", IE_Pressed, this, &AVaultCharacter::Interact);
 	Input->BindAxis("Forward", this, &AVaultCharacter::Forward);
 	Input->BindAxis("Right", this, &AVaultCharacter::Right);
@@ -45,9 +47,9 @@ void AVaultCharacter::SetupPlayerInputComponent(UInputComponent* Input)
 	Input->BindAction("Jump", IE_Pressed, this, &AVaultCharacter::StartJump);
 	Input->BindAction("Jump", IE_Released, static_cast<ACharacter*>(this), &ACharacter::StopJumping);
 	Input->BindAction("Sprint", IE_Pressed, this, &AVaultCharacter::Sprint);
-	Input->BindAction("Sprint", IE_Released, this, &AVaultCharacter::Walk);
+	Input->BindAction("Sprint", IE_Released, this, &AVaultCharacter::Walk).bExecuteWhenPaused = true;
 	Input->BindAction("Crouch", IE_Pressed, this, &AVaultCharacter::Duck);
-	Input->BindAction("Crouch", IE_Released, this, &AVaultCharacter::Stand);
+	Input->BindAction("Crouch", IE_Released, this, &AVaultCharacter::Stand).bExecuteWhenPaused = true;
 }
 
 void AVaultCharacter::BeginPlay()
@@ -101,8 +103,10 @@ void AVaultCharacter::RememberSeal(AVaultKeeper& Keeper, FVector ReturnPoint)
 	SavedEnergy = Energy;
 	SavedDelay = RecoveryDelay;
 	bSavedExhaustion = bExhausted;
-	Notice = TEXT("Checkpoint reached   /   The seal");
-	NoticeTime = 2;
+	Notice = Inventory->Has(TEXT("Sword"))
+	             ? TEXT("Checkpoint   /   The seal       R   Draw or stow")
+	             : TEXT("Checkpoint   /   The seal       Find Sunbrand on the camp table");
+	NoticeTime = 4;
 }
 void AVaultCharacter::Retry()
 {
@@ -240,10 +244,47 @@ void AVaultCharacter::Confirm()
 	else if (ActiveMenu)
 		ActiveMenu->Confirm();
 }
+FVaultPage AVaultCharacter::MenuPage() const
+{
+	if (!bPaused)
+		return ActiveMenu ? ActiveMenu->Page() : FVaultPage{};
+	FVaultPage Page;
+	Page.Title = TEXT("Paused");
+	Page.Body = Inventory->Has(TEXT("Namesake"))
+	                ? TEXT("Carry the Namesake through the outer gate beside the shrine.")
+	                : TEXT("Bring the Namesake home. Runa and her supplies are by the campfire. Beyond the "
+	                       "mural, the keeper guards the treasury.");
+	Page.Rows = {TEXT("WASD   Walk       Mouse   Look       E   Use"),
+	             TEXT("Shift   Sprint       Ctrl   Crouch       Space   Jump"),
+	             TEXT("Tab   Pack       Up / Down   Choose       E   Use item"),
+	             TEXT("R   Draw or stow Sunbrand from the camp table"),
+	             TEXT("Left click   Strike       Hold and release   Power strike"),
+	             TEXT("Hold right mouse   Block facing the keeper")};
+	Page.Selected = INDEX_NONE;
+	Page.Help = TEXT("Esc   Resume       Q   Quit and lose this run");
+	return Page;
+}
+void AVaultCharacter::QuitPaused()
+{
+	if (bPaused)
+		UKismetSystemLibrary::QuitGame(this, Cast<APlayerController>(GetController()), EQuitPreference::Quit,
+		                               false);
+}
 void AVaultCharacter::Cancel()
 {
 	if (ActiveMenu)
+	{
 		ActiveMenu->Cancel();
+		return;
+	}
+	auto* Player = Cast<APlayerController>(GetController());
+	if (!IsDefeated() && Player && Player->SetPause(!bPaused))
+	{
+		bPaused = !bPaused;
+		// A mouse release while paused must not leave a charged strike armed.
+		Charge = -1;
+		StopJumping();
+	}
 }
 void AVaultCharacter::StartJump()
 {

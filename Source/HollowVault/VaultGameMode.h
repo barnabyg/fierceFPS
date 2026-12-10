@@ -12,6 +12,7 @@ class HOLLOWVAULT_API AVaultGameMode : public AGameModeBase
 
 public:
 	AVaultGameMode();
+	bool bAdventure = false;
 	void InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage) override;
 
 	AActor* ChoosePlayerStart_Implementation(AController* Player) override;

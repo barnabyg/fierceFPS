@@ -45,6 +45,11 @@ enum class EStep
 	Walk,
 	Spent,
 	Restored,
+	Speaker,
+	Clue,
+	Dismiss,
+	ReadJournal,
+	Pause,
 	GateBlocked
 };
 struct FStep
@@ -54,8 +59,16 @@ struct FStep
 	const TCHAR* Text = TEXT("");
 };
 using S = EStep;
+const FStep MeetRuna[] = {{S::Wait, 1}, {S::Capture, 0, TEXT("Arrival.png")},
+                          {S::X, 710},  {S::Y, -220},
+                          {S::Speaker}, {S::Prompt, 0, TEXT("[E] Talk to Runa")},
+                          {S::Use},     {S::Capture, 0, TEXT("Runa.png")},
+                          {S::Use},     {S::Clue},
+                          {S::Dismiss}, {S::Prompt, 0, TEXT("[E] Talk to Runa")},
+                          {S::View},    {S::Y, 0}};
 const FStep Approach[] = {
     {S::X, 1470},
+    {S::Capture, 0, TEXT("Gate.png")},
     {S::Use},
     {S::Wait, 1.2},
     {S::X, 1880},
@@ -172,6 +185,7 @@ const FStep Supplies[] = {{S::X, 590}, {S::Y, -90}, {S::Tonic}, {S::Prompt, 0, T
                           {S::View},   {S::Y, 0}};
 const FStep Failure[] = {{S::X, 3350},
                          {S::Damage},
+                         {S::Pause},
                          {S::Power},
                          {S::Wait, .55},
                          {S::Release},
@@ -194,7 +208,9 @@ const FStep Failure[] = {{S::X, 3350},
                          {S::CheckPack},
                          {S::Capture, 0, TEXT("Restored.png")},
                          {S::Pack}};
-const FStep CollectJournal[] = {{S::Use}, {S::Prompt}, {S::Tonic}, {S::Prompt}, {S::Blade}, {S::Prompt}};
+const FStep CollectJournal[] = {{S::Use},     {S::Pack},      {S::NextItem}, {S::Use},    {S::ReadJournal},
+                                {S::Dismiss}, {S::FirstItem}, {S::Dismiss},  {S::Prompt}, {S::Tonic},
+                                {S::Prompt},  {S::Blade},     {S::Prompt}};
 const FStep Victory[] = {{S::X, 3350},
                          {S::Guard},
                          {S::Wait, .65},
@@ -313,6 +329,20 @@ public:
 			Player->SetControlRotation(FRotator(Step.Value, 0, 0));
 			Next += .5;
 			break;
+		case S::Speaker:
+			Player->SetControlRotation((FVector(795, -345, 94) - Eye).Rotation());
+			Next += .6;
+			break;
+		case S::Clue:
+			Test.TestTrue(TEXT("Runa explains the mural"), HUD->MenuPage().Body.Contains(TEXT("mural")));
+			break;
+		case S::ReadJournal:
+			Test.TestTrue(TEXT("Journal explains the order"),
+			              HUD->MenuPage().Body.Contains(TEXT("left to right")));
+			break;
+		case S::Dismiss:
+			Tap(EKeys::Escape);
+			break;
 		case S::Camp:
 			Player->SetControlRotation((FVector(572, -220, 81) - Eye).Rotation());
 			Next += .5;
@@ -399,6 +429,34 @@ public:
 			Test.TestEqual(TEXT("First keeper impact"), HUD->Resources().Health, Frost ? 88 : 80);
 			DeadlineDamage = 0;
 			break;
+		case S::Pause:
+			// Only real time advances while the keeper is frozen.
+			Next = 0;
+			if (!PauseUntil)
+			{
+				Health = HUD->Resources().Health;
+				PauseUntil = World->RealTimeSeconds + 4;
+				Tap(EKeys::Escape);
+				return false;
+			}
+			if (World->RealTimeSeconds < PauseUntil)
+			{
+				if (!bTriedInput)
+				{
+					bTriedInput = true;
+					Tap(EKeys::Tab);
+					Tap(EKeys::E);
+					if (FParse::Param(FCommandLine::Get(), TEXT("CaptureGuardian")))
+						FScreenshotRequest::RequestScreenshot(TEXT("Pause.png"), false, false);
+				}
+				return false;
+			}
+			Test.TestTrue(TEXT("Escape shows controls and freezes incoming damage despite menu input"),
+			              HUD->MenuPage().Title == TEXT("Paused") &&
+			                  HUD->MenuPage().Help.Contains(TEXT("Resume")) &&
+			                  HUD->Resources().Health == Health);
+			Tap(EKeys::Escape);
+			break;
 		case S::Sprint:
 			Key(EKeys::LeftShift, true);
 			break;
@@ -439,6 +497,8 @@ public:
 	}
 
 private:
+	double PauseUntil = 0;
+	bool bTriedInput = false;
 	int32 Health = 0;
 	const bool Frost = FParse::Param(FCommandLine::Get(), TEXT("FrostKeeper"));
 	TConstArrayView<FStep> Walk;
@@ -450,6 +510,10 @@ private:
 	double Next = 0;
 };
 } // namespace
+void VaultWalk::QueueGreeting(FAutomationTestBase& Test)
+{
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(Test, MeetRuna));
+}
 void VaultWalk::QueueApproach(FAutomationTestBase& Test)
 {
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(Test, Approach));

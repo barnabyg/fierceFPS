@@ -1,5 +1,7 @@
 #include "VaultHUD.h"
 #include "VaultInteraction.h"
+#include "VaultGameMode.h"
+#include "Engine/World.h"
 #include "VaultCharacter.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
@@ -67,6 +69,25 @@ void AVaultHUD::DrawHUD()
 		DrawPage(Page);
 		return;
 	}
+	const float S = FMath::Min(Canvas->ClipX / 720.f, Canvas->ClipY / 540.f);
+	const FLinearColor Ivory(1, .92f, .76f), Ink(.012f, .016f, .019f, .82f), Gold(.9f, .58f, .21f);
+	// The interaction ray and the centre of the view coincide.
+	DrawRect(Ink, Canvas->ClipX * .5f - 1.7f * S, Canvas->ClipY * .5f - 1.7f * S, 3.4f * S, 3.4f * S);
+	DrawRect(Ivory, Canvas->ClipX * .5f - S, Canvas->ClipY * .5f - S, 2 * S, 2 * S);
+	auto* Font = GEngine->GetMediumFont();
+	const auto* Mode = GetWorld()->GetAuthGameMode<AVaultGameMode>();
+	const APawn* Pawn = PlayerOwner->GetPawn();
+	if (Mode && Mode->bAdventure && Pawn && Pawn->GetActorLocation().X < 350)
+	{
+		DrawRect(Ink, 28 * S, 31 * S, 370 * S, 105 * S);
+		DrawRect(Gold, 28 * S, 31 * S, 2 * S, 105 * S);
+		DrawText(TEXT("The Hollow Vault"), Gold, 44 * S, 41 * S, Font, 1.65f * S);
+		DrawText(TEXT("Find Runa by the fire. Bring the Namesake home."), Ivory, 44 * S, 82 * S, Font, S);
+		DrawText(TEXT("WASD   Walk       Mouse   Look       E   Interact"), Gold, 44 * S, 108 * S, Font, S);
+	}
+	DrawRect(Ink, 28 * S, Canvas->ClipY - 43 * S, 216 * S, 27 * S);
+	DrawText(TEXT("Tab   Pack       Esc   Pause / controls"), Ivory, 36 * S, Canvas->ClipY - 38 * S, Font,
+	         .9f * S);
 	DrawPrompt(InteractionPrompt(), .59f);
 	DrawPrompt(CombatPrompt(), .69f);
 }
@@ -111,7 +132,7 @@ void AVaultHUD::DrawPage(const FVaultPage& Page)
 {
 	UFont* Font = GEngine->GetMediumFont();
 	const float S = FMath::Min(Canvas->ClipX / 720.f, Canvas->ClipY / 540.f);
-	const float X = Canvas->ClipX * .06f, W = 416 * S;
+	const float X = Canvas->ClipX * .025f, W = 400 * S;
 	const FLinearColor Gold(.9f, .58f, .21f), Ivory(1, .92f, .76f);
 	auto Width = [&](const FString& Text) {
 		float A, B;

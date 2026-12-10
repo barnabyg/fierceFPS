@@ -225,6 +225,7 @@ void AVaultGameMode::BuildAntechamber()
 	}
 	else
 	{
+		bAdventure = true;
 		Hall(1600, 4);
 		Place(TEXT("Portal"), 3000);
 		GetWorld()->SpawnActor<AVaultPuzzle>(FVector(3000, 0, 0), FRotator::ZeroRotator)->Build();

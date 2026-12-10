@@ -49,12 +49,9 @@ public:
 	void CloseMenu();
 	bool HasMenu() const
 	{
-		return ActiveMenu != nullptr;
+		return bPaused || ActiveMenu != nullptr;
 	}
-	FVaultPage MenuPage() const
-	{
-		return ActiveMenu ? ActiveMenu->Page() : FVaultPage{};
-	}
+	FVaultPage MenuPage() const;
 
 private:
 	TWeakObjectPtr<AVaultKeeper> Encounter;
@@ -121,6 +118,8 @@ private:
 	void Previous();
 	void Next();
 	void Confirm();
+	bool bPaused = false;
+	void QuitPaused();
 	void Cancel();
 	void StartJump();
 	void Interact();

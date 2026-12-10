@@ -47,18 +47,21 @@ AVaultSpeaker::AVaultSpeaker()
 	Part(TEXT("Mantle"), Chest, 49);
 	Part(TEXT("Hood"), Neck, 95);
 	Conversation.Speaker = TEXT("Runa");
-	Conversation.Lines.Add(Greeting, FVaultLine{TEXT("Mind the blood. I can still read the old marks, but I "
-	                                                 "can't turn those stones with one good arm."),
-	                                            {{TEXT("How do I open the passage?"), TEXT("Mural")},
-	                                             {TEXT("Why risk coming here?"), TEXT("Relic")}}});
+	Conversation.Lines.Add(Greeting,
+	                       FVaultLine{TEXT("Mind the blood. I can still read the old marks, but I "
+	                                       "can't turn those stones with one good arm. Take my sword from "
+	                                       "the table. You will need it to get past the keeper."),
+	                                  {{TEXT("How do I open the passage?"), TEXT("Mural")},
+	                                   {TEXT("Why risk coming here?"), TEXT("Relic")}}});
 	Conversation.Lines.Add(TEXT("Mural"),
 	                       FVaultLine{TEXT("Look for the mural beyond the gate. Match the three turning "
 	                                       "stones to its marks, in the order you see them."),
 	                                  {{TEXT("Ask something else"), Greeting}}});
-	Conversation.Lines.Add(TEXT("Relic"),
-	                       FVaultLine{TEXT("My mother carved the names of our lost on that relic. The vault "
-	                                       "was sealed before she could bring it home."),
-	                                  {{TEXT("Ask something else"), Greeting}}});
+	Conversation.Lines.Add(
+	    TEXT("Relic"),
+	    FVaultLine{TEXT("My mother carved the names of our lost on that relic, the Namesake. The vault "
+	                    "was sealed before she could bring it home."),
+	               {{TEXT("Ask something else"), Greeting}}});
 }
 void AVaultSpeaker::Tick(float DeltaSeconds)
 {

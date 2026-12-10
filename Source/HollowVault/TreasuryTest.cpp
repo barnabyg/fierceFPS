@@ -1,5 +1,9 @@
 #if WITH_DEV_AUTOMATION_TESTS
 #include "VaultHUD.h"
+#include "VaultWalk.h"
+#include "VaultFrameTimes.h"
+#include "Misc/CoreDelegates.h"
+#include "AudioMixerBlueprintLibrary.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
@@ -11,6 +15,26 @@
 
 namespace
 {
+// Observe every rendered game frame, including gaps between latent commands.
+struct FRouteTimes : FVaultFrameTimes
+{
+	void Record()
+	{
+		auto* World = GEngine->GetCurrentPlayWorld();
+		auto* Player = World ? World->GetFirstPlayerController() : nullptr;
+		if (!Player || !Player->GetPawn())
+			return;
+		const double X = Player->GetPawn()->GetActorLocation().X;
+		Sample(Player->IsPaused() ? 0
+		       : X < 1400         ? 1
+		       : X < 1800         ? 2
+		       : X < 2400         ? 3
+		       : X < 3200         ? 4
+		       : X < 4200         ? 5
+		       : X < 4500         ? 6
+		                          : 7);
+	}
+};
 class FLeaveVault final : public IAutomationLatentCommand
 {
 public:
@@ -90,7 +114,9 @@ public:
 			break;
 		case 8:
 			Test.TestTrue(TEXT("Exactly one relic after repeated use"),
-			              Page.Rows.Num() == 1 && Page.Rows[0] == TEXT("Namesake relic   x1"));
+			              Page.Rows.FilterByPredicate([](const FString& Row) {
+				              return Row.StartsWith(TEXT("Namesake relic"));
+			              }) == TArray<FString>{TEXT("Namesake relic   x1")});
 			Tap(EKeys::Escape);
 			Player->SetControlRotation(FRotator::ZeroRotator);
 			break;
@@ -107,6 +133,12 @@ public:
 			Key(EKeys::W, true);
 			EndEye = Eye;
 			Next += .7;
+			if (FParse::Param(FCommandLine::Get(), TEXT("RecordAdventure")))
+			{
+				UAudioMixerBlueprintLibrary::StopRecordingOutput(World, EAudioRecordingExportType::WavFile,
+				                                                 TEXT("Adventure"), TEXT(""));
+				Next += 2; // Allow the asynchronous WAV writer to finish before test exit.
+			}
 			break;
 		default:
 			Key(EKeys::W, false);
@@ -131,6 +163,27 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTreasuryTest, "HollowVault.Treasury",
 bool FTreasuryTest::RunTest(const FString&)
 {
 	ADD_LATENT_AUTOMATION_COMMAND(FLeaveVault(*this));
+	return true;
+}
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAdventureTest, "HollowVault.Adventure",
+                                 EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
+bool FAdventureTest::RunTest(const FString&)
+{
+	const bool RecordAudio = FParse::Param(FCommandLine::Get(), TEXT("RecordAdventure"));
+	if (RecordAudio)
+		UAudioMixerBlueprintLibrary::StartRecordingOutput(GEngine->GetCurrentPlayWorld(), 210);
+	auto Frames = MakeShared<FRouteTimes>();
+	FDelegateHandle Handle;
+	if (FParse::Param(FCommandLine::Get(), TEXT("ProfileVault")))
+		Handle = FCoreDelegates::OnEndFrame.AddSP(Frames, &FRouteTimes::Record);
+	VaultWalk::QueueGreeting(*this);
+	VaultWalk::QueueRetryVictory(*this);
+	ADD_LATENT_AUTOMATION_COMMAND(FLeaveVault(*this));
+	ADD_LATENT_AUTOMATION_COMMAND(FFunctionLatentCommand([this, Frames, Handle]() {
+		FCoreDelegates::OnEndFrame.Remove(Handle);
+		Frames->Report(*this);
+		return true;
+	}));
 	return true;
 }
 #endif
