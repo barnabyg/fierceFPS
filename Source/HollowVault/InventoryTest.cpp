@@ -28,7 +28,17 @@ public:
 			return true;
 		}
 		if (World->GetTimeSeconds() < Next)
+		{
+			// Sample both sides of the reversal for visual review without asserting exact poses.
+			if ((Stage == 55 || Stage == 56) && World->GetTimeSeconds() >= NextFrame &&
+			    FParse::Param(FCommandLine::Get(), TEXT("CaptureInventory")))
+			{
+				FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("Reverse%02d.png"), Frame++),
+				                                      false, false);
+				NextFrame = World->GetTimeSeconds() + .08;
+			}
 			return false;
+		}
 		Next = World->GetTimeSeconds() + .15;
 		auto Key = [Player](FKey Button, bool Down) {
 			Player->InputKey(FInputKeyEventArgs(nullptr, INPUTDEVICEID_NONE, Button,
@@ -58,6 +68,7 @@ public:
 		switch (Stage++)
 		{
 		case 0:
+			Tap(EKeys::R); // Empty pack.
 			Tap(EKeys::Tab);
 			break;
 		case 1:
@@ -244,10 +255,95 @@ public:
 			Key(EKeys::S, true);
 			Next += .3;
 			break;
-		default:
+		case 43:
 			Key(EKeys::S, false);
 			Test.TestTrue(TEXT("Movement resumes"), FVector::Dist(Eye, Start) > 30);
 			Test.TestTrue(TEXT("Look resumes"), !Facing.Equals(Look, .1));
+			Tap(EKeys::Tab);
+			break;
+		case 44:
+			Tap(EKeys::Up);
+			break;
+		case 45:
+			Test.TestTrue(TEXT("Owned equipment offers selection"), Page.Help.Contains(TEXT("Equip")));
+			Tap(EKeys::Enter);
+			break;
+		case 46:
+			Test.TestTrue(TEXT("Equipped and stowed"), Page.Body.Contains(TEXT("Stowed")));
+			Tap(EKeys::R);
+			Next += .8;
+			break;
+		case 47:
+			Test.TestTrue(TEXT("Pack blocks draw"), Page.Body.Contains(TEXT("Stowed")));
+			Tap(EKeys::Escape);
+			break;
+		case 48:
+			Aim({850, -145, 116});
+			Tap(EKeys::R);
+			Next += .25;
+			break;
+		case 49:
+			Capture(TEXT("Rising.png"));
+			Next += .85;
+			break;
+		case 50:
+			Capture(TEXT("Ready.png"));
+			break;
+		case 51:
+			Tap(EKeys::Tab);
+			break;
+		case 52:
+			Test.TestTrue(TEXT("R draws selected item"), Page.Body.Contains(TEXT("Drawn")));
+			Tap(EKeys::Escape);
+			break;
+		case 53:
+			Key(EKeys::W, true);
+			Next += .3;
+			break;
+		case 54:
+			Capture(TEXT("Stride.png"));
+			Key(EKeys::W, false);
+			Tap(EKeys::R);
+			Next += .15;
+			break;
+		case 55:
+			Tap(EKeys::R);
+			Next += .8;
+			break;
+		case 56:
+			Tap(EKeys::Tab);
+			break;
+		case 57:
+			Test.TestTrue(TEXT("Reversing a stow returns to drawn"), Page.Body.Contains(TEXT("Drawn")));
+			Tap(EKeys::Escape);
+			break;
+		case 58:
+			Player->SetControlRotation(FRotator::ZeroRotator);
+			Key(EKeys::D, true);
+			Next += .11;
+			break;
+		case 59:
+			Key(EKeys::D, false);
+			Key(EKeys::W, true);
+			Next += 4;
+			break;
+		case 60:
+			Key(EKeys::W, false);
+			Capture(TEXT("Close.png"));
+			break;
+		case 61:
+			Tap(EKeys::R);
+			Next += .8;
+			break;
+		case 62:
+			Capture(TEXT("Stowed.png"));
+			break;
+		case 63:
+			Tap(EKeys::Tab);
+			break;
+		default:
+			Test.TestTrue(TEXT("Stowed item stays equipped"), Page.Body.Contains(TEXT("Stowed")));
+			Tap(EKeys::Escape);
 			return true;
 		}
 		return false;
@@ -259,6 +355,8 @@ private:
 	FRotator Facing = FRotator::ZeroRotator;
 	int Stage = 0;
 	double Next = 0;
+	double NextFrame = 0;
+	int32 Frame = 0;
 };
 } // namespace
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FInventoryTest, "HollowVault.Inventory",

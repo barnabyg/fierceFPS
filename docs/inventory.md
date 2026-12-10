@@ -19,6 +19,8 @@ When wounded, select Rowan tonic and press E or Enter. One dose leaves the selec
 3. In `AVaultGameMode::BuildAntechamber`, place a stack with the Supply helper. For example, `Supply({TEXT("Camp.Reserve"), TEXT("Potion"), 2}, {55, 15, 78});` puts two doses in one stack at the right end of the table. The offset is relative to the table base. Replace Potion with the variant ID to use the new definition. Keep the first ID unique and stable across edits. Separate placements retain distinct identities even if they share a definition.
 4. Relaunch and collect the new pickup. Expect its own row and quantity. The pickup transfers its instance, definition ID and quantity to the character's inventory. The catalogue remains unchanged.
 
+For equipment, set the optional [held model](equipment.md) on the definition.
+
 ## Extend item actions
 
 Use the character's `UVaultInventory` component. `Has(Item)` checks ownership by definition ID. `Consume(Item)` spends one unit from the first matching stack and returns false if none remains. Handle selected-item actions in `Confirm`, show the binding in `Page().Help` and spend an item only when its effect succeeds. Gate separate world actions with `AVaultCharacter::HasMenu()`.

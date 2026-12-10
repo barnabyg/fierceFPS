@@ -11,6 +11,7 @@
 AVaultCharacter::AVaultCharacter()
 {
 	CreateDefaultSubobject<UVaultDialogue>(TEXT("Dialogue"));
+	CreateHands();
 	Inventory = CreateDefaultSubobject<UVaultInventory>(TEXT("Inventory"));
 	GetCharacterMovement()->GetNavAgentPropertiesRef().bCanCrouch = true;
 	GetCharacterMovement()->MaxWalkSpeedCrouched = 120;
@@ -22,6 +23,7 @@ void AVaultCharacter::SetupPlayerInputComponent(UInputComponent* Input)
 	Super::SetupPlayerInputComponent(Input);
 	if (FParse::Param(FCommandLine::Get(), TEXT("ResourceRoom")))
 		Input->BindKey(EKeys::H, IE_Pressed, this, &AVaultCharacter::FixtureDamage);
+	Input->BindAction("Draw", IE_Pressed, this, &AVaultCharacter::ToggleDraw);
 	Input->BindAction("Inventory", IE_Pressed, this, &AVaultCharacter::ToggleInventory);
 	Input->BindAction("Previous", IE_Pressed, this, &AVaultCharacter::Previous);
 	Input->BindAction("Next", IE_Pressed, this, &AVaultCharacter::Next);
@@ -150,6 +152,11 @@ void AVaultCharacter::CloseMenu()
 		OwnerController->SetIgnoreMoveInput(false);
 		OwnerController->SetIgnoreLookInput(false);
 	}
+}
+void AVaultCharacter::ToggleDraw()
+{
+	if (!HasMenu() && !IsDefeated())
+		Inventory->ToggleDraw();
 }
 void AVaultCharacter::ToggleInventory()
 {

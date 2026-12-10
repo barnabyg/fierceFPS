@@ -1,5 +1,43 @@
 #include "VaultInventory.h"
 #include "VaultCharacter.h"
+#include "Engine/StaticMesh.h"
+
+UVaultInventory::UVaultInventory()
+{
+	PrimaryComponentTick.bCanEverTick = true;
+}
+void UVaultInventory::TickComponent(float Delta, ELevelTick TickType, FActorComponentTickFunction* Tick)
+{
+	Super::TickComponent(Delta, TickType, Tick);
+	Progress = FMath::Clamp(Progress + (bDraw ? Delta : -Delta) / .64f, 0.f, 1.f);
+}
+void UVaultInventory::Equip(FName Id)
+{
+	if (Equipped == Id)
+		return;
+	const auto* Item = FindItem(Id);
+	Model = Item && Has(Id) && !Item->HeldMesh.IsEmpty() ? LoadObject<UStaticMesh>(nullptr, *Item->HeldMesh)
+	                                                     : nullptr;
+	Equipped = Model ? Id : NAME_None;
+	bDraw = false;
+	Progress = 0;
+}
+void UVaultInventory::ToggleDraw()
+{
+	if (Equipped.IsNone())
+	{
+		for (const auto& Stack : Owned)
+		{
+			if (FindItem(Stack.Item)->HeldMesh.IsEmpty())
+				continue;
+			Equip(Stack.Item);
+			if (Model)
+				break;
+		}
+	}
+	if (Model)
+		bDraw = !bDraw;
+}
 
 const FVaultItem* UVaultInventory::FindItem(FName Id)
 {
@@ -34,6 +72,8 @@ void UVaultInventory::ConsumeAt(int32 Index)
 		if (Index == Selected)
 			Leaf = INDEX_NONE;
 		Owned.RemoveAt(Index);
+		if (!Equipped.IsNone() && !Has(Equipped))
+			Equip(NAME_None);
 		if (Selected > Index || Selected == Owned.Num())
 			Selected = FMath::Max(0, Selected - 1);
 	}
@@ -63,7 +103,8 @@ FVaultPage UVaultInventory::Page() const
 	View.Help = TEXT("Up / Down   Inspect      Esc   Close");
 	for (const auto& Stack : Owned)
 	{
-		View.Rows.Add(FString::Printf(TEXT("%s   x%d"), *FindItem(Stack.Item)->Label, Stack.Quantity));
+		View.Rows.Add(FString::Printf(TEXT("%s   x%d%s"), *FindItem(Stack.Item)->Label, Stack.Quantity,
+		                              Stack.Item == Equipped ? TEXT("   Equipped") : TEXT("")));
 	}
 	View.Body = Item.Description;
 	if (!Item.Pages.IsEmpty())
@@ -75,6 +116,18 @@ FVaultPage UVaultInventory::Page() const
 			View.Body += TEXT(" Your health is full.");
 		else
 			View.Help = TEXT("Up / Down   Inspect      E   Drink      Esc   Close");
+	}
+	else if (!Item.HeldMesh.IsEmpty())
+	{
+		if (Equipped == Item.Id)
+		{
+			const TCHAR* State = bDraw ? (Progress == 1 ? TEXT("Drawn") : TEXT("Drawing"))
+			                           : (Progress == 0 ? TEXT("Stowed") : TEXT("Stowing"));
+			View.Body +=
+			    FString::Printf(TEXT(" Equipped. %s. Press R outside menus to draw or stow."), State);
+		}
+		else
+			View.Help = TEXT("Up / Down   Inspect      E   Equip      Esc   Close");
 	}
 	return View;
 }
@@ -95,8 +148,13 @@ void UVaultInventory::Confirm()
 		Leaf = 0;
 		return;
 	}
-	if (Item.Healing > 0 && CastChecked<AVaultCharacter>(GetOwner())->Heal(Item.Healing))
-		ConsumeAt(Selected);
+	if (Item.Healing > 0)
+	{
+		if (CastChecked<AVaultCharacter>(GetOwner())->Heal(Item.Healing))
+			ConsumeAt(Selected);
+	}
+	else if (!Item.HeldMesh.IsEmpty())
+		Equip(Item.Id);
 }
 void UVaultInventory::Cancel()
 {
