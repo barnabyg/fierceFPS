@@ -1,5 +1,7 @@
 # The Hollow Vault
 
+From the repository root, run `pwsh -File ./Scripts/Game.ps1 Play` to explore the [vault](docs/architecture.md). Walk up to the closed gate, look at it and press E. The gate should rise and let you through. Use `-OpenVault` to start with the passage clear.
+
 ## Play the traversal room
 
 Use Windows 11 x64, Git, PowerShell 7.2 or later, Epic's Unreal Engine 5.8.3
@@ -48,7 +50,9 @@ Until one is available run Verify locally on the commit being handed off.
 For quicker checks substitute Test to build and run headless gameplay automation,
 or Package to build, cook, archive and smoke-test Windows. Launch
 `Saved/Package/Windows/HollowVault.exe` and keep its sibling directories intact.
-Test accepts `-Tests HollowVault.Traversal`. Close running game instances before
+Use `-Tests HollowVault.Gate` to check the closed gate, the E prompt and passage
+into the gallery. Other filters are `HollowVault.Architecture` (clear passage),
+`HollowVault.Traversal` and `HollowVault.Interaction`. Close running game instances before
 rebuilding. The automation injects controller key and mouse events at a fixed
 simulation rate and checks the resulting eye position and orientation. It does
 not exercise physical mouse capture or judge rendering quality.

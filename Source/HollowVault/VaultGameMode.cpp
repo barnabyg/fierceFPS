@@ -6,6 +6,7 @@
 #include "Misc/Parse.h"
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/PostProcessVolume.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerStart.h"
@@ -17,6 +18,13 @@ AVaultGameMode::AVaultGameMode()
 	DefaultPawnClass = AVaultCharacter::StaticClass();
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube.Cube"));
 	Block = Cube.Object;
+	for (const TCHAR* Name :
+	     {TEXT("Bay0"), TEXT("Bay1"), TEXT("Portal"), TEXT("Rib"), TEXT("Gate"), TEXT("EndWall")})
+	{
+		ConstructorHelpers::FObjectFinder<UStaticMesh> Piece(
+		    *FString::Printf(TEXT("/Game/Vault/%s.%s"), Name, Name));
+		Kit.Add(FName(Name), Piece.Object);
+	}
 }
 
 void AVaultGameMode::InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage)
@@ -24,8 +32,10 @@ void AVaultGameMode::InitGame(const FString& MapName, const FString& Options, FS
 	Super::InitGame(MapName, Options, ErrorMessage);
 	if (FParse::Param(FCommandLine::Get(), TEXT("InteractionRoom")))
 		BuildInteractionRoom();
-	else
+	else if (FParse::Param(FCommandLine::Get(), TEXT("TraversalRoom")))
 		BuildTraversalRoom();
+	else
+		BuildAntechamber();
 	Start = GetWorld()->SpawnActor<APlayerStart>(FVector(0, 0, 100), FRotator::ZeroRotator);
 }
 
@@ -124,4 +134,62 @@ void AVaultGameMode::BuildInteractionRoom()
 		Lamp->SetLightColor(X < 300 ? FLinearColor(1, .64f, .35f) : FLinearColor(.48f, .73f, 1));
 		Lamp->RegisterComponent();
 	}
+}
+
+void AVaultGameMode::BuildAntechamber()
+{
+	AActor* Room = GetWorld()->SpawnActor<AActor>();
+	auto Place = [this, Room](FName Name, double X) {
+		auto* Mesh = NewObject<UStaticMeshComponent>(Room);
+		Mesh->SetMobility(EComponentMobility::Static);
+		Mesh->SetStaticMesh(Kit.FindChecked(Name));
+		Mesh->SetCollisionProfileName(TEXT("BlockAll"));
+		Mesh->SetWorldLocation(FVector(X, 0, 0));
+		Mesh->RegisterComponent();
+	};
+	// Each threshold is shared by the spaces on either side.
+	auto Hall = [&Place](double StartX, int Bays) {
+		for (int Index = 0; Index < Bays; ++Index)
+		{
+			double X = StartX + 350 * Index;
+			Place((Index % 2) == 0 ? TEXT("Bay0") : TEXT("Bay1"), X);
+			if (Index)
+				Place(TEXT("Rib"), X);
+		}
+	};
+	Hall(-150, 1);
+	Place(TEXT("EndWall"), -150);
+	Place(TEXT("Portal"), 200);
+	Hall(200, 4);
+	Place(TEXT("Portal"), 1600);
+	if (!FParse::Param(FCommandLine::Get(), TEXT("OpenVault")))
+	{
+		auto* Door = GetWorld()->SpawnActor<AVaultDoor>(FVector(1600, 0, 0), FRotator::ZeroRotator);
+		Door->Configure(Kit.FindChecked(TEXT("Gate")), 290);
+	}
+	Hall(1600, 2);
+	Place(TEXT("EndWall"), 2300);
+	auto Light = [Room](FVector Position, FLinearColor Colour, float Power, float Radius) {
+		auto* Lamp = NewObject<UPointLightComponent>(Room);
+		Lamp->SetMobility(EComponentMobility::Movable);
+		Lamp->SetWorldLocation(Position);
+		Lamp->SetIntensity(Power);
+		Lamp->SetAttenuationRadius(Radius);
+		Lamp->SetLightColor(Colour);
+		Lamp->RegisterComponent();
+	};
+	auto* Exposure = GetWorld()->SpawnActor<APostProcessVolume>();
+	Exposure->bUnbound = true;
+	Exposure->Settings.bOverride_AutoExposureBias = true;
+	Exposure->Settings.AutoExposureBias = -1.7f;
+	Exposure->Settings.bOverride_MotionBlurAmount = true;
+	Exposure->Settings.MotionBlurAmount = 0;
+	for (int Side : {-1, 1})
+		for (double X : {420., 900., 1380.})
+			Light({X, Side * 521., 238}, {.34f, .51f, .72f}, 440, 660);
+	Light({-30, -35, 240}, {.45f, .61f, 1}, 890, 680);
+	Light({850, -195, 95}, {1, .29f, .06f}, 6500, 930);
+	Light({680, 190, 475}, {.45f, .65f, 1}, 6100, 1300);
+	Light({1350, 55, 320}, {1, .63f, .31f}, 1850, 850);
+	Light({2050, -90, 330}, {.4f, .64f, 1}, 5000, 920);
 }
