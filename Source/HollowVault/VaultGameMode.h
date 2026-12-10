@@ -22,6 +22,9 @@ private:
 	UPROPERTY()
 	TObjectPtr<UStaticMesh> Block;
 
+	UPROPERTY()
+	TMap<FName, TObjectPtr<UStaticMesh>> Kit;
+	void BuildAntechamber();
 	void BuildTraversalRoom();
 	void BuildInteractionRoom();
 };

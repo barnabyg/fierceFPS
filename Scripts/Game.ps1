@@ -4,6 +4,8 @@ param(
     [string]$UE = $(if ($env:UE_ROOT) { $env:UE_ROOT } else { 'C:/Program Files/Epic Games/UE_5.8' }),
     [string]$Tests = 'HollowVault',
     [switch]$TraversalRoom,
+    [switch]$OpenVault,
+    [switch]$CaptureArchitecture,
     [switch]$InteractionRoom,
     [switch]$CaptureInteractions,
     [switch]$CaptureTraversal
@@ -67,16 +69,21 @@ try {
         Invoke-Step Analysis "$batch/Build.bat" @('HollowVaultEditor','Win64','Development',$project,
             '-WaitMutex','-StaticAnalyzer=Default','-StaticAnalyzerProjectOnly')
     }
-    if ($TraversalRoom -and $InteractionRoom) { throw "Choose one room" }
-    $room = if ($InteractionRoom) { '-InteractionRoom' } elseif ($TraversalRoom) { '-TraversalRoom' }
+    if (($TraversalRoom -and $InteractionRoom) -or ($OpenVault -and ($TraversalRoom -or $InteractionRoom))) { throw "Choose one room" }
+    $room = if ($InteractionRoom) { '-InteractionRoom' } elseif ($TraversalRoom) { '-TraversalRoom' } elseif ($OpenVault) { '-OpenVault' }
     if ($Action -eq 'Play') {
         Start-Process "$editor.exe" -WorkingDirectory $root -ArgumentList """$project"" -game -windowed $room"
     }
     function Test-Game($exe, $prefix, $scenario, $packaged) {
         $name = if ($packaged) { "Packaged$scenario" } else { "Tests$scenario" }
         $filter = "HollowVault.$scenario"
-        $fixture = "-${scenario}Room"
+        $fixture = @(switch ($scenario) {
+            'Architecture' { '-OpenVault' }
+            'Gate' { @() }
+            default { "-${scenario}Room" }
+        })
         $capture = if ($scenario -eq 'Interaction' -and $CaptureInteractions) { '-CaptureInteractions' }
+            elseif ($scenario -eq 'Architecture' -and $CaptureArchitecture) { '-CaptureArchitecture' }
             elseif ($scenario -eq 'Traversal' -and $CaptureTraversal) { '-CaptureTraversal' }
         $report = "$logs/$([guid]::NewGuid())"
         $render = if ($capture) {
@@ -84,7 +91,7 @@ try {
         } else { @('-nullrhi') }
         # Cooked builds omit the editor HTML report template. Require the named success event there.
         $export = if (!$packaged) { @("-ReportExportPath=$report") }
-        Invoke-Step $name $exe ($prefix + $export + $render + @('-game',$fixture,'-unattended','-nosplash','-nosound',
+        Invoke-Step $name $exe ($prefix + $export + $render + $fixture + @('-game','-unattended','-nosplash','-nosound',
             '-UseFixedTimeStep','-FPS=60','-stdout','-FullStdOutLogOutput',"-ExecCmds=Automation RunTests $filter",
             '-TestExit=Automation Test Queue Empty')) 30
         if ($packaged) {
@@ -99,7 +106,7 @@ try {
         }
         Write-Host "$($result.succeeded) tests passed"
     }
-    $scenarios = @('Traversal','Interaction') | Where-Object { "HollowVault.$_".StartsWith($Tests, [StringComparison]::OrdinalIgnoreCase) }
+    $scenarios = @('Traversal','Interaction','Architecture','Gate') | Where-Object { "HollowVault.$_".StartsWith($Tests, [StringComparison]::OrdinalIgnoreCase) }
     if (!$scenarios) { throw "Unknown automation filter $Tests" }
     if ($Action -in 'Test','Verify') {
         foreach ($scenario in $scenarios) { Test-Game "$editor-Cmd.exe" @($project) $scenario $false }
