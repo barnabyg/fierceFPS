@@ -12,6 +12,10 @@ class AVaultInscription : public AActor, public IVaultInteraction, public IVault
 public:
 	AVaultInscription();
 	void Carve(FString Name, FString Words, FVector Size, UMaterialInterface* Material);
+	void SetWords(FString Words)
+	{
+		Inscription = MoveTemp(Words);
+	}
 	FVaultOffer Offer() const override;
 	void Use(APawn& User) override;
 	FVaultPage Page() const override;

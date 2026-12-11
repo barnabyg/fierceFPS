@@ -53,11 +53,11 @@ struct FVaultStonework
 		Lamp->RegisterComponent();
 	}
 
-	void Sign(FVector Position, const TCHAR* Name, float LetterHeight) const
+	void Sign(FVector Position, const TCHAR* Name, float LetterHeight, double Yaw = 90.) const
 	{
 		auto* Letters = NewObject<UTextRenderComponent>(&Room);
 		Letters->SetMobility(EComponentMobility::Static);
-		Letters->SetWorldLocationAndRotation(Position, FRotator(0, 90, 0));
+		Letters->SetWorldLocationAndRotation(Position, FRotator(0, Yaw, 0));
 		Letters->SetHorizontalAlignment(EHTA_Center);
 		Letters->SetWorldSize(LetterHeight);
 		Letters->SetTextRenderColor(FColor(240, 212, 157));

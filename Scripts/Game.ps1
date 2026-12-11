@@ -79,6 +79,8 @@ try {
         Puzzle       = @{ Capture = if ($CapturePuzzle) { '-CapturePuzzle' } }
         Chapel       = @{ Fixture = '-ChapelRoom'; Capture = if ($CaptureChapel) { '-CaptureChapel' } }
         RouteChapel  = @{ Capture = if ($CaptureRoutes) { '-CaptureRoutes' } }
+        Belfry       = @{  }
+        RelicBelfry  = @{  }
         Registry     = @{  }
         Tollhouse    = @{  }
         Ferry        = @{  }
