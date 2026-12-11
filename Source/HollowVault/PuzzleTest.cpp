@@ -19,6 +19,7 @@ namespace
 enum class EStep
 {
 	X,
+	JumpAtX,
 	Y,
 	Wait,
 	Use,
@@ -163,9 +164,8 @@ const FStep Approach[] = {
     {S::X, 2730},
     {S::Y, 0},
     {S::Capture, 0, TEXT("Passage.png")},
-    {S::X, 3100},
-    {S::Across},
 };
+const FStep WalkThroughSeal[] = {{S::X, 3100}, {S::Across}};
 const FStep CentreAisle[] = {{S::Y, 0}};
 const FStep CrossBridge[] = {
     {S::X, 3190},        {S::Capture, 0, TEXT("Cistern.png")},
@@ -363,8 +363,9 @@ public:
 		switch (Step.Action)
 		{
 		case S::X:
+		case S::JumpAtX:
 		case S::Y: {
-			const bool Forward = Step.Action == S::X;
+			const bool Forward = Step.Action != S::Y;
 			const double Distance = Step.Value - (Forward ? Eye.X : Eye.Y);
 			if (!Moving.IsValid())
 			{
@@ -384,6 +385,12 @@ public:
 				}
 				Next = 0;
 				return false;
+			}
+			if (Step.Action == S::JumpAtX)
+			{
+				Key(EKeys::SpaceBar, true);
+				Next = 0;
+				break;
 			}
 			Key(Moving, false);
 			Moving = FKey();
@@ -747,6 +754,7 @@ public:
 			Key(EKeys::LeftShift, true);
 			break;
 		case S::Walk:
+			Key(EKeys::SpaceBar, false);
 			Key(EKeys::LeftShift, false);
 			break;
 		case S::Spent:
@@ -760,7 +768,8 @@ public:
 		case S::Restored:
 			Test.TestTrue(TEXT("Retry returns to the active safe landing"),
 			              FMath::Abs(Eye.X - (Step.Value ? Step.Value : 7500)) < 10 &&
-			                  FMath::Abs(Eye.Y) < 10 && Look.Equals(FRotator::ZeroRotator, 1) &&
+			                  FMath::Abs(Eye.Y - Step.Target.Y) < 10 &&
+			                  Look.Equals(FRotator::ZeroRotator, 1) &&
 			                  HUD->Resources().Health == LandingHealth && HUD->Resources().Stamina == 100 &&
 			                  HUD->MenuPage().Title.IsEmpty());
 			break;
@@ -828,6 +837,14 @@ private:
 	double Next = 0;
 };
 } // namespace
+void VaultWalk::QueueArmouryRetry(FAutomationTestBase& Test)
+{
+	static const FStep Fall[] = {
+	    {S::View},    {S::Y, 1730},
+	    {S::X, 4750}, {S::AwaitRetry, 0, TEXT("[Enter] Retry from the armoury entrance")},
+	    {S::Enter},   {S::Restored, 4000, TEXT(""), {0, 1070, 0}}};
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(Test, Fall));
+}
 void VaultWalk::QueueGreeting(FAutomationTestBase& Test)
 {
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(Test, MeetRuna));
@@ -835,6 +852,7 @@ void VaultWalk::QueueGreeting(FAutomationTestBase& Test)
 void VaultWalk::QueueApproach(FAutomationTestBase& Test)
 {
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(Test, Approach));
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(Test, WalkThroughSeal));
 }
 void VaultWalk::QueueVictory(FAutomationTestBase& Test)
 {
@@ -878,6 +896,12 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FChapelEncounterTest, "HollowVault.Chapel",
 bool FChapelEncounterTest::RunTest(const FString&)
 {
 	static const FStep Visit[] = {
+	    {S::X, 5630},
+	    {S::Y, 1625},
+	    {S::X, 6150},
+	    {S::AwaitRetry, 0, TEXT("[Enter] Retry from the chapel entrance")},
+	    {S::Enter},
+	    {S::Restored, 5500, TEXT(""), {0, 1750, 0}},
 	    {S::Wait, .5},
 	    {S::Draw},
 	    {S::X, 5630},
@@ -1211,7 +1235,10 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCheckpointTest, "HollowVault.Checkpoints",
 bool FCheckpointTest::RunTest(const FString&)
 {
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, Supplies));
-	VaultWalk::QueueApproach(*this);
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, Approach));
+	static const FStep LeapThroughSeal[] = {
+	    {S::Sprint}, {S::JumpAtX, 3010}, {S::X, 3350}, {S::Walk}, {S::Across}};
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, LeapThroughSeal));
 	// Evade the original creatures, lift the bar, kill the bridge wisp, then fall to its guard.
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, OpenOverlook));
 	static const FStep FallOnSpan[] = {{S::BridgeParty, 1},
@@ -1220,6 +1247,7 @@ bool FCheckpointTest::RunTest(const FString&)
 	                                   {S::X, 6590},
 	                                   {S::AwaitRetry, 0, TEXT("[Enter] Retry from Bell Cistern")},
 	                                   {S::Enter},
+	                                   {S::Wait, 4},
 	                                   {S::Restored, 3100},
 	                                   {S::Pack},
 	                                   {S::Progress, 0, TEXT("Level 2    0 / 100 XP    1 choice")},
@@ -1235,14 +1263,27 @@ bool FCheckpointTest::RunTest(const FString&)
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, BackToBell));
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, OpenOverlook));
 	static const FStep BankAndBacktrack[] = {
-	    {S::X, 7500},        {S::RecordLandingHealth},
-	    {S::X, 7750},        {S::AwaitRetry, 0, TEXT("[Enter] Retry from the keeper approach")},
-	    {S::Enter},          {S::Restored, 7500},
-	    {S::Pack},           {S::Progress, 0, TEXT("Level 2    75 / 100 XP    1 choice")},
-	    {S::Pack},           {S::X, 6560},
-	    {S::RememberHealth}, {S::Wait, 8},
-	    {S::StillSafe},      {S::X, 6250},
-	    {S::Y, 845},         {S::EyeHeight, 480}};
+	    {S::X, 7170},
+	    {S::Sprint},
+	    {S::JumpAtX, 7410},
+	    {S::X, 7690},
+	    {S::Walk},
+	    {S::RecordLandingHealth},
+	    {S::X, 7750},
+	    {S::AwaitRetry, 0, TEXT("[Enter] Retry from the keeper approach")},
+	    {S::Enter},
+	    {S::Wait, 4},
+	    {S::Restored, 7500},
+	    {S::Pack},
+	    {S::Progress, 0, TEXT("Level 2    75 / 100 XP    1 choice")},
+	    {S::Pack},
+	    {S::X, 6560},
+	    {S::RememberHealth},
+	    {S::Wait, 8},
+	    {S::StillSafe},
+	    {S::X, 6250},
+	    {S::Y, 845},
+	    {S::EyeHeight, 480}};
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, BankAndBacktrack));
 	return true;
 }

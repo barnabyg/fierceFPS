@@ -3,6 +3,8 @@
 class FAutomationTestBase;
 namespace VaultWalk
 {
+// Fall to the first sentinel in the practice room and retry at its entrance.
+void QueueArmouryRetry(FAutomationTestBase& Test);
 // Visit Runa and return to the centre aisle.
 void QueueGreeting(FAutomationTestBase& Test);
 // Fresh camp through two deaths, backtracking and victory. Ends inside the treasury facing +X.

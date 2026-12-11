@@ -11,15 +11,16 @@ void AVaultCharacter::CheckLanding()
 	auto* Mode = GetWorld()->GetAuthGameMode<AVaultGameMode>();
 	if (Mode)
 		Mode->EnterBridge(GetActorLocation(), Introductions);
-	if (!Mode || Checkpoint.Index + 1 >= Mode->Checkpoints.Num() ||
-	    !GetCharacterMovement()->IsMovingOnGround())
+	if (!Mode || Checkpoint.Index + 1 >= Mode->Checkpoints.Num())
 		return;
 	const FVector Feet = GetCharacterMovement()->GetActorFeetLocation();
 	for (int32 Index = Mode->Checkpoints.Num() - 1; Index > Checkpoint.Index; --Index)
 	{
 		const FVaultLanding& Landing = Mode->Checkpoints[Index];
-		const FVector Offset = (Feet - Landing.Floor).GetAbs();
-		if (Offset.X <= 55 && Offset.Y <= 260 && Offset.Z <= 12)
+		// Crossing the doorway in a jump saves the same standing return point as walking through it.
+		const FVector Offset = Feet - Landing.Floor;
+		if (Offset.X >= -55 && Offset.X <= 260 && FMath::Abs(Offset.Y) <= 260 && Offset.Z >= -12 &&
+		    Offset.Z <= 180)
 		{
 			CaptureCheckpoint(Index, Landing);
 			return;

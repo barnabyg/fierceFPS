@@ -2,6 +2,7 @@
 #include "VaultHUD.h"
 #include "AudioMixerBlueprintLibrary.h"
 #include "VaultTestInput.h"
+#include "VaultWalk.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
@@ -31,7 +32,9 @@ public:
 		const double Now = World->GetTimeSeconds();
 		if (Now < Next)
 			return false;
-		if (Now > 100)
+		if (!Deadline)
+			Deadline = Now + 100;
+		if (Now > Deadline)
 		{
 			Test.AddError(FString::Printf(TEXT("Armoury walk stopped at step %d: %s"), Stage,
 			                              *Player->GetPawn()->GetActorLocation().ToString()));
@@ -517,6 +520,7 @@ public:
 private:
 	FAutomationTestBase& Test;
 	int32 Stage = 0;
+	double Deadline = 0;
 	int32 Openings = 0;
 	double Next = .5;
 };
@@ -525,6 +529,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSentinelTest, "HollowVault.Sentinel",
                                  EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
 bool FSentinelTest::RunTest(const FString&)
 {
+	VaultWalk::QueueArmouryRetry(*this);
 	ADD_LATENT_AUTOMATION_COMMAND(FArmouryFight(*this));
 	return true;
 }

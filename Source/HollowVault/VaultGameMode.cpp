@@ -56,7 +56,9 @@ void AVaultGameMode::InitGame(const FString& MapName, const FString& Options, FS
 		Sword->Configure({TEXT("Practice.Sun"), TEXT("Sword"), 1});
 		auto* Dagger = GetWorld()->SpawnActor<AVaultPickup>(FVector(5240, 1940, 81), FRotator::ZeroRotator);
 		Dagger->Configure({TEXT("Practice.Dagger"), TEXT("Dagger"), 1});
-		Checkpoints = {{{5505, 1760, 0}, TEXT("the sparring floor")}};
+		const FVector Entrance(4000, 1070, 0);
+		Checkpoints = {{Entrance, TEXT("the armoury entrance")},
+		               {{5505, 1760, 0}, TEXT("the sparring floor")}};
 		auto* SparringPartner =
 		    GetWorld()->SpawnActor<AVaultSentinel>(FVector(5640, 1760, 96), FRotator(0, 180, 0));
 		SparringPartner->RewardXP = 0;
@@ -68,7 +70,7 @@ void AVaultGameMode::InitGame(const FString& MapName, const FString& Options, FS
 		PracticeLight->SetLightColor({1.f, .78f, .51f});
 		PracticeLight->SetAttenuationRadius(480);
 		PracticeLight->RegisterComponent();
-		Start = GetWorld()->SpawnActor<APlayerStart>(FVector(4000, 1070, 100), FRotator(0, 90, 0));
+		Start = GetWorld()->SpawnActor<APlayerStart>(Entrance + FVector(0, 0, 100), FRotator(0, 90, 0));
 		return;
 	}
 	if (FParse::Param(FCommandLine::Get(), TEXT("TreasuryRoom")))
@@ -110,7 +112,11 @@ void AVaultGameMode::InitGame(const FString& MapName, const FString& Options, FS
 		StartPosition.X = 3100;
 	}
 	else if (FParse::Param(FCommandLine::Get(), TEXT("ChapelRoom")))
-		StartPosition = {5500, 1750, 100};
+	{
+		const FVector Entrance(5500, 1750, 0);
+		StartPosition = Entrance + FVector(0, 0, 100);
+		Checkpoints[0] = {Entrance, TEXT("the chapel entrance")};
+	}
 	Start = GetWorld()->SpawnActor<APlayerStart>(StartPosition, FRotator::ZeroRotator);
 }
 
