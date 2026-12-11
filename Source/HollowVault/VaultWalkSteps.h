@@ -19,6 +19,8 @@ enum class EStep
 	OffHand,
 	SelectItem,
 	Appraisal,
+	ItemCategory,
+	MissingItem,
 	NoDraught,
 	ExhaustOnBridge,
 	WatchSeal,

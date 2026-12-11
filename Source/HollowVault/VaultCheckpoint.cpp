@@ -1,6 +1,7 @@
 #include "VaultCharacter.h"
 #include "VaultGameMode.h"
 #include "VaultPickup.h"
+#include "VaultFloodedLock.h"
 #include "VaultVitality.h"
 #include "Components/CapsuleComponent.h"
 #include "EngineUtils.h"
@@ -48,6 +49,8 @@ void AVaultCharacter::CaptureCheckpoint(int32 Index, const FVaultLanding& Landin
 			Next.Taken.Add(Pickup, Pickup->IsHidden());
 		if (auto* Door = Cast<AVaultDoor>(*Actor))
 			Next.Doors.Add(Door, Door->Snapshot());
+		if (auto* Lock = Cast<AVaultFloodedLock>(*Actor))
+			Next.FloodLevels.Add(Lock, Lock->Level());
 		if (auto* Life = Actor->FindComponentByClass<UVaultVitality>())
 			Next.EnemyHealth.Add(Life, Life->Health);
 	}
@@ -73,6 +76,9 @@ void AVaultCharacter::Retry()
 	for (const auto& Door : Checkpoint.Doors)
 		if (Door.Key.IsValid())
 			Door.Key->Restore(Door.Value);
+	for (const auto& Lock : Checkpoint.FloodLevels)
+		if (Lock.Key.IsValid())
+			Lock.Key->Restore(Lock.Value);
 	for (const auto& Enemy : Checkpoint.EnemyHealth)
 		if (auto* Life = Enemy.Key.Get())
 		{

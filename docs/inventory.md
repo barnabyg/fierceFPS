@@ -24,7 +24,7 @@ Open the empty pack at camp. The purse shows 10 marks above the item details. Cl
 
 Follow the mural through to the Bell Cistern. Just inside, the stone plinth on the left holds the Cistern dagger and a small bronze mooring cleat. Aim at the cleat and press E to take the **Salvaged ferry fitting**. Inspect both items in the pack. The fitting is worth 10 marks each and the dagger is worth 20. Collecting either leaves the purse at 10. The Stamina draught in the Root Chapel is worth 6 marks per dose.
 
-In the treasury, take the Namesake and inspect it before using the outer gate. Its details show **Quest item** and **60 marks each**. The Field journal also carries the quest designation. For catalogue additions, set `BaseValue` to the whole-number appraisal for one unit and set `bQuestItem=True` on protected story objects. The purse belongs to the player's pack and restores with it on retry.
+In the treasury, take the Namesake and inspect it before using the outer gate. Its details show **Quest item** and **60 marks each**. The Field journal and the passenger roll from the Ferry Grave also carry the quest designation. For catalogue additions, set `BaseValue` to the whole-number appraisal for one unit and set `bQuestItem=True` on protected story objects. The purse belongs to the player's pack and restores with it on retry.
 
 ## Level increases
 
@@ -77,7 +77,7 @@ To write another book, add `Pages=("First passage.","Next passage.")` to an item
 
 The prop geometry, colour finishes, text and menu layout are original project work with no separate redistribution licence. The trestle reuses the [architecture kit](architecture.md) oak finish with Rob Tuytel's CC0 Medieval Wood maps from Poly Haven. Credit is optional and redistribution is permitted. Epic's engine font is subject to the [engine terms](../README.md#assets-and-rights).
 
-The meshes and materials are checked in. For the ferry fitting, generate the FBX with CarveSupplies.py and pass `-FerryAssets` on the Unreal import command below. To regenerate the original camp supplies with Blender 5.2 and the installed Unreal Python plugin, keep the vault kit in place and run from the repository root.
+The meshes and materials are checked in. CarveSupplies.py also generates the ferry fitting and the passenger roll. Add `-FerryAssets` or `-PassengerRollAssets` to the Unreal import command below to import the corresponding mesh. To regenerate the original camp supplies with Blender 5.2 and the installed Unreal Python plugin, keep the vault kit in place and run from the repository root.
 
 ```powershell
 New-Item -ItemType Directory -Force Saved | Out-Null
