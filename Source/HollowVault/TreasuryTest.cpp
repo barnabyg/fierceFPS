@@ -38,11 +38,14 @@ struct FRouteTimes : FVaultFrameTimes
 class FLeaveVault final : public IAutomationLatentCommand
 {
 public:
-	FLeaveVault(FAutomationTestBase& InTest, double InRelicX) : Test(InTest), RelicX(InRelicX)
+	FLeaveVault(FAutomationTestBase& InTest, double InRelicX, bool Restored = false)
+	    : Test(InTest), RelicX(InRelicX), bRestored(Restored)
 	{
 	}
 	bool Update() override
 	{
+		if (Test.HasAnyErrors())
+			return true;
 		auto* World = GEngine->GetCurrentPlayWorld();
 		auto* Player = World ? World->GetFirstPlayerController() : nullptr;
 		auto* HUD = Player ? Cast<AVaultHUD>(Player->GetHUD()) : nullptr;
@@ -119,6 +122,8 @@ public:
 			              Page.Pack && Page.Pack->Item == TEXT("Namesake relic") &&
 			                  Page.Pack->Category.Contains(TEXT("Quest item")) &&
 			                  Page.Pack->Appraisal == TEXT("60 marks each"));
+			Test.TestTrue(TEXT("Relic carries the remembered engraving"),
+			              Page.Body.Contains(bRestored ? TEXT("Ivar") : TEXT("mother's hand")));
 			Test.TestTrue(TEXT("Exactly one relic after repeated use"),
 			              Page.Rows.FilterByPredicate([](const FString& Row) {
 				              return Row.StartsWith(TEXT("Namesake relic"));
@@ -134,6 +139,8 @@ public:
 			Test.TestTrue(TEXT("Ending names the recovered relic and offers quit"),
 			              Page.Title == TEXT("Adventure complete") && Page.Body.Contains(TEXT("Namesake")) &&
 			                  Page.Help.Contains(FVaultBinding{TEXT("Esc"), TEXT("Quit game")}));
+			Test.TestTrue(TEXT("Departure matches the burial rite"),
+			              Page.Body.Contains(bRestored ? TEXT("Ivar") : TEXT("families in the valley")));
 			Tap(EKeys::E);
 			Tap(EKeys::Tab);
 			Key(EKeys::W, true);
@@ -160,6 +167,7 @@ public:
 private:
 	FAutomationTestBase& Test;
 	double RelicX;
+	bool bRestored;
 	FVector EndEye = FVector::ZeroVector;
 	int Stage = -1;
 	double Next = 0;
@@ -172,9 +180,9 @@ bool FTreasuryTest::RunTest(const FString&)
 	ADD_LATENT_AUTOMATION_COMMAND(FLeaveVault(*this, 5275));
 	return true;
 }
-void VaultWalk::QueueDeparture(FAutomationTestBase& Test)
+void VaultWalk::QueueDeparture(FAutomationTestBase& Test, bool bRestored)
 {
-	ADD_LATENT_AUTOMATION_COMMAND(FLeaveVault(Test, 9675));
+	ADD_LATENT_AUTOMATION_COMMAND(FLeaveVault(Test, 9675, bRestored));
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAdventureTest, "HollowVault.Adventure",

@@ -4,6 +4,7 @@
 #include "VaultFareCounter.h"
 #include "Components/TextRenderComponent.h"
 #include "VaultDoor.h"
+#include "VaultBelfry.h"
 #include "VaultFerry.h"
 #include "VaultHound.h"
 #include "VaultSentinel.h"
@@ -65,7 +66,9 @@ struct FRouteStonework : FVaultStonework
 		Box({3480, -2310, 0}, {3500, -2258, 410}, Stone);
 		Box({3480, -2062, 0}, {3500, -990, 410}, Stone);
 		Box({3480, -2258, 260}, {3500, -2062, 410}, Timber);
-		Box({4500, -2310, 0}, {4520, -990, 410}, Stone);
+		Box({4500, -2310, 0}, {4520, -1880, 410}, Stone);
+		Box({4500, -1620, 0}, {4520, -990, 410}, Stone);
+		Box({4500, -1880, 260}, {4520, -1620, 410}, Timber);
 		Box({3500, -1015, 0}, {3830, -990, 410}, Stone);
 		Box({4170, -1015, 0}, {4500, -990, 410}, Stone);
 		Box({3830, -1015, 300}, {4170, -990, 410}, Timber);
@@ -100,9 +103,6 @@ struct FRouteStonework : FVaultStonework
 			Piece(Cube, {X, -1490, 99.1}, {1.7, 17, .25}, Bronze)
 			    ->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		}
-		// The worn rope drops from a ceiling beam to a loose end beside the desk.
-		Piece(Cylinder, {4410, -1550, 276}, {4, 4, 268}, Timber);
-		Piece(Cylinder, {4402, -1549, 128}, {4, 4, 35}, Timber, {0, 0, 29});
 		Light({4000, -930, 221}, {1, .70f, .36f}, 2000, 690);
 		Light({4165, -1390, 267}, {1, .66f, .32f}, 4400, 750);
 		Light({3750, -2040, 199}, {.36f, .68f, .84f}, 1950, 600);
@@ -121,7 +121,9 @@ struct FRouteStonework : FVaultStonework
 		}
 		Box({5400, -300, 48}, {7000, 300, 120}, Floor);
 		Box({4980, -650, -540}, {7410, 720, -500}, Stone);
-		Box({4985, -660, -540}, {7410, -630, 690}, Stone);
+		Box({4985, -660, -540}, {5010, -630, 690}, Stone);
+		Box({5190, -660, -540}, {7410, -630, 690}, Stone);
+		Box({5010, -660, 310}, {5190, -630, 690}, Stone);
 		Box({4985, 695, -540}, {6125, 720, 690}, Stone);
 		Box({6375, 695, -540}, {7410, 720, 690}, Stone);
 		Box({6125, 695, 610}, {6375, 720, 690}, Stone);
@@ -289,6 +291,7 @@ void AVaultGameMode::BuildRoutes()
 	    {*Room, Block, Kit.FindChecked(TEXT("Cylinder")), Kit.FindChecked(TEXT("Cone"))}};
 	Rooms.Cistern();
 	Rooms.Tollhouse();
+	VaultBelfry::Build(Rooms);
 	BuildFerryRoute(Rooms);
 	BuildRegistry();
 	auto* Clerk = GetWorld()->SpawnActor<AVaultSpeaker>(FVector(4210, -1600, 0), FRotator(0, 90, 0));
@@ -298,9 +301,6 @@ void AVaultGameMode::BuildRoutes()
 	auto* Hound = GetWorld()->SpawnActor<AVaultHound>(FVector(4055, 0, 43), FRotator(0, 180, 0));
 	Hound->Life->RewardSource = TEXT("Cistern.Hound");
 	Rooms.Bridge();
-	Rooms.Inscription({5500, -254, 190}, {134, 18, 67}, Rooms.Stone, TEXT("ferry stone"),
-	                  TEXT("The lintel reads 'Last ferry'. Below it the stone is blank. Every other stone "
-	                       "on the Bridge of Names carries a line of names."));
 	Rooms.Sign({5500, -250, 224}, TEXT("LAST FERRY"), 13);
 	Rooms.Armoury();
 	Rooms.Rack();
@@ -325,7 +325,15 @@ void AVaultGameMode::BuildRoutes()
 		Pickup->Configure({FName(*FString::Printf(TEXT("Chapel.Phial%d"), Vial)), TEXT("RootDraught"), 1});
 	}
 	Rooms.Overlook();
-	Checkpoints = {{{3100, 0, 0}, TEXT("Bell Cistern")}, {{7500, 0, 0}, TEXT("the keeper approach")}};
+	const FVaultLanding Belfry{{4650, -1750, 0}, TEXT("the Mourning Belfry")};
+	const FVaultLanding Keeper{{7500, 0, 0}, TEXT("the keeper approach")};
+	// A return from the keeper can bank both leads at the Belfry, with or without the relic.
+	// Crossing the keeper threshold after the rite saves the restored story in either order.
+	Checkpoints = {{{3100, 0, 0}, TEXT("Bell Cistern")},
+	               Belfry,
+	               Keeper,
+	               {Belfry.Floor, Belfry.Name, EVaultLandingWhen::ReturnBeforeRite},
+	               {Keeper.Floor, Keeper.Name, EVaultLandingWhen::AfterRite}};
 	auto* Bar = GetWorld()->SpawnActor<AVaultChapelGate>(FVector(6250, 700, 320), FRotator(0, 90, 0));
 	Bar->Configure(Kit.FindChecked(TEXT("Gate")), 290);
 }

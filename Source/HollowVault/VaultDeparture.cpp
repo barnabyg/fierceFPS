@@ -1,4 +1,5 @@
 #include "VaultDeparture.h"
+#include "VaultBelfry.h"
 #include "VaultGameMode.h"
 #include "VaultPickup.h"
 #include "VaultCharacter.h"
@@ -47,6 +48,12 @@ FVaultPage AVaultDeparture::Page() const
 	Ending.Title = TEXT("Adventure complete");
 	Ending.Body = TEXT("You step into the morning with the Namesake relic. For the first time since the "
 	                   "vault was sealed, the families in the valley can read the names of their lost.");
+	const auto* Player = GetWorld()->GetFirstPlayerController();
+	const auto* Hero = Player ? Cast<AVaultCharacter>(Player->GetPawn()) : nullptr;
+	if (Hero && Hero->HasDiscovered(VaultBelfry::Rite))
+		Ending.Body =
+		    TEXT("At the fire, Runa turns the Namesake in her hands. She finds Ivar among the twelve from "
+		         "the last ferry, and speaks her brother's name aloud. No fare is missing now.");
 	Ending.Kind = EVaultPage::Ending;
 	Ending.Help = {{TEXT("Esc"), TEXT("Quit game")}};
 	return Ending;

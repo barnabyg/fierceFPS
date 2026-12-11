@@ -1,6 +1,7 @@
 #include "VaultCharacter.h"
 #include "VaultGameMode.h"
 #include "VaultPickup.h"
+#include "VaultBelfry.h"
 #include "VaultFloodedLock.h"
 #include "VaultVitality.h"
 #include "Components/CapsuleComponent.h"
@@ -23,6 +24,11 @@ void AVaultCharacter::CheckLanding()
 		if (Offset.X >= -55 && Offset.X <= 260 && FMath::Abs(Offset.Y) <= 260 && Offset.Z >= -12 &&
 		    Offset.Z <= 180)
 		{
+			if (Landing.When == EVaultLandingWhen::ReturnBeforeRite &&
+			    (Checkpoint.Index != Index - 1 || HasDiscovered(VaultBelfry::Rite)))
+				continue;
+			if (Landing.When == EVaultLandingWhen::AfterRite && !HasDiscovered(VaultBelfry::Rite))
+				continue;
 			CaptureCheckpoint(Index, Landing);
 			return;
 		}
@@ -90,6 +96,8 @@ void AVaultCharacter::Retry()
 			Life->Health = Enemy.Value;
 			Life->OnCheckpointRestore.Broadcast(Enemy.Value);
 		}
+	for (TActorIterator<AVaultMourningBell> Bell(GetWorld()); Bell; ++Bell)
+		Bell->Restore(HasDiscovered(VaultBelfry::Rite));
 	SetActorLocationAndRotation(Checkpoint.ReturnPoint, FRotator::ZeroRotator, false, nullptr,
 	                            ETeleportType::TeleportPhysics);
 	GetController()->SetControlRotation(FRotator::ZeroRotator);

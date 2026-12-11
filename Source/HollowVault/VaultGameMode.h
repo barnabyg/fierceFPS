@@ -4,10 +4,17 @@
 #include "GameFramework/GameModeBase.h"
 #include "VaultGameMode.generated.h"
 
+enum class EVaultLandingWhen : uint8
+{
+	Always,
+	ReturnBeforeRite,
+	AfterRite
+};
 struct FVaultLanding
 {
 	FVector Floor;
 	FString Name;
+	EVaultLandingWhen When = EVaultLandingWhen::Always;
 };
 
 UCLASS(Config = Game)

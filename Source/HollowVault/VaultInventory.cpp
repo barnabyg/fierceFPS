@@ -1,4 +1,5 @@
 #include "VaultInventory.h"
+#include "VaultBelfry.h"
 #include "VaultCharacter.h"
 #include "Engine/StaticMesh.h"
 
@@ -249,6 +250,9 @@ FVaultPage UVaultInventory::Page() const
 	for (int32 Index : Visible)
 		View.Rows.Add(RowLabel(Index));
 	View.Body = Item.Description;
+	if (Item.Id == TEXT("Namesake") && Hero->HasDiscovered(VaultBelfry::Rite))
+		View.Body = TEXT("Twelve new names circle the silver rim beneath the valley's lost. Runa's brother "
+		                 "Ivar is the last of them.");
 	if (!Item.Pages.IsEmpty())
 	{
 		Details.Attribute = FString::Printf(TEXT("%d %s"), Item.Pages.Num(),
