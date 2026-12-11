@@ -11,7 +11,8 @@ class AVaultInscription : public AActor, public IVaultInteraction, public IVault
 	GENERATED_BODY()
 public:
 	AVaultInscription();
-	void Carve(FString Name, FString Words, FVector Size, UMaterialInterface* Material);
+	void Carve(FString Name, FString Words, FVector Size, UMaterialInterface* Material,
+	           FName OnRead = NAME_None);
 	FVaultOffer Offer() const override;
 	void Use(APawn& User) override;
 	FVaultPage Page() const override;
@@ -26,5 +27,6 @@ public:
 
 private:
 	FString Title, Inscription;
+	FName Discovery;
 	TWeakObjectPtr<class AVaultCharacter> Reader;
 };

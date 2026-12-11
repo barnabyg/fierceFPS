@@ -4,6 +4,7 @@
 #include "GameFramework/Character.h"
 #include "VaultInventory.h"
 #include "VaultDoor.h"
+#include "VaultFareCounter.h"
 #include "VaultRegistryLift.h"
 #include "VaultCharacter.generated.h"
 
@@ -112,6 +113,7 @@ private:
 		TMap<TWeakObjectPtr<class AVaultPickup>, bool> Taken;
 		TMap<TWeakObjectPtr<class UVaultVitality>, int32> EnemyHealth;
 		TMap<TWeakObjectPtr<AVaultDoor>, FVaultDoorState> Doors;
+		TMap<TWeakObjectPtr<AVaultFareCounter>, FVaultStockSnapshot> Counters;
 		TMap<TWeakObjectPtr<class AVaultFloodedLock>, EFloodLevel> FloodLevels;
 		TMap<TWeakObjectPtr<AVaultRegistryLift>, FVaultLiftState> Lifts;
 	};

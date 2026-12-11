@@ -47,6 +47,8 @@ void AVaultCharacter::CaptureCheckpoint(int32 Index, const FVaultLanding& Landin
 	{
 		if (auto* Pickup = Cast<AVaultPickup>(*Actor))
 			Next.Taken.Add(Pickup, Pickup->IsHidden());
+		if (auto* Counter = Cast<AVaultFareCounter>(*Actor))
+			Next.Counters.Add(Counter, Counter->Snapshot());
 		if (auto* Door = Cast<AVaultDoor>(*Actor))
 			Next.Doors.Add(Door, Door->Snapshot());
 		if (auto* Lock = Cast<AVaultFloodedLock>(*Actor))
@@ -75,6 +77,9 @@ void AVaultCharacter::Retry()
 	for (const auto& Pickup : Checkpoint.Taken)
 		if (Pickup.Key.IsValid())
 			Pickup.Key->SetTaken(Pickup.Value);
+	for (const auto& Counter : Checkpoint.Counters)
+		if (Counter.Key.IsValid())
+			Counter.Key->Restore(Counter.Value);
 	for (const auto& Door : Checkpoint.Doors)
 		if (Door.Key.IsValid())
 			Door.Key->Restore(Door.Value);

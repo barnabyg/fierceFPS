@@ -42,6 +42,14 @@ Return with Esc and choose **Buy**. Mara opens with one Rowan tonic at 8 marks, 
 
 The counter buys spare goods for half their whole-number appraisal, rounded down. A particular equipped weapon or shield stays protected while another copy of the same item can be sold. Quest items stay in the pack.
 
+### Trade across a checkpoint
+
+Use the same Play command for a fresh game. Take the camp tonic and Sunbrand, then leave the cistern dagger and ferry fitting beside the bell. Buy Mara's tonic for 8 marks. Carry both doses across the bridge until the keeper approach checkpoint appears.
+
+Backtrack to the cistern, take the fitting and dagger, and equip the dagger. Sell the fitting and one tonic to Mara. The purse should show 11 marks. Read the boarding tally and speak to Mara. She acknowledges the twelve fares and can still tell you where the names went.
+
+Let the keeper defeat you and press Enter. Check for Sunbrand equipped, two tonics in the pack and both pickups beside the bell. At the counter, expect 2 marks and an empty tonic row. Mara should direct you to read the tally again. Repeat the pickups, sales and reading, then die and retry once more. Both retries should restore the same quantities and dialogue. The controller scenario `HollowVault.TradeRetry` follows this route.
+
 ## Level increases
 
 To review both rewards and retry, use the Windows prerequisites above. From the repository root run

@@ -84,6 +84,7 @@ try {
         Tollhouse    = @{  }
         TradeBuy     = @{ Fixture = '-ResourceRoom' }
         TradeSale    = @{  }
+        TradeRetry   = @{  }
         Ferry        = @{  }
         RouteDirect  = @{ Capture = if ($CaptureRoutes) { '-CaptureRoutes' } }
         Adventure    = @{  }
