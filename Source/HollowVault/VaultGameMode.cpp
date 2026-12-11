@@ -24,6 +24,12 @@ AVaultGameMode::AVaultGameMode()
 	DefaultPawnClass = AVaultCharacter::StaticClass();
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube.Cube"));
 	Block = Cube.Object;
+	for (const TCHAR* Shape : {TEXT("Cylinder"), TEXT("Cone")})
+	{
+		ConstructorHelpers::FObjectFinder<UStaticMesh> Mesh(
+		    *FString::Printf(TEXT("/Engine/BasicShapes/%s.%s"), Shape, Shape));
+		Kit.Add(FName(Shape), Mesh.Object);
+	}
 	for (const TCHAR* Name :
 	     {TEXT("Bay0"), TEXT("Bay1"), TEXT("Portal"), TEXT("Rib"), TEXT("Gate"), TEXT("EndWall")})
 	{
@@ -229,9 +235,11 @@ void AVaultGameMode::BuildAntechamber()
 		Hall(1600, 4);
 		Place(TEXT("Portal"), 3000);
 		GetWorld()->SpawnActor<AVaultPuzzle>(FVector(3000, 0, 0), FRotator::ZeroRotator)->Build();
-		Hall(3000, 4);
-		Place(TEXT("Portal"), 4400);
-		auto* Gate = GetWorld()->SpawnActor<AVaultDoor>(FVector(4400, 0, 0), FRotator::ZeroRotator);
+		BuildRoutes();
+		Place(TEXT("Portal"), 7400);
+		Hall(7400, 4);
+		Place(TEXT("Portal"), 8800);
+		auto* Gate = GetWorld()->SpawnActor<AVaultDoor>(FVector(8800, 0, 0), FRotator::ZeroRotator);
 		Gate->Configure(Kit.FindChecked(TEXT("Gate")), 290, TEXT("Bound to the keeper"));
 		const TCHAR* Encounter = FParse::Param(FCommandLine::Get(), TEXT("FrostKeeper"))
 		                             ? TEXT("/Game/Keeper/BP_Frost.BP_Frost_C")
@@ -242,10 +250,12 @@ void AVaultGameMode::BuildAntechamber()
 			UE_LOG(LogTemp, Fatal, TEXT("Missing encounter Blueprint %s"), Encounter);
 			return;
 		}
-		const FTransform Placement = KeeperClass->GetDefaultObject<AVaultKeeper>()->AdventurePlacement;
+		FTransform Placement = KeeperClass->GetDefaultObject<AVaultKeeper>()->AdventurePlacement;
+		// Encounter blueprints store their placement relative to the original burial hall.
+		Placement.AddToTranslation(FVector(4400, 0, 0));
 		auto* Keeper = GetWorld()->SpawnActor<AVaultKeeper>(KeeperClass, Placement);
 		Keeper->Gate = Gate;
-		BuildTreasury(4400);
+		BuildTreasury(8800);
 	}
 	auto Light = [Room](FVector Position, FLinearColor Colour, float Power, float Radius) {
 		auto* Lamp = NewObject<UPointLightComponent>(Room);
@@ -284,18 +294,18 @@ void AVaultGameMode::BuildAntechamber()
 			Mesh->SetWorldLocationAndRotation(Position, FRotator(0, Yaw, 0));
 			Mesh->RegisterComponent();
 		};
-		Carving(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Keeper/Eclipse.Eclipse")), {4270, 0, 491}, 0);
+		Carving(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Keeper/Eclipse.Eclipse")), {8670, 0, 491}, 0);
 		auto* Bier = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Keeper/Bier.Bier"));
 		for (double Side : {-1., 1.})
 		{
-			for (double X : {3210., 3540., 3870., 4200.})
+			for (double X : {7610., 7940., 8270., 8600.})
 			{
 				Carving(Bier, {X, Side * 365, 0}, Side > 0 ? 180 : 0);
 				Light({X, Side * 280, 213}, {1, .34f, .09f}, 620, 365);
 			}
 		}
-		Light({3630, -75, 490}, {.17f, .64f, .85f}, 7500, 1080);
-		Light({4140, 90, 440}, {1, .47f, .16f}, 3800, 690);
-		Light({4140, -45, 185}, {.3f, .53f, 1}, 1150, 540);
+		Light({8030, -75, 490}, {.17f, .64f, .85f}, 7500, 1080);
+		Light({8540, 90, 440}, {1, .47f, .16f}, 3800, 690);
+		Light({8540, -45, 185}, {.3f, .53f, 1}, 1150, 540);
 	}
 }

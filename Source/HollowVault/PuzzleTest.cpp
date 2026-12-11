@@ -50,7 +50,10 @@ enum class EStep
 	Dismiss,
 	ReadJournal,
 	Pause,
-	GateBlocked
+	GateBlocked,
+	BarBlocked,
+	Turn,
+	EyeHeight
 };
 struct FStep
 {
@@ -133,6 +136,61 @@ const FStep Approach[] = {
     {S::X, 3100},
     {S::Across},
 };
+const FStep CrossBridge[] = {
+    {S::X, 3190},        {S::Capture, 0, TEXT("Cistern.png")},
+    {S::X, 4600},        {S::X, 5550},
+    {S::EyeHeight, 280}, {S::Capture, 0, TEXT("Bridge.png")},
+    {S::X, 6750},        {S::EyeHeight, 280},
+    {S::X, 7500},        {S::EyeHeight, 160},
+};
+const FStep CheckBridgeBar[] = {
+    {S::X, 6250},
+    {S::Y, 565},
+    {S::EyeHeight, 480},
+    {S::Turn, 90},
+    {S::Prompt, 0, TEXT("Barred from the chapel")},
+    {S::Use},
+    {S::BarBlocked},
+    {S::View},
+    {S::Y, 0},
+};
+const FStep WalkChapel[] = {
+    {S::X, 4000},
+    {S::Y, 1750},
+    {S::Capture, 0, TEXT("Armoury.png")},
+    {S::X, 5620},
+    {S::EyeHeight, 160},
+    {S::X, 6250},
+    {S::Turn, -60},
+    {S::Capture, 0, TEXT("Chapel.png")},
+    {S::View},
+    {S::Y, 845},
+    {S::EyeHeight, 480},
+    {S::Turn, -90},
+    {S::Prompt, 0, TEXT("[E] Lift chapel bar")},
+    {S::Use},
+    {S::Wait, 1.15},
+    {S::View},
+    {S::Y, 540},
+    {S::EyeHeight, 480},
+    {S::Turn, -33},
+    {S::Capture, 0, TEXT("Overlook.png")},
+    {S::View},
+    {S::Y, 0},
+    {S::EyeHeight, 280},
+    // Backtrack across the opened shortcut and back down the optional wing to the bell.
+    {S::Y, 845},
+    {S::Y, 1750},
+    {S::X, 4000},
+    {S::Y, 0},
+    {S::EyeHeight, 160},
+    {S::X, 3100},
+    {S::X, 4000},
+    {S::Y, 1750},
+    {S::X, 6250},
+    {S::Y, 0},
+    {S::X, 7500},
+};
 const FStep BackToCamp[] = {
     // Return for missed supplies and cross again without another interaction.
     {S::X, 2730}, {S::Y, 270}, {S::X, 2270},
@@ -142,22 +200,23 @@ const FStep BackToCamp[] = {
 const FStep ToSeal[] = {{S::View},    {S::Y, 0}, {S::X, 2270}, {S::Y, 270},
                         {S::X, 2730}, {S::Y, 0}, {S::X, 3100}, {S::Across}};
 const FStep Retreat[] = {{S::Capture, 0, TEXT("Burial.png")},
-                         {S::X, 3180},
+                         {S::X, 7580},
                          {S::Y, 235},
-                         {S::X, 4200},
+                         {S::X, 8600},
                          {S::Y, 0},
-                         {S::X, 4260},
+                         {S::X, 8660},
                          {S::Prompt, 0, TEXT("Bound to the keeper")},
                          {S::Use},
                          {S::GateBlocked},
-                         {S::X, 4200},
+                         {S::X, 8600},
                          {S::Y, -235},
-                         {S::X, 3180},
+                         {S::X, 7580},
                          {S::Y, 0},
                          {S::Wait, 6},
-                         {S::X, 3350},
+                         {S::X, 7750},
                          {S::Damage},
-                         // Retreat through the solved passage for the missed item.
+                         // Retrace the bridge and solved passage for the missed item.
+                         {S::X, 5250},
                          {S::X, 2730},
                          {S::Y, 270},
                          {S::X, 2270},
@@ -178,12 +237,12 @@ const FStep Retreat[] = {{S::Capture, 0, TEXT("Burial.png")},
                          {S::X, 2730},
                          {S::Y, 0},
                          {S::X, 3100}};
-const FStep EmptyRetry[] = {{S::Sprint}, {S::X, 3350}, {S::Walk},   {S::Wait, 16},
+const FStep EmptyRetry[] = {{S::Sprint}, {S::X, 7750}, {S::Walk},   {S::Wait, 16},
                             {S::Enter},  {S::Spent},   {S::Wait, 2}};
 const FStep Supplies[] = {{S::X, 590}, {S::Y, -90}, {S::Tonic}, {S::Prompt, 0, TEXT("[E] Take Rowan tonic")},
                           {S::Use},    {S::Blade},  {S::Use},   {S::Draw},
                           {S::View},   {S::Y, 0}};
-const FStep Failure[] = {{S::X, 3350},
+const FStep Failure[] = {{S::X, 7750},
                          {S::Damage},
                          {S::Pause},
                          {S::Power},
@@ -211,7 +270,7 @@ const FStep Failure[] = {{S::X, 3350},
 const FStep CollectJournal[] = {{S::Use},     {S::Pack},      {S::NextItem}, {S::Use},    {S::ReadJournal},
                                 {S::Dismiss}, {S::FirstItem}, {S::Dismiss},  {S::Prompt}, {S::Tonic},
                                 {S::Prompt},  {S::Blade},     {S::Prompt}};
-const FStep Victory[] = {{S::X, 3350},
+const FStep Victory[] = {{S::X, 7750},
                          {S::Guard},
                          {S::Wait, .65},
                          {S::Capture, 0, TEXT("Awake.png")},
@@ -227,9 +286,9 @@ const FStep Victory[] = {{S::X, 3350},
                          {S::Hit, 1},
                          {S::Capture, 0, TEXT("Recoil.png")},
                          // Crossing the retreat line preserves the wound.
-                         {S::X, 3100},
+                         {S::X, 7500},
                          {S::Wait, 5},
-                         {S::X, 3350},
+                         {S::X, 7750},
                          {S::Guard},
                          {S::BlockedHit},
                          {S::Power},
@@ -240,9 +299,9 @@ const FStep Victory[] = {{S::X, 3350},
                          {S::Capture, 0, TEXT("Fall.png")},
                          {S::Wait, 1.4},
                          {S::Capture, 0, TEXT("Released.png")},
-                         {S::X, 4550},
-                         {S::X, 4100},
-                         {S::X, 4550}};
+                         {S::X, 8950},
+                         {S::X, 8500},
+                         {S::X, 8950}};
 class FWalkVault final : public IAutomationLatentCommand
 {
 public:
@@ -344,7 +403,8 @@ public:
 			Next += .5;
 			break;
 		case S::Capture:
-			if (FParse::Param(FCommandLine::Get(), TEXT("CapturePuzzle")) ||
+			if (FParse::Param(FCommandLine::Get(), TEXT("CaptureRoutes")) ||
+			    FParse::Param(FCommandLine::Get(), TEXT("CapturePuzzle")) ||
 			    FParse::Param(FCommandLine::Get(), TEXT("CaptureGuardian")))
 				FScreenshotRequest::RequestScreenshot(Step.Text, false, false);
 			break;
@@ -468,12 +528,12 @@ public:
 			break;
 		case S::Spent:
 			Test.TestTrue(TEXT("Retry restores the sprint cost at the seal"),
-			              FMath::Abs(Eye.X - 3100) < 10 && HUD->Resources().Stamina > 75 &&
+			              FMath::Abs(Eye.X - 7500) < 10 && HUD->Resources().Stamina > 75 &&
 			                  HUD->Resources().Stamina < 100);
 			break;
 		case S::Restored:
 			Test.TestTrue(TEXT("Retry returns safely to the seal"),
-			              FMath::Abs(Eye.X - 3100) < 10 && FMath::Abs(Eye.Y) < 10 &&
+			              FMath::Abs(Eye.X - 7500) < 10 && FMath::Abs(Eye.Y) < 10 &&
 			                  Look.Equals(FRotator::ZeroRotator, 1) && HUD->Resources().Health == 100 &&
 			                  HUD->Resources().Stamina == 100 && HUD->MenuPage().Title.IsEmpty());
 			break;
@@ -489,8 +549,30 @@ public:
 			Key(Moving, false);
 			Moving = FKey();
 			Test.TestTrue(TEXT("Locked passage blocks movement"), Step.Action == S::GateBlocked
-			                                                          ? Eye.X > 4300 && Eye.X < 4400
+			                                                          ? Eye.X > 8700 && Eye.X < 8800
 			                                                          : Eye.X > 2870 && Eye.X < 3000);
+			break;
+		case S::Turn:
+			Player->SetControlRotation(FRotator(0, Step.Value, 0));
+			Next += .5;
+			break;
+		case S::BarBlocked:
+			if (!Moving.IsValid())
+			{
+				Moving = EKeys::W;
+				Key(Moving, true);
+				Next += 1;
+				return false;
+			}
+			Key(Moving, false);
+			Moving = FKey();
+			Test.TestTrue(TEXT("Overlook face cannot open or cross the chapel bar"),
+			              Eye.Y > 590 && Eye.Y < 700);
+			break;
+		case S::EyeHeight:
+			Test.TestTrue(*FString::Printf(TEXT("Walk to floor below eye height %.0f, eye %s"), Step.Value,
+			                               *Eye.ToString()),
+			              FMath::Abs(Eye.Z - Step.Value) < 25);
 			break;
 		case S::Across:
 			Test.TestTrue(TEXT("Walk through raised seal"), Eye.X > 3050 && Eye.Z > 140);
@@ -528,7 +610,36 @@ void VaultWalk::QueueVictory(FAutomationTestBase& Test)
 void VaultWalk::QueueEncounter(FAutomationTestBase& Test)
 {
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(Test, Retreat));
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(Test, CrossBridge));
 	QueueVictory(Test);
+}
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDirectRouteTest, "HollowVault.RouteDirect",
+                                 EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
+bool FDirectRouteTest::RunTest(const FString&)
+{
+	VaultWalk::QueueGreeting(*this);
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, Supplies));
+	VaultWalk::QueueApproach(*this);
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, CheckBridgeBar));
+	// Return from the barred overlook across the bridge, then finish on the direct route.
+	static const FStep ReturnToBell[] = {{S::X, 3100}};
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, ReturnToBell));
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, CrossBridge));
+	VaultWalk::QueueVictory(*this);
+	VaultWalk::QueueDeparture(*this);
+	return true;
+}
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FChapelRouteTest, "HollowVault.RouteChapel",
+                                 EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
+bool FChapelRouteTest::RunTest(const FString&)
+{
+	VaultWalk::QueueGreeting(*this);
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, Supplies));
+	VaultWalk::QueueApproach(*this);
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, WalkChapel));
+	VaultWalk::QueueVictory(*this);
+	VaultWalk::QueueDeparture(*this);
+	return true;
 }
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPuzzleTest, "HollowVault.Puzzle",
                                  EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
@@ -543,12 +654,14 @@ void VaultWalk::QueueRetryVictory(FAutomationTestBase& Test)
 {
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(Test, Supplies));
 	QueueApproach(Test);
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(Test, CrossBridge));
 	for (int Attempt = 0; Attempt < 2; ++Attempt)
 	{
 		ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(Test, Failure));
 		ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(Test, BackToCamp));
 		ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(Test, CollectJournal));
 		ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(Test, ToSeal));
+		ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(Test, CrossBridge));
 	}
 	QueueVictory(Test);
 }
@@ -564,6 +677,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGuardianTest, "HollowVault.Guardian",
 bool FGuardianTest::RunTest(const FString&)
 {
 	VaultWalk::QueueApproach(*this);
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, CrossBridge));
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, EmptyRetry));
 	VaultWalk::QueueEncounter(*this);
 	return true;
@@ -576,6 +690,7 @@ bool FKeeperTest::RunTest(const FString&)
 	              FParse::Param(FCommandLine::Get(), TEXT("FrostKeeper"))))
 		return false;
 	VaultWalk::QueueApproach(*this);
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, CrossBridge));
 	VaultWalk::QueueEncounter(*this);
 	return true;
 }

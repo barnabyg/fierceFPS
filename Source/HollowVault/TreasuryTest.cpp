@@ -30,15 +30,15 @@ struct FRouteTimes : FVaultFrameTimes
 		       : X < 1800         ? 2
 		       : X < 2400         ? 3
 		       : X < 3200         ? 4
-		       : X < 4200         ? 5
-		       : X < 4500         ? 6
+		       : X < 8600         ? 5
+		       : X < 8900         ? 6
 		                          : 7);
 	}
 };
 class FLeaveVault final : public IAutomationLatentCommand
 {
 public:
-	explicit FLeaveVault(FAutomationTestBase& InTest) : Test(InTest)
+	FLeaveVault(FAutomationTestBase& InTest, double InRelicX) : Test(InTest), RelicX(InRelicX)
 	{
 	}
 	bool Update() override
@@ -91,7 +91,7 @@ public:
 		case 3:
 			Test.TestTrue(TEXT("Still free to search"),
 			              Page.Title.IsEmpty() && Prompt.Contains(TEXT("Need")));
-			Player->SetControlRotation((FVector(5275, -148, 129) - Eye).Rotation());
+			Player->SetControlRotation((FVector(RelicX, -148, 129) - Eye).Rotation());
 			Next += .8;
 			break;
 		case 4:
@@ -149,6 +149,7 @@ public:
 
 private:
 	FAutomationTestBase& Test;
+	double RelicX;
 	FVector EndEye = FVector::ZeroVector;
 	int Stage = -1;
 	double Next = 0;
@@ -158,9 +159,14 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTreasuryTest, "HollowVault.Treasury",
                                  EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
 bool FTreasuryTest::RunTest(const FString&)
 {
-	ADD_LATENT_AUTOMATION_COMMAND(FLeaveVault(*this));
+	ADD_LATENT_AUTOMATION_COMMAND(FLeaveVault(*this, 5275));
 	return true;
 }
+void VaultWalk::QueueDeparture(FAutomationTestBase& Test)
+{
+	ADD_LATENT_AUTOMATION_COMMAND(FLeaveVault(Test, 9675));
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAdventureTest, "HollowVault.Adventure",
                                  EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
 bool FAdventureTest::RunTest(const FString&)
@@ -174,7 +180,7 @@ bool FAdventureTest::RunTest(const FString&)
 		Handle = FCoreDelegates::OnEndFrame.AddSP(Frames, &FRouteTimes::Record);
 	VaultWalk::QueueGreeting(*this);
 	VaultWalk::QueueRetryVictory(*this);
-	ADD_LATENT_AUTOMATION_COMMAND(FLeaveVault(*this));
+	VaultWalk::QueueDeparture(*this);
 	ADD_LATENT_AUTOMATION_COMMAND(FFunctionLatentCommand([this, Frames, Handle]() {
 		FCoreDelegates::OnEndFrame.Remove(Handle);
 		Frames->Report(*this);

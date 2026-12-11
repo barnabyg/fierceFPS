@@ -11,7 +11,9 @@ void QueueRetryVictory(FAutomationTestBase& Test);
 void QueueApproach(FAutomationTestBase& Test);
 // From the seal with an empty pack. Tests the lock and retrieves Sunbrand before victory.
 void QueueEncounter(FAutomationTestBase& Test);
-// From the seal with Sunbrand drawn. Ends inside the treasury facing +X.
+// From the keeper landing with Sunbrand drawn. Ends inside the treasury facing +X.
 void QueueVictory(FAutomationTestBase& Test);
+// Walk through the adventure treasury and leave with the Namesake.
+void QueueDeparture(FAutomationTestBase& Test);
 } // namespace VaultWalk
 #endif

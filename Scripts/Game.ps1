@@ -16,6 +16,7 @@ param(
     [switch]$CaptureGuardian,
     [switch]$FrostKeeper,
     [switch]$CapturePuzzle,
+    [switch]$CaptureRoutes,
     [switch]$CaptureCamp,
     [switch]$CaptureInventory,
     [switch]$SampleBook,
@@ -67,6 +68,8 @@ try {
         Architecture = @{ Fixture = '-OpenVault'; Capture = if ($CaptureArchitecture) { '-CaptureArchitecture' } }
         Gate         = @{  }
         Puzzle       = @{ Capture = if ($CapturePuzzle) { '-CapturePuzzle' } }
+        RouteChapel  = @{ Capture = if ($CaptureRoutes) { '-CaptureRoutes' } }
+        RouteDirect  = @{ Capture = if ($CaptureRoutes) { '-CaptureRoutes' } }
         Adventure    = @{  }
         Retry        = @{ Capture = if ($CaptureGuardian) { '-CaptureGuardian' } }
         Guardian     = @{ Capture = if ($CaptureGuardian) { '-CaptureGuardian' } }

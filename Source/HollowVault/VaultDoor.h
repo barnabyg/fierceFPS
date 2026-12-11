@@ -35,6 +35,19 @@ private:
 	bool bOpening = false;
 };
 
+// Its forward face carries the wooden bar on the upper chapel landing.
+UCLASS()
+class AVaultChapelGate : public AVaultDoor
+{
+	GENERATED_BODY()
+public:
+	FVaultOffer Offer() const override;
+	void Use(APawn& User) override;
+
+private:
+	bool OnChapelSide(const APawn& User) const;
+};
+
 UCLASS()
 class AVaultSwitch : public AActor, public IVaultInteraction
 {
