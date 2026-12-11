@@ -531,6 +531,7 @@ bool FSentinelTest::RunTest(const FString&)
 {
 	VaultWalk::QueueArmouryRetry(*this);
 	ADD_LATENT_AUTOMATION_COMMAND(FArmouryFight(*this));
+	VaultWalk::QueueGuardPairs(*this);
 	return true;
 }
 #endif

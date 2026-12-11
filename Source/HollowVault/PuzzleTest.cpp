@@ -1,5 +1,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
+#include "VaultFrameTimes.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "VaultTestInput.h"
@@ -27,6 +29,10 @@ enum class EStep
 	View,
 	AimRight,
 	Hand,
+	OffHand,
+	SelectItem,
+	NoDraught,
+	ExhaustOnBridge,
 	WatchSeal,
 	Capture,
 	Blocked,
@@ -332,7 +338,10 @@ const FStep Victory[] = {{S::Pack},
 class FWalkVault final : public IAutomationLatentCommand
 {
 public:
-	FWalkVault(FAutomationTestBase& InTest, TConstArrayView<FStep> Steps) : Walk(Steps), Test(InTest)
+	FWalkVault(FAutomationTestBase& InTest, TConstArrayView<FStep> Steps, bool bMeasureBridge = false)
+	    : Walk(Steps),
+	      bProfileBridge(bMeasureBridge && FParse::Param(FCommandLine::Get(), TEXT("ProfileVault"))),
+	      Test(InTest)
 	{
 	}
 	bool Update() override
@@ -344,6 +353,12 @@ public:
 		{
 			Test.AddError(TEXT("Missing player or HUD"));
 			return true;
+		}
+		if (bProfileBridge)
+		{
+			const FVector Position = Player->GetPawn()->GetActorLocation();
+			if (Position.X >= 5040 && Position.X <= 7400 && Position.Y < 700)
+				BridgeFrames.Sample(Stage);
 		}
 		if (World->TimeSeconds < Next)
 			return false;
@@ -566,6 +581,55 @@ public:
 			Test.TestEqual(TEXT("Sunbrand reaches the hovering wisp from the steps"), HUD->CombatPrompt(),
 			               FString(TEXT("Root wisp   Hit   0 health")));
 			break;
+		case S::OffHand: {
+			const auto Pack = HUD->MenuPage().Pack;
+			Test.TestTrue(TEXT("Pack shows the expected off hand"), Pack && Pack->OffHand == Step.Text);
+			break;
+		}
+		case S::SelectItem: {
+			const auto Page = HUD->MenuPage();
+			const int32 Row = Page.Rows.IndexOfByPredicate(
+			    [&](const FString& Label) { return Label.StartsWith(FString(Step.Text) + TEXT("   x")); });
+			if (!Test.TestTrue(*FString::Printf(TEXT("Can select %s in the open pack"), Step.Text),
+			                   Page.Pack && Row != INDEX_NONE))
+				return true;
+			if (Page.Selected != Row)
+			{
+				Tap(Page.Selected < Row ? EKeys::Down : EKeys::Up);
+				return false;
+			}
+			Test.TestEqual(TEXT("Selected item has matching details"), Page.Pack->Item, FString(Step.Text));
+			break;
+		}
+		case S::ExhaustOnBridge:
+			if (!Moving.IsValid())
+			{
+				Moving = EKeys::S;
+				Key(EKeys::LeftShift, true);
+				Key(Moving, true);
+				Deadline = World->TimeSeconds + 8;
+			}
+			if (HUD->Resources().Stamina > 0 && World->TimeSeconds < Deadline)
+			{
+				Next = 0;
+				return false;
+			}
+			Key(Moving, false);
+			Key(EKeys::LeftShift, false);
+			Moving = FKey();
+			Test.TestTrue(TEXT("Sprinting back across the cleared bridge exhausts the player"),
+			              HUD->Resources().Stamina == 0 && HUD->Resources().bExhausted);
+			Tap(EKeys::Tab);
+			Next = World->TimeSeconds + .03;
+			break;
+		case S::NoDraught:
+			Test.TestTrue(TEXT("The last draught replenishes 40 stamina from empty and clears exhaustion"),
+			              Energy == 0 && HUD->Resources().Stamina == 40 && !HUD->Resources().bExhausted &&
+			                  HUD->Resources().Health == Health);
+			Test.TestFalse(TEXT("Drinking the last dose clears its row"),
+			               HUD->MenuPage().Rows.ContainsByPredicate(
+			                   [](const FString& Row) { return Row.StartsWith(TEXT("Stamina draught")); }));
+			break;
 		case S::Hand: {
 			const auto Page = HUD->MenuPage();
 			Test.TestTrue(TEXT("Pack shows the selected main hand"),
@@ -695,8 +759,11 @@ public:
 				Next = 0;
 				return false;
 			}
-			Test.TestTrue(TEXT("Keeper can be blocked"),
+			Test.TestTrue(TEXT("Blocking an incoming blow preserves health"),
 			              HUD->CombatPrompt().Contains(TEXT("Blocked")) && HUD->Resources().Health == Health);
+			if (Step.Value)
+				Test.TestEqual(TEXT("The equipped guard spends the indicated stamina on contact"),
+				               HUD->Resources().Stamina, static_cast<float>(100 - Step.Value));
 			if (FParse::Param(FCommandLine::Get(), TEXT("CaptureGuardian")))
 				FScreenshotRequest::RequestScreenshot(TEXT("Guard.png"), false, false);
 			Key(EKeys::RightMouseButton, false);
@@ -753,6 +820,8 @@ public:
 				}
 				return false;
 			}
+			Test.TestTrue(TEXT("Pause identifies draw and stow for all three main hands"),
+			              HUD->MenuPage().Rows.Contains(TEXT("R   Draw or stow the equipped weapon")));
 			Test.TestTrue(TEXT("Controls describe blocking from any direction"),
 			              HUD->MenuPage().Rows.Contains(TEXT("Hold right mouse   Block from any direction")));
 			Test.TestTrue(TEXT("Escape shows controls and freezes incoming damage despite menu input"),
@@ -825,7 +894,11 @@ public:
 			Test.TestTrue(TEXT("Walk through raised seal"), Eye.X > 3050 && Eye.Z > 140);
 			break;
 		}
-		return ++Stage == Walk.Num();
+		if (++Stage != Walk.Num())
+			return false;
+		if (bProfileBridge)
+			BridgeFrames.Report(Test, TEXT("BridgeFrame"));
+		return true;
 	}
 
 private:
@@ -837,6 +910,8 @@ private:
 	float Energy = 0;
 	const bool Frost = FParse::Param(FCommandLine::Get(), TEXT("FrostKeeper"));
 	TConstArrayView<FStep> Walk;
+	bool bProfileBridge;
+	FVaultFrameTimes BridgeFrames;
 	FKey Moving;
 	int32 LandingHealth = 100;
 	TWeakObjectPtr<AActor> Opponent;
@@ -874,6 +949,39 @@ void VaultWalk::QueueEncounter(FAutomationTestBase& Test)
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(Test, Retreat));
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(Test, CrossBridge));
 	QueueVictory(Test);
+}
+void VaultWalk::QueueGuardPairs(FAutomationTestBase& Test)
+{
+	// The sparring-floor retry leaves the pack open with Sunbrand and shield restored.
+	static const FStep RetreatToPack[] = {{S::Pack}, {S::X, 5410}, {S::Wait, 2}, {S::Pack}, {S::Wait, .1}};
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(Test, RetreatToPack));
+	static const FStep Axe[] = {
+	    {S::SelectItem, 0, TEXT("Hand axe")}, {S::Use}, {S::Hand, 4, TEXT("Hand axe")}};
+	static const FStep Dagger[] = {
+	    {S::SelectItem, 0, TEXT("Cistern dagger")}, {S::Use}, {S::Hand, 4, TEXT("Cistern dagger")}};
+	static const FStep RemoveShield[] = {
+	    {S::SelectItem, 0, TEXT("Round shield")}, {S::Use}, {S::OffHand, 0, TEXT("Empty")}};
+	static const FStep Shield[] = {{S::OffHand, 0, TEXT("Round shield")}};
+	static const FStep Empty[] = {{S::OffHand, 0, TEXT("Empty")}};
+	static const FStep ShieldCost[] = {{S::Pack},    {S::Draw},  {S::Wait, .8},
+	                                   {S::X, 5505}, {S::Guard}, {S::BlockedHit, 6}};
+	static const FStep BladeCost[] = {{S::Pack},    {S::Draw},  {S::Wait, .8},
+	                                  {S::X, 5505}, {S::Guard}, {S::BlockedHit, 15}};
+	static const FStep Recover[] = {{S::X, 5410}, {S::Wait, 2}, {S::Pack}, {S::Wait, .1}};
+	for (bool WithShield : {true, false})
+	{
+		if (!WithShield)
+			ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(Test, RemoveShield));
+		for (TConstArrayView<FStep> Weapon : {MakeArrayView(Axe), MakeArrayView(Dagger)})
+		{
+			ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(Test, Weapon));
+			ADD_LATENT_AUTOMATION_COMMAND(
+			    FWalkVault(Test, WithShield ? MakeArrayView(Shield) : MakeArrayView(Empty)));
+			ADD_LATENT_AUTOMATION_COMMAND(
+			    FWalkVault(Test, WithShield ? MakeArrayView(ShieldCost) : MakeArrayView(BladeCost)));
+			ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(Test, Recover));
+		}
+	}
 }
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDirectRouteTest, "HollowVault.RouteDirect",
                                  EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
@@ -1021,12 +1129,21 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FChapelRouteTest, "HollowVault.RouteChapel",
                                  EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
 bool FChapelRouteTest::RunTest(const FString&)
 {
+	if (FParse::Param(FCommandLine::Get(), TEXT("ProfileVault")) &&
+	    !TestEqual(TEXT("Profile viewport is native 2560 by 1440"),
+	               GEngine->GameViewport->Viewport->GetSizeXY(), FIntPoint(2560, 1440)))
+		return false;
 	VaultWalk::QueueGreeting(*this);
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, Supplies));
 	VaultWalk::QueueApproach(*this);
 	VaultWalk::QueueHound(*this);
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, CentreAisle));
-	static const FStep Wing[] = {{S::X, 4000},
+	static const FStep Wing[] = {{S::X, 3200},
+	                             {S::AimAt, 0, TEXT(""), {3260, -95, 79}},
+	                             {S::Prompt, 0, TEXT("[E] Take Cistern dagger")},
+	                             {S::Use},
+	                             {S::View},
+	                             {S::X, 4000},
 	                             {S::Y, 1730},
 	                             {S::X, 4520},
 	                             {S::Fight, 0, TEXT("Oathbound sentinel")},
@@ -1036,6 +1153,14 @@ bool FChapelRouteTest::RunTest(const FString&)
 	                             {S::AimAt, 0, TEXT(""), {5090, 1940, 90}},
 	                             {S::Prompt, 0, TEXT("[E] Take Hand axe")},
 	                             {S::Use},
+	                             {S::AimAt, 0, TEXT(""), {5190, 1940, 85}},
+	                             {S::Prompt, 0, TEXT("[E] Take Round shield")},
+	                             {S::Use},
+	                             {S::Pack},
+	                             {S::SelectItem, 0, TEXT("Round shield")},
+	                             {S::Use},
+	                             {S::OffHand, 0, TEXT("Round shield")},
+	                             {S::Pack},
 	                             {S::View},
 	                             {S::Y, 1750},
 	                             {S::X, 6150},
@@ -1071,9 +1196,34 @@ bool FChapelRouteTest::RunTest(const FString&)
 	                             {S::X, 6250},
 	                             {S::Pack},
 	                             {S::Progress, 0, TEXT("Level 3    XP capped    2 choices")},
+	                             {S::HealthChoice},
+	                             {S::Maxima, 110, TEXT("100")},
 	                             {S::Pack}};
-	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, Wing));
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, Wing, true));
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, BacktrackChapel));
+	static const FStep RetryAtKeeper[] = {{S::RecordLandingHealth},
+	                                      {S::Pack},
+	                                      {S::SelectItem, 0, TEXT("Stamina draught")},
+	                                      {S::StaminaChoice},
+	                                      {S::Maxima, 110, TEXT("110")},
+	                                      {S::Pack},
+	                                      {S::ExhaustOnBridge},
+	                                      {S::DrinkDraught},
+	                                      {S::NoDraught},
+	                                      {S::Pack},
+	                                      {S::X, 7750},
+	                                      {S::AwaitRetry, 0, TEXT("[Enter] Retry from the keeper approach")},
+	                                      {S::Enter},
+	                                      {S::Restored, 7500},
+	                                      {S::Pack},
+	                                      {S::Progress, 0, TEXT("Level 3    XP capped    1 choice")},
+	                                      {S::Maxima, 110, TEXT("100")},
+	                                      {S::BankedDraught},
+	                                      {S::Hand, 6, TEXT("Sunbrand")},
+	                                      {S::OffHand, 0, TEXT("Round shield")},
+	                                      {S::Pack}};
+	for (int32 Attempt = 0; Attempt < 2; ++Attempt)
+		ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, RetryAtKeeper));
 	VaultWalk::QueueVictory(*this);
 	VaultWalk::QueueDeparture(*this);
 	return true;

@@ -11,7 +11,7 @@ Use Windows 11 x64, a DX12 graphics card, Git, PowerShell 7.2 or later, Epic's U
 From the repository root, build, cook, test and launch the Windows adventure with
 
 ```powershell
-pwsh -File ./Scripts/Game.ps1 Package -Tests HollowVault.Adventure -Launch
+pwsh -File ./Scripts/Game.ps1 Package -Tests HollowVault.Route -Launch
 ```
 
 Allow time for the first build and shaders. Click the game window to capture the mouse. To play again, open `Saved/Package/Windows/HollowVault.exe` with its sibling directories intact. For quicker development runs use `pwsh -File ./Scripts/Game.ps1 Play`. Neither command requires opening the editor yourself.
@@ -20,7 +20,8 @@ Allow time for the first build and shaders. Click the game window to capture the
 | --- | --- |
 | Walk and look | WASD and mouse. Hold left Shift to sprint or left Ctrl to crouch. Space jumps. |
 | Talk, take or operate | Aim the centre dot at something nearby and press E. |
-| Pack and conversation | Tab opens the pack. Up and Down select. E or Enter confirms. Esc backs out one screen. The pack leaves the world running. |
+| Pack and conversation | Tab opens the pack. Up and Down select an item or a reply. Left and Right filter pack categories. E or Enter confirms. Esc backs out one screen. The pack leaves the world running. |
+| Drink | In Tab select Rowan tonic for health or Stamina draught for stamina. Press E or Enter. A full resource preserves the dose. |
 | Level increase | In the open pack, press 1 for +10 maximum health or 2 for +10 maximum stamina. You can save either choice for later. |
 | Weapons | Take a weapon, equip it in Tab, then press R to draw or stow. Click left to strike, hold and release for a stronger strike, or hold right to block from any direction. |
 | Shield | Equip or unequip the round shield in Tab. It stays on the off hand when you switch weapons. With a weapon drawn, hold right mouse to guard. See the [armoury comparison](docs/armoury.md#compare-the-shield-and-weapon-block). |
@@ -28,7 +29,7 @@ Allow time for the first build and shaders. Click the game window to capture the
 
 For a first visit, try finishing with just the in-game clues. For a short pause check, speak to Runa and press Esc twice. The first press should return to the camp and the second should pause. Resume, look around and walk to the table. Repeat during the encounter and check that you take no damage until you resume. Leaving with the relic should show **Adventure complete**.
 
-See the [full route review, timings and authoring examples](docs/adventure.md) for spoilers and the [original room review](docs/review.md) for the owner’s visual decision.
+The direct stair and the optional armoury and chapel meet at the Bridge of Names. Both lead to the keeper and the Namesake. For spoilers, see the [two route scenarios and expansion playtest](docs/routes.md). Earlier captures and authoring examples are in the [original adventure review](docs/adventure.md).
 
 ## Development rooms and systems
 
@@ -125,7 +126,7 @@ these exceptions whenever upgrading UE or MSVC.
 
 ## Assets and rights
 
-See the [asset audit](docs/adventure.md#asset-audit) for the complete game, including CC0 sources and individual credits.
+See the [asset audit](docs/adventure.md#asset-audit) for engine and CC0 credits, and the [expansion asset credits](docs/routes.md#expansion-asset-credits) for the new rooms, enemies and equipment.
 
 The traversal layout and lighting are original project work. The project grants
 no separate redistribution licence for original work. The empty Entry map,

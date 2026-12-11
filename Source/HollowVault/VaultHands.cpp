@@ -131,8 +131,8 @@ void AVaultCharacter::CalcCamera(float Delta, FMinimalViewInfo& View)
 	                         FRotator(10, -7, 14) * (Balance * Scale) + FRotator(8, 0, 13) * Guard;
 	if (Shield)
 	{
-		// Present the rim beside the wrist at rest. Turn the broad face into the blow,
-		// then kick both the wrist and disc back together at contact.
+		// Carry the rim below the bridge sightline until the player raises the shield.
+		LeftPos += FVector(0, -5, -16) * (1 - GuardPose);
 		LeftPos += FVector(3, -3, -4) + FVector(6, 8, 18) * GuardPose + FVector(-13, -4, -7) * Recoil;
 		const FRotator Tilt =
 		    FRotator(-58, -49, -16) + FRotator(-25, 36, 10) * GuardPose + FRotator(14, -19, 22) * Recoil;

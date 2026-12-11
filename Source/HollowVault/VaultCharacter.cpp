@@ -273,8 +273,8 @@ FVaultPage AVaultCharacter::MenuPage() const
 	                       "mural, the keeper guards the treasury.");
 	Page.Rows = {TEXT("WASD   Walk       Mouse   Look       E   Use"),
 	             TEXT("Shift   Sprint       Ctrl   Crouch       Space   Jump"),
-	             TEXT("Tab   Pack       Up / Down   Choose       E   Use item"),
-	             TEXT("R   Draw or stow Sunbrand from the camp table"),
+	             TEXT("Tab   Pack       Arrows   Browse       E / Enter   Use item"),
+	             TEXT("R   Draw or stow the equipped weapon"),
 	             TEXT("Left click   Strike       Hold and release   Power strike"),
 	             TEXT("Hold right mouse   Block from any direction")};
 	Page.Selected = INDEX_NONE;

@@ -18,6 +18,8 @@ void QueueDaggerHound(FAutomationTestBase& Test);
 void QueueEncounter(FAutomationTestBase& Test);
 // From the keeper landing with Sunbrand drawn. Ends inside the treasury facing +X.
 void QueueVictory(FAutomationTestBase& Test);
+// Compare axe and dagger guard costs at the restored sparring checkpoint.
+void QueueGuardPairs(FAutomationTestBase& Test);
 // Walk through the adventure treasury and leave with the Namesake.
 void QueueDeparture(FAutomationTestBase& Test);
 } // namespace VaultWalk

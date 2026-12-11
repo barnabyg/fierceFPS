@@ -1,10 +1,10 @@
 # The Hollow Vault from camp to daylight
 
-**Spoilers follow.** For a first visit use the [Windows launch command](../README.md) and the in-game controls. The target is 10–15 minutes of exploration. No timed, unaided first visit by a new human player has been established. The scripted route knows where to look and deliberately repeats parts of the encounter.
+**Spoilers follow.** For a first visit use the [Windows launch command](../README.md) and the in-game controls. The eight-room adventure targets a 25–35 minute first visit. The [expansion playtest](routes.md) tracks the two journeys, fresh-player observations and current packaged frame times.
 
 ## Walkthrough and recovery
 
-1. Walk towards the fire and look left. Aim the centre dot at Runa. Ask about the passage, leave with Esc and return for her story. Take Sunbrand, the journal and Rowan tonic from the table. Tab opens the pack. Read the journal with E. Esc closes the book, then the pack, then pauses. The pause panel lists all controls.
+1. Walk towards the fire and look left. Aim the centre dot at Runa. Ask about the passage, leave with Esc and return for her story. Take Sunbrand, the journal and Rowan tonic from the table. Tab opens the pack. Read the journal with E. Esc closes the book, then the pack, then pauses. The pause panel lists movement and combat controls. The pack shows equipment, consumable effects and available level choices.
 2. Use the wooden gate. Stand facing the mural. Turn the drums until the marks below the pointers match **pine, sun, waves** from left to right. A wrong arrangement leaves the seal solid. You can circle the drums and keep trying.
 3. Beyond the seal, cross the Bell Cistern. Take the stair opposite the bell to the Bridge of Names, or follow the lantern through the armoury and chapel to the bridge overlook. Both reach the burial hall. See the [two-route walkthrough](routes.md).
 4. Passing through the mural records the Bell Cistern checkpoint. Crossing the far bridge landing records the keeper approach checkpoint before the encounter. If you missed the sword, return to camp through the open seal. Press R with Sunbrand in the pack. Hold right mouse until the block lands. You can block from any direction. Release it, face the keeper and hold left until the power prompt appears. Release to strike. Retreat from the burial hall onto the bridge to recover stamina. The keeper keeps its wounds. The pack leaves you vulnerable while drinking the tonic.
@@ -13,7 +13,7 @@
 
 `HollowVault.Adventure` drives this connected world through the controller and checks the HUD, locks, health, restored inventory and ending. It asks Runa for the clue, takes the sword and tonic, deliberately gets the puzzle wrong, corrects it, pauses under attack, dies twice and goes back for the journal. It retreats between successful hits and tries leaving empty-handed. `HollowVault.Guardian` separately misses the sword, tests the locked treasury, retreats to camp and wins. Tests use scripted aim and do not establish physical mouse capture, human comprehension or pacing.
 
-## Packaged review
+## Original adventure review
 
 From the repository root with the [build prerequisites](../README.md), a DX12 GPU and audio output, run
 
@@ -22,6 +22,8 @@ pwsh -File ./Scripts/Game.ps1 Package -Tests HollowVault.Adventure -ReviewAdvent
 ```
 
 Allow several minutes and keep other graphics work idle. Omit `-NoPlay` to launch free play afterwards. Saved/Checks receives the original 2560 × 1440 views, FrameTimes.csv, the raw logs and Adventure.wav. The three runs use the same route. Only the silent screenshot run fixes simulation to 60 steps per second. The timing run enables sound without screenshot readbacks or recording. The third run records the master mix independently.
+
+The captures, audio and frame times below document the original four-room build. Running the command today uses the expanded adventure.
 
 ### What changed
 
@@ -86,7 +88,7 @@ Placement here uses C++ room builders. Conversation and keeper definitions can b
 
 ## Asset audit
 
-Checked the six tracked Content directories against the generators, import scripts and source notes. This milestone adds UI, text and captures from the game. No outside art, audio or paid dependency was added.
+The following six directories supplied the original four-room build. The [expansion credits](routes.md#expansion-asset-credits) cover the later additions.
 
 | Directory | Origin and terms |
 | --- | --- |
