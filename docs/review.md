@@ -36,7 +36,7 @@ My assessment from the packaged views is that the room already gives clear direc
 
 On 10 December 2026 the combined first room (game content at fcd78ea) exceeded 60 FPS on average. Both routes still missed individual 16.67 ms deadlines, especially during the lift and passage. This is a provisional result for this room.
 
-Windows 11, Ryzen 5 7600, RTX 3090, driver 621.47, UE 5.8.3 Windows Development, DX12. Epic scalability (3), native 2560 × 1440 internal and output, both screen percentages 100, temporal AA, no upscaling or dynamic resolution, VSync off, no frame cap or fixed timestep. Dynamic global illumination and virtual shadow maps were off. Nanite was enabled globally, which alone says nothing about individual meshes. No comparative rendering feature cost was measured.
+Windows 11, Ryzen 5 7600, RTX 3090, driver 621.47, UE 5.8.3 Windows Development, DX12. Epic scalability (3), native 2560 × 1440 internal and output, both screen percentages 100, temporal AA, no upscaling or dynamic resolution, VSync off, no frame cap or fixed timestep. Dynamic global illumination and virtual shadow maps were off. Nanite was enabled globally, which alone says nothing about individual meshes. A [later controlled comparison](rendering.md) evaluates Lumen, Nanite and virtual shadows separately from these packaged timings.
 
 One repeat after the capture pass, with other project GPU captures paused. Times in milliseconds.
 

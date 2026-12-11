@@ -52,7 +52,7 @@ Compared with the [approved room direction](review.md), the repeated arch kit an
 
 ### Frame times
 
-Windows 11, Ryzen 5 7600, RTX 3090 driver 621.47, UE 5.8.3 Windows Development, DX12, Epic scalability (3). Native 2560 × 1440, both screen percentages 100, temporal AA, no upscaling, dynamic resolution, VSync or frame cap. Dynamic GI and virtual shadows off, Nanite globally enabled. Compare the [first room](review.md) under the same settings.
+Windows 11, Ryzen 5 7600, RTX 3090 driver 621.47, UE 5.8.3 Windows Development, DX12, Epic scalability (3). Native 2560 × 1440, both screen percentages 100, temporal AA, no upscaling, dynamic resolution, VSync or frame cap. Dynamic GI and virtual shadows off, Nanite globally enabled. Compare the [first room](review.md) under the same settings. The [rendering experiment](rendering.md) uses an isolated SM6 project to measure alternative settings.
 
 One warm run on 10 December 2026 took 204.29 seconds. **All 29,426 intervals met the 16.67 ms target**, including the door crossings and encounter. The slowest frame was in camp. There were no intervals over 50 ms. The earlier cold capture logged a 100 ms pipeline wait. The warm result cannot guarantee hitch-free first play.
 
