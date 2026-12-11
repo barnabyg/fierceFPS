@@ -1,7 +1,12 @@
 """Import CarveCrab.py output with the legacy FBX importer into /Game/Crab."""
 
 from pathlib import Path
+import sys
 import unreal as u
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from VaultFbx import static_mesh_options  # noqa: E402
 
 root = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_saved_dir()))
 finishes = {
@@ -33,20 +38,7 @@ for name in (
     task.automated = True
     task.replace_existing = True
     if not sound:
-        opts = u.FbxImportUI()
-        opts.static_mesh_import_data.vertex_color_import_option = (
-            u.VertexColorImportOption.REPLACE
-        )
-        opts.import_mesh = True
-        opts.import_as_skeletal = False
-        opts.import_materials = False
-        opts.import_textures = False
-        opts.automated_import_should_detect_type = False
-        opts.mesh_type_to_import = u.FBXImportType.FBXIT_STATIC_MESH
-        opts.static_mesh_import_data.combine_meshes = True
-        opts.static_mesh_import_data.auto_generate_collision = False
-        opts.static_mesh_import_data.generate_lightmap_u_vs = False
-        task.options = opts
+        task.options = static_mesh_options()
     u.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
     asset = u.EditorAssetLibrary.load_asset(task.imported_object_paths[0])
     if not sound:
