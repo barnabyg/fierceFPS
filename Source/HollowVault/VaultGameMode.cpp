@@ -291,6 +291,7 @@ void AVaultGameMode::BuildAntechamber()
 		GetWorld()->SpawnActor<AVaultPuzzle>(FVector(3000, 0, 0), FRotator::ZeroRotator)->Build();
 		BuildRoutes();
 		Supply({TEXT("Cistern.Blade"), TEXT("Dagger"), 1}, {3260, -95, 78});
+		Supply({TEXT("Cistern.FerryFitting"), TEXT("FerryFitting"), 1}, {3289, -80, 78});
 		Place(TEXT("Portal"), 7400);
 		Hall(7400, 4);
 		Place(TEXT("Portal"), 8800);

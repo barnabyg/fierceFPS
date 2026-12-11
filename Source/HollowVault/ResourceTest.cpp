@@ -50,6 +50,8 @@ public:
 			Tap(EKeys::E);
 			break;
 		case 2:
+			Test.TestTrue(TEXT("Two tonic doses show the value of a single dose"),
+			              Page.Pack && Page.Pack->Appraisal == TEXT("8 marks each"));
 			Test.TestTrue(TEXT("Full health explains refusal and preserves both doses"),
 			              Page.Body.Contains(TEXT("full")) && Page.Rows.Num() == 1 &&
 			                  Page.Rows[0].Contains(TEXT("x2")));

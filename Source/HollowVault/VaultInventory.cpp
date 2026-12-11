@@ -47,6 +47,7 @@ void UVaultInventory::EquipOffHand(FName Id)
 void UVaultInventory::Restore(const FVaultPackSnapshot& Pack)
 {
 	Owned = Pack.Owned;
+	Marks = Pack.Marks;
 	Selected = Pack.Selected;
 	CategoryFilter.Reset();
 	Leaf = INDEX_NONE;
@@ -172,6 +173,7 @@ FVaultPage UVaultInventory::Page() const
 	Details.TotalStacks = Owned.Num();
 	const auto* Hero = CastChecked<AVaultCharacter>(GetOwner());
 	Details.Progress = Hero->Experience().Description();
+	Details.Purse = FString::Printf(TEXT("%d marks"), Marks);
 	Details.UnspentPoints = Hero->Experience().Pending;
 	Details.Filter = CategoryFilter.IsEmpty() ? TEXT("All items") : CategoryFilter;
 	if (Owned.IsEmpty())
@@ -193,7 +195,10 @@ FVaultPage UVaultInventory::Page() const
 		return View;
 	}
 	Details.Item = Item.Label;
+	Details.Appraisal = FString::Printf(TEXT("%d marks each"), Item.BaseValue);
 	Details.Category = ItemCategory(Item);
+	if (Item.bQuestItem)
+		Details.Category += TEXT("   /   Quest item");
 	Details.Portrait = Item.Portrait;
 	const auto Visible = VisibleStacks();
 	View.Selected = Visible.IndexOfByKey(Selected);

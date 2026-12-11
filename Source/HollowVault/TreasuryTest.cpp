@@ -109,6 +109,16 @@ public:
 			Tap(EKeys::Tab);
 			break;
 		case 8:
+			if (Page.Pack && Page.Pack->Item != TEXT("Namesake relic") && Page.Selected + 1 < Page.Rows.Num())
+			{
+				Tap(EKeys::Down);
+				--Stage;
+				break;
+			}
+			Test.TestTrue(TEXT("The Namesake has an appraisal and a quest designation"),
+			              Page.Pack && Page.Pack->Item == TEXT("Namesake relic") &&
+			                  Page.Pack->Category.Contains(TEXT("Quest item")) &&
+			                  Page.Pack->Appraisal == TEXT("60 marks each"));
 			Test.TestTrue(TEXT("Exactly one relic after repeated use"),
 			              Page.Rows.FilterByPredicate([](const FString& Row) {
 				              return Row.StartsWith(TEXT("Namesake relic"));

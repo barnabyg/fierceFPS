@@ -18,6 +18,7 @@ enum class EStep
 	Hand,
 	OffHand,
 	SelectItem,
+	Appraisal,
 	NoDraught,
 	ExhaustOnBridge,
 	WatchSeal,

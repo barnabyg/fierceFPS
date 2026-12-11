@@ -143,6 +143,17 @@ turn([(19, 2.1), (22, 2.35)], "Oak")
 box(0, 7.1, 7.5, 3, 0.4, 3, "Bronze", 0.1, 0)
 export("Flask")
 
+# A recovered mooring cleat, still riveted to a scrap of deck timber.
+box(0, 0, 0.7, 23, 9, 1.4, "Oak", 0.35, 4)
+box(0, 0, 1.9, 18, 7.5, 1.0, "Bronze", 0.3)
+for side in (-1, 1):
+    box(side * 7.6, 0, 2.7, 2, 2, 0.8, "Iron", 0.3, 45)
+    box(side * 3.5, 0, 4.6, 3, 3.6, 4.6, "Bronze", 0.7)
+box(0, 0, 6.8, 18, 4.3, 2.7, "Bronze", 0.8)
+for side in (-1, 1):
+    box(side * 9.7, 0, 7.3, 3.8, 3.4, 1.9, "Bronze", 0.55)
+export("FerryFitting")
+
 # Chapel pilgrims wore their narrow, hexagonal phials on a cord.
 turn([(0, 4.2), (2, 6.1), (14, 6.1), (18, 3.2), (22, 2.7)], "Glaze", sides=6)
 for h, radius in [(0.3, 5.0), (3, 6.35), (13, 6.35), (20.5, 3.1)]:
