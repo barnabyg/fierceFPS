@@ -10,6 +10,16 @@ At the lantern, listen for the pair of iron knocks around the corner. Take Sunbr
 
 Try a quick cut against the raised shield. Listen for the ring and look for **Shield held**. Step within striking distance. When the mace rises overhead, hold right mouse or step back. The mace sweeps down and the shield drops away. Release block and tap left mouse while the sentinel recovers. Three well-timed Sunbrand cuts win the fight. Check Tab for 40 XP, walk through the raised grille and double back past the forge to check that the rack stays open.
 
-The same encounter stands in the optional aisle in the adventure. In a fresh practice session the sentinel and the equipment rack return to their starting state. The sentinel holds its assigned post, so later encounters can place it alongside other enemies without changing its guard, attack or recovery timing.
+Take the **Hand axe** from the left end of the rack with E. In Tab, select the axe with Down. Its portrait shows the bearded iron head. Compare its 3 stagger and 26 stamina per quick swing with Sunbrand's 2 stagger and 20 stamina.
 
-The Blender source in `Scripts/CarveArmoury.py` generates the articulated armour, shield, flanged mace, forge, grille and the two synthesised iron cues. The meshes use the vault's existing iron, bronze, hide, oak and stone materials. `HollowVault.Sentinel` checks the fight, XP and access through player controls.
+The practice room has a fresh sentinel through the doorway beyond the rack. Leave Sunbrand drawn and approach until a quick cut rings against the raised shield. Stay just outside the mace's reach, about 2 m from the sentinel. Select the axe in Tab, press E to equip, close Tab and press R to draw. From the same spot, tap left mouse. The axe takes a wider swing and lands in 0.29 s. The shield drops and the sentinel twists sideways. Sunbrand lands in 0.16 s. The axe needs another 0.52 s to recover from contact, compared with 0.28 s for Sunbrand. Switch back to Sunbrand and try the guard again when the shield rises. Relaunch with the same command to reset both fights.
+
+![Hand axe portrait and Sunbrand comparison](armoury-AxeComparison.jpg)
+
+![Axe drawn against the raised shield](armoury-AxeReady.jpg)
+
+![Shield lowered after an axe hit](armoury-AxeOpening.jpg)
+
+In the adventure the armoury sentinel guards the same reward. The extra sparring partner appears only in the practice room.
+
+The Blender source in `Scripts/CarveArmoury.py` generates the articulated armour, shield, flanged mace, forge, grille and the two synthesised iron cues. The meshes use the vault's existing iron, bronze, hide, oak and stone materials. `HollowVault.Sentinel` checks the fight, XP, rack pickup and weapon comparison through player controls. The axe meshes come from `Scripts/CarveAxe.py`. Its portrait is a render of the rack mesh.

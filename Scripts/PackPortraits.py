@@ -77,6 +77,8 @@ def portrait(name, view, roll):
 if "--chapel" in sys.argv:
     palette["Glaze"] = (0.015, 0.27, 0.26)
     portrait("RootPhial", (0.4, -1, 0.32), -8)
+elif "--axe" in sys.argv:
+    portrait("HandAxe", (0.15, -0.35, 1), -34)
 elif "--dagger" in sys.argv:
     portrait("Dagger", (0, -0.45, 1), -38)
 else:

@@ -89,11 +89,11 @@ public:
 				++Stage;
 			break;
 		case 4:
-			if (Walk(5150, 1695))
+			if (Walk(5090, 1755))
 				++Stage;
 			break;
 		case 5:
-			Aim({5150, 1800, 145});
+			Aim({5090, 1940, 85});
 			Next = Now + .2;
 			++Stage;
 			break;
@@ -197,12 +197,141 @@ public:
 				++Stage;
 			}
 			break;
-		default: {
+		case 20: {
 			const auto Pack = HUD->MenuPage().Pack;
 			Test.TestTrue(TEXT("Re-entry preserves rack access and a single reward"),
 			              Pack && Pack->Progress.Contains(TEXT("40 / 100 XP")));
-			return true;
+			Tap(EKeys::Tab);
+			Aim({5090, 1940, 85});
+			Next = Now + .2;
+			++Stage;
+			break;
 		}
+		case 21:
+			if (!Test.TestEqual(TEXT("The unlocked rack offers the hand axe"), HUD->InteractionPrompt(),
+			                    FString(TEXT("[E] Take Hand axe"))))
+				return true;
+			Tap(EKeys::E);
+			++Stage;
+			break;
+		case 22:
+			Tap(EKeys::Tab);
+			++Stage;
+			break;
+		case 23:
+			Tap(EKeys::Down);
+			Next = Now + .6;
+			++Stage;
+			break;
+		case 24: {
+			const auto Pack = HUD->MenuPage().Pack;
+			Test.TestTrue(TEXT("Inspect the axe portrait and compare stagger against equipped Sunbrand"),
+			              Pack && Pack->Item == TEXT("Hand axe") && Pack->Portrait.Contains(TEXT("Axe")) &&
+			                  Pack->Attribute.Contains(TEXT("3 stagger")) &&
+			                  Pack->Comparison.Contains(TEXT("Sunbrand")) &&
+			                  Pack->Comparison.Contains(TEXT("2 stagger")));
+			Capture(TEXT("AxeComparison.png"));
+			Next = Now + .15;
+			++Stage;
+			break;
+		}
+		case 25:
+			if (HUD->MenuPage().Pack)
+				Tap(EKeys::Tab);
+			if (Walk(5150, 1740))
+				++Stage;
+			break;
+		case 26:
+			if (Walk(5440, 1760))
+			{
+				Aim({5640, 1760, 137});
+				Next = Now + .2;
+				++Stage;
+			}
+			break;
+		case 27:
+			Tap(EKeys::LeftMouseButton);
+			Next = Now + .22;
+			++Stage;
+			break;
+		case 28:
+			if (!Test.TestTrue(TEXT("Fresh sentinel deflects Sunbrand before it swings"),
+			                   HUD->CombatPrompt().Contains(TEXT("Shield held"))))
+				return true;
+			Tap(EKeys::Tab);
+			++Stage;
+			break;
+		case 29:
+			Tap(EKeys::Enter);
+			++Stage;
+			break;
+		case 30:
+			Test.TestTrue(TEXT("Equipped axe starts stowed"), HUD->MenuPage().Body.Contains(TEXT("Stowed")));
+			Tap(EKeys::Tab);
+			++Stage;
+			break;
+		case 31:
+			Tap(EKeys::R);
+			Next = Now + .72;
+			++Stage;
+			break;
+		case 32:
+			Capture(TEXT("AxeReady.png"));
+			Tap(EKeys::LeftMouseButton);
+			Next = Now + .20;
+			++Stage;
+			break;
+		case 33:
+			Test.TestTrue(TEXT("Axe is still winding up at Sunbrand contact time"),
+			              HUD->CombatPrompt().IsEmpty());
+			Next = Now + .24;
+			++Stage;
+			break;
+		case 34:
+			if (!Test.TestTrue(TEXT("Axe breaks the raised shield from the same position"),
+			                   HUD->CombatPrompt().Contains(TEXT("Hit   34 health"))))
+				return true;
+			Next = Now + .09;
+			++Stage;
+			break;
+		case 35:
+			Capture(TEXT("AxeOpening.png"));
+			Tap(EKeys::LeftMouseButton);
+			Next = Now + .08;
+			++Stage;
+			break;
+		case 36:
+			Test.TestTrue(TEXT("Axe is still recovering when Sunbrand could swing again"),
+			              HUD->CombatPrompt().Contains(TEXT("Hit   34 health")));
+			Tap(EKeys::Tab);
+			++Stage;
+			break;
+		case 37:
+			Tap(EKeys::Up);
+			++Stage;
+			break;
+		case 38:
+			Tap(EKeys::Enter);
+			++Stage;
+			break;
+		case 39:
+			Tap(EKeys::Tab);
+			++Stage;
+			break;
+		case 40:
+			Tap(EKeys::R);
+			Next = Now + .68;
+			++Stage;
+			break;
+		case 41:
+			Tap(EKeys::LeftMouseButton);
+			Next = Now + .24;
+			++Stage;
+			break;
+		default:
+			Test.TestTrue(TEXT("Sunbrand lands through the opening created by the axe"),
+			              HUD->CombatPrompt().Contains(TEXT("Hit   14 health")));
+			return true;
 		}
 		return false;
 	}

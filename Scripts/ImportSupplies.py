@@ -72,6 +72,8 @@ if "-ChapelAssets" in u.SystemLibrary.get_command_line():
     mats["Ivory"] = lib.load_asset("/Game/Puzzle/M_Ivory")
     lib.save_loaded_asset(load("RootCall.wav"), False)
     mats["Glaze"] = lib.load_asset("/Game/Puzzle/M_Glaze")
+if "-AxeAssets" in u.SystemLibrary.get_command_line():
+    names = ("HandAxe", "HeldAxe")
 if "-DaggerAssets" in u.SystemLibrary.get_command_line():
     names = ("Dagger", "HeldDagger")
 if "-TreasuryAssets" in u.SystemLibrary.get_command_line():
