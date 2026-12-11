@@ -14,4 +14,4 @@ Pick up Sunbrand from the flagstones ahead with **E**, then draw it with **R**. 
 
 The hound falls onto its side after the killing blow. Open **Tab** to check the 50 XP award. Walk away and return. The body stays down, and further strikes or **E** presses leave the award unchanged. The same hound lives on the main adventure route. The practice start supplies a second copy of Sunbrand for the short walk-in.
 
-The hound’s articulated meshes and claw scrape are original. `Scripts/CarveHound.py` constructs the meshes in Blender and synthesizes the audio. `Scripts/ImportHound.py` binds the vault’s existing hide, ivory, amber, iron and bronze materials in Unreal.
+The hound’s articulated meshes and claw scrape are original. `Scripts/CarveHound.py` models the hound, paints its brindled coat and synthesizes the audio. `Scripts/ImportHound.py` imports the coat and binds the ivory mask, amber eyes, iron plates and bronze bell in Unreal.

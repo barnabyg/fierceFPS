@@ -11,14 +11,16 @@ import bpy
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).parent))
-from VaultCuts import export, materials, solid  # noqa: E402
+from VaultCuts import export, materials, parts, solid  # noqa: E402
 
-for material in ("Ivory", "Amber"):
+for material in ("Ivory", "Amber", "Pelt"):
     materials[material] = bpy.data.materials.new(material)
 
 
 def skin(rows, material, vertical=False, n=12):
     """Elliptical cross sections along a muzzle, muscle or bent limb."""
+    if material == "Pelt":
+        n = 24
     points = []
     faces = [list(range(n))]
     for x, y, z, a, b in rows:
@@ -34,6 +36,9 @@ def skin(rows, material, vertical=False, n=12):
             faces.append([p, q, q + n, p + n])
     faces.append(list(range(len(points) - n, len(points))))
     solid(points, faces, material, 0, 46)
+    if material == "Pelt":
+        for face in parts[-1].data.polygons:
+            face.use_smooth = True
 
 
 # Slender waist sweeps up into the hindquarters; deep chest and high withers carry the head.
@@ -48,7 +53,7 @@ skin(
         (34, 0, 14, 18, 22),
         (43, 0, 21, 13, 15),
     ],
-    "Hide",
+    "Pelt",
 )
 skin(
     [
@@ -58,7 +63,7 @@ skin(
         (-67, 0, 0, 8, 9),
         (-48, 0, 10, 8, 9),
     ],
-    "Hide",
+    "Pelt",
 )
 for i in range(6):
     x = 19 - i * 8
@@ -68,6 +73,45 @@ for i in range(6):
     )
 for x in (25, 31):
     skin([(x, 0, 15, 20, 23), (x + 2, 0, 16, 20, 23)], "Bronze")
+# Swept hackles break the outline of the neck. Shorter outer tufts lie against the ribs.
+for side in (-1, 1):
+    for i in range(7):
+        x = 29 - 6 * i
+        ridge = 31 - i * 1.25
+        skin(
+            [
+                (x - 15, side * 11, ridge + 9, 0.35, 0.35),
+                (x - 8, side * 10, ridge + 5, 3.6, 5),
+                (x, side * 8, ridge - 1, 4.5, 4),
+            ],
+            "Pelt",
+        )
+    for i in range(5):
+        x = 20 - 6 * i
+        y = 19.5 - 1.35 * i
+        skin(
+            [
+                (x - 8, side * (y - 1), 1 + i, 0.5, 0.55),
+                (x - 4, side * y, 10, 2.5, 5),
+                (x, side * (y + 1), 18, 3.1, 6),
+                (x + 2, side * (y - 3), 25, 1.8, 3),
+            ],
+            "Ivory",
+        )
+# A bronze bell and clapper hang below the throat.
+skin([(32, 0, -11, 2, 2), (32, 0, -4, 2, 2)], "Iron", True)
+skin(
+    [
+        (32, 0, -20, 5.5, 5.5),
+        (32, 0, -19, 6, 6),
+        (32, 0, -16, 4.3, 4.3),
+        (32, 0, -11, 3.2, 3.2),
+        (32, 0, -10, 1, 1),
+    ],
+    "Bronze",
+    True,
+)
+skin([(32, 0, -22, 1.7, 1.7), (32, 0, -19.5, 2, 2)], "Iron", True)
 export("Flank")
 
 # Skull mask, brows, pricked ears, split jaw and hooked canines.
@@ -91,7 +135,7 @@ for side in (-1, 1):
             (-6, side * 14, 23, 6, 4),
             (-13, side * 16, 36, 0.4, 0.4),
         ],
-        "Hide",
+        "Pelt",
         True,
     )
     skin(
@@ -102,9 +146,34 @@ for side in (-1, 1):
         [(6, side * 13, 13, 4, 4), (13, side * 13, 14, 4, 3), (22, side * 9, 9, 1, 1)],
         "Iron",
     )
-    for x in (28, 38):
+    # Inner ears, hollow nares and sweeping cheek ridges give the mask depth in profile.
+    skin(
+        [
+            (-0.8, side * 11, 17, 3, 3.6),
+            (-2, side * 14, 24, 2.6, 2.8),
+            (-10, side * 16, 32, 0.45, 0.5),
+        ],
+        "Iron",
+        True,
+    )
+    skin([(43, side * 5.6, 1, 1, 1.1), (47.5, side * 4.2, 1.6, 1.6, 1.25)], "Hide")
+    skin(
+        [
+            (-6, side * 12, 1, 2, 3),
+            (3, side * 15.8, -1, 2.6, 3.5),
+            (15, side * 13.7, 0, 2, 2.3),
+            (25, side * 9.1, 2, 0.5, 0.8),
+        ],
+        "Bronze",
+    )
+    for x in (25, 30, 34, 39):
+        tip = -16 if x == 39 else -11.5
         skin(
-            [(x - 1, side * 6, -14, 0.25, 0.25), (x, side * 7, -5, 2, 1.8)],
+            [
+                (x - 1.8, side * 6, tip, 0.25, 0.25),
+                (x, side * 7, -7, 1.5, 1.3),
+                (x, side * 7, -4, 1.8, 1.6),
+            ],
             "Ivory",
             True,
             7,
@@ -122,7 +191,7 @@ for rear in (False, True):
             (2, 0, -5, 9, 7),
             (0, 0, 4, 8, 7),
         ],
-        "Hide",
+        "Pelt",
         True,
     )
     skin(
@@ -141,6 +210,32 @@ for rear in (False, True):
             7,
         )
     export("Haunch" if rear else "Foreleg")
+
+# Bake a tile of brindled underfur and overlapping, ash-tipped guard hairs.
+size = 256
+pelt_rng = Random(419)
+coat = [
+    0.39 + 0.055 * sin(tau * (2 * x + y) / size + sin(tau * y / size))
+    for y in range(size)
+    for x in range(size)
+]
+for _ in range(11000):
+    x, y = pelt_rng.randrange(size), pelt_rng.randrange(size)
+    length = pelt_rng.randrange(6, 23)
+    drift = 0.22 + 0.30 * sin(tau * y / size) + pelt_rng.uniform(-0.15, 0.15)
+    tip = pelt_rng.uniform(-0.18, 0.37)
+    for j in range(length):
+        t = j / length
+        index = ((y + round(drift * j + 1.4 * t * t)) % size) * size + (x - j) % size
+        coat[index] = 0.6 * coat[index] + 0.4 * (0.36 + tip * sin(t * 2.5))
+pixels = array("f")
+for value in coat:
+    pixels.extend((value * 1.09, value * 0.88, value * 0.72, 1))
+texture = bpy.data.images.new("Brindle", size, size)
+texture.pixels.foreach_set(pixels)
+texture.filepath_raw = str(Path.cwd() / "Saved" / "Brindle.png")
+texture.file_format = "PNG"
+texture.save()
 
 # Two accelerating strokes across grit with a pitched iron rasp on the second.
 rng = Random(193)

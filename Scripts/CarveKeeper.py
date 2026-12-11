@@ -83,6 +83,26 @@ lozenge(-29, 0, 20, 12, 24, 6, "Bronze")
 lozenge(-33, 0, 20, 8, 17, 4, "Amber")
 for i in range(7):
     lozenge(-24, 0, -12 - i * 6, 2, 4, 2, "Bronze")
+# Buried with its office: layered lappets, tipped in bone, hang below the gorget.
+for side in (-1, 1):
+    for i in range(3):
+        y = side * (9 + i * 8)
+        z = -67 + i * 11
+        prism(
+            -23 + i * 2,
+            3,
+            [(y - 3.5, -5), (y + 4, -5), (y + 5, z + 7), (y, z), (y - 4, z + 8)],
+            "Hide",
+            0.45,
+        )
+        lozenge(-25 + i * 2, y, z + 9, 3.3, 7, 2.3, "Ivory")
+    # Two rows of overlapping gilt scales shelter the joint below each pauldron.
+    for row in range(2):
+        for i in range(4):
+            y = side * (30 + i * 5)
+            z = 22 + i * 3 - row * 8
+            lozenge(-21 - row, y, z, 4.4, 9.5, 4, "Bronze" if row == 0 else "Iron")
+ring(-35, 20, 9, 1.8, 2, 20, "Bronze", True, 0.18)
 export("Shroud")
 
 # Deep eye sockets under a forked elk crown, long tapering death mask.
@@ -123,6 +143,30 @@ for s in (-1, 1):
     tine([(1, 31, 24, 4), (-3, 29, 46, 2), (-5, 34, 60, 0.2)])
     tine([(2, 41, 37, 4), (1, 60, 48, 2), (0, 68, 64, 0.2)])
     tine([(0, 31, 29, 3), (-8, 18, 41, 0.2)])
+    # Growth rings at the fork and a rear branch give the antlers depth in three-quarter view.
+    for y, z, r in [(20, 17, 7), (25, 20, 6.5), (38, 32, 5.2)]:
+        loft(
+            [(0, s * y, z, r, r), (0.5, s * (y + 2), z + 2, r + 0.3, r)],
+            "Bronze",
+            0.2,
+            14,
+        )
+    tine([(2, 36, 31, 4.4), (10, 38, 41, 3.2), (16, 37, 56, 1.7), (17, 31, 65, 0.25)])
+    # Pierced cheek guards frame the eye light and descend into articulated jaw plates.
+    for i in range(3):
+        cheek = 7 + i * 3.8
+        panel(
+            -23.5,
+            [
+                (cheek - 1.5, -8 + i),
+                (cheek + 2, -6 + i),
+                (cheek + 0.5, -18 + i),
+                (cheek - 2, -23 + i),
+            ],
+            "Bronze",
+            2,
+        )
+    panel(-24, [(1, 14), (4, 18), (16, 22), (11, 18)], "Ivory", 2)
 lozenge(-24, 0, 0, 6, 29, 8, "Ivory")
 lozenge(-29, 0, 16, 4, 10, 2, "Amber")
 export("Crown")

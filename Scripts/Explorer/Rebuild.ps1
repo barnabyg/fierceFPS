@@ -16,7 +16,7 @@ foreach ($file in 'Seat.fbx', 'Mantle.fbx', 'Hood.fbx', 'Grain.png') {
 }
 Invoke-Step -Name Import -Exe "$engine/Binaries/Win64/UnrealEditor-Cmd.exe" -ArtImport -LogDirectory $logs -Arguments @(
     "$stage/Art.uproject", '-EnablePlugins=PythonScriptPlugin,EditorScriptingUtilities', '-run=pythonscript',
-    "-script=$PSScriptRoot/import_mesh.py", '-unattended', '-nullrhi', '-stdout', '-FullStdOutLogOutput',
+    "-script=$PSScriptRoot/import_mesh.py", '-unattended', '-AllowCommandletRendering', '-RenderOffscreen', '-stdout', '-FullStdOutLogOutput',
     '-ini:Engine:[ConsoleVariables]:Interchange.FeatureFlags.Import.FBX=0'
 )
 New-Item -ItemType Directory -Force "$root/Content/Explorer" | Out-Null
