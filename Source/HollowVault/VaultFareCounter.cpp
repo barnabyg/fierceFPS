@@ -7,7 +7,14 @@
 
 namespace
 {
-const FName Wares[] = {TEXT("Potion"), TEXT("RootDraught"), TEXT("Dagger")};
+const TPair<FName, int32> OpeningStock[] = {
+    {TEXT("Potion"), 1}, {TEXT("RootDraught"), 1}, {TEXT("Dagger"), 1}};
+}
+
+FVaultStockSnapshot::FVaultStockSnapshot()
+{
+	for (const auto& Ware : OpeningStock)
+		Quantities.Add(Ware.Key, Ware.Value);
 }
 
 AVaultFareCounter::AVaultFareCounter()
@@ -48,12 +55,13 @@ FVaultPage AVaultFareCounter::Page() const
 	else if (List == EList::Buy)
 	{
 		View.Title = TEXT("Buy from Mara");
-		for (FName Id : Wares)
+		for (const auto& Ware : OpeningStock)
 		{
+			const FName Id = Ware.Key;
 			const auto& Item = *UVaultInventory::FindItem(Id);
 			View.Rows.Add(FString::Printf(TEXT("%s   x%d"), *Item.Label, Stock.Quantities.FindRef(Id)));
 		}
-		const FName Id = Wares[Selected];
+		const FName Id = OpeningStock[Selected].Key;
 		const int32 Price = UVaultInventory::FindItem(Id)->BaseValue;
 		const int32 Count = Stock.Quantities.FindRef(Id);
 		View.Body += FString::Printf(TEXT("\n%d marks each   /   %d in stock."), Price, Count);
@@ -92,7 +100,7 @@ FVaultPage AVaultFareCounter::Page() const
 }
 void AVaultFareCounter::Select(int32 Delta)
 {
-	const int32 Rows = List == EList::Buy    ? UE_ARRAY_COUNT(Wares)
+	const int32 Rows = List == EList::Buy    ? UE_ARRAY_COUNT(OpeningStock)
 	                   : List == EList::Sell ? Customer->Stacks().Num()
 	                                         : 2;
 	Selected = FMath::Clamp(Selected + Delta, 0, FMath::Max(0, Rows - 1));
@@ -107,14 +115,14 @@ void AVaultFareCounter::Confirm()
 	}
 	if (List == EList::Buy)
 	{
-		const FName Id = Wares[Selected];
-		int32& Quantity = Stock.Quantities.FindChecked(Id);
-		if (Quantity <= 0 || Stock.Purchased == MAX_int32)
+		const FName Id = OpeningStock[Selected].Key;
+		int32* Quantity = Stock.Quantities.Find(Id);
+		if (!Quantity || *Quantity <= 0 || Stock.Purchased == MAX_int32)
 			return;
 		const FName Instance(TEXT("Mara.Purchase"), Stock.Purchased + 1);
 		if (Customer->BuyUnit(Id, Instance))
 		{
-			--Quantity;
+			--*Quantity;
 			++Stock.Purchased;
 		}
 	}

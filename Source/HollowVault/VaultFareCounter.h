@@ -7,7 +7,8 @@
 
 struct FVaultStockSnapshot
 {
-	TMap<FName, int32> Quantities = {{TEXT("Potion"), 1}, {TEXT("RootDraught"), 1}, {TEXT("Dagger"), 1}};
+	FVaultStockSnapshot();
+	TMap<FName, int32> Quantities;
 	int32 Purchased = 0;
 };
 
