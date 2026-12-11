@@ -26,6 +26,22 @@ Follow the mural through to the Bell Cistern. Just inside, the stone plinth on t
 
 In the treasury, take the Namesake and inspect it before using the outer gate. Its details show **Quest item** and **60 marks each**. The Field journal and the passenger roll from the Ferry Grave also carry the quest designation. For catalogue additions, set `BaseValue` to the whole-number appraisal for one unit and set `bQuestItem=True` on protected story objects. The purse belongs to the player's pack and restores with it on retry.
 
+## Trade at the Tollhouse
+
+From the repository root, start a fresh game with the [Windows prerequisites](../README.md#play-on-windows).
+
+```powershell
+pwsh -File ./Scripts/Game.ps1 Play
+```
+
+Take the Field journal, Rowan tonic and Sunbrand at camp. Draw Sunbrand with R. Solve the mural and collect the bronze ferry fitting beside the dagger in the Bell Cistern. Follow the Tollhouse sign. Face the bronze pan on Mara's oak counter, to the right of the boarding tally, and press E.
+
+Choose **Sell**, highlight the fitting and check the offer of 5 marks. Esc backs out before the exchange. Open Sell again and press E on the fitting. Your purse should read 15 marks. Try the journal and the equipped sword. Each row explains why Mara cannot buy it.
+
+Return with Esc and choose **Buy**. Mara opens with one Rowan tonic at 8 marks, one Stamina draught at 6 and one spare Cistern dagger at 20. Pick a row with Up or Down. E or Enter transfers one unit. Buy both provisions and check the remaining mark. Try the empty tonic row and the unaffordable dagger. Close the counter with Esc twice, then press Tab. Expect two tonic doses, one draught and the same balance. Sell one tonic. Expect 5 marks, one dose in your pack and one tonic back on Mara's shelf when you reopen Buy.
+
+The counter buys spare goods for half their whole-number appraisal, rounded down. A particular equipped weapon or shield stays protected while another copy of the same item can be sold. Quest items stay in the pack.
+
 ## Level increases
 
 To review both rewards and retry, use the Windows prerequisites above. From the repository root run

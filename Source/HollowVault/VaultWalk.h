@@ -18,6 +18,8 @@ void QueueHound(FAutomationTestBase& Test);
 void QueueDaggerHound(FAutomationTestBase& Test);
 // From the seal with an empty pack. Tests the lock and retrieves Sunbrand before victory.
 void QueueEncounter(FAutomationTestBase& Test);
+// Dodge the marked dive in the Registry gallery and counterattack.
+void QueueInkMoth(FAutomationTestBase& Test);
 // From the Tollhouse entrance aisle. Learn the rite and ride the lift back to the same aisle.
 void QueueRegistry(FAutomationTestBase& Test);
 // From the keeper landing with Sunbrand drawn. Ends inside the treasury facing +X.

@@ -3,7 +3,7 @@
 #include "VaultWalk.h"
 #include "VaultWalkSteps.h"
 
-namespace
+namespace BelfryWalk
 {
 using namespace VaultWalk;
 using S = EStep;
@@ -48,12 +48,13 @@ void QueueBell(FAutomationTestBase& Test)
 	                                 {S::Prompt, 0, TEXT("[E] Read the roll and toll the burial bell")}};
 	QueueSteps(Test, Approach);
 }
-} // namespace
+} // namespace BelfryWalk
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FBelfryTest, "HollowVault.Belfry",
                                  EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
 bool FBelfryTest::RunTest(const FString&)
 {
+	using namespace BelfryWalk;
 	QueueTollhouse(*this);
 	QueueFerry(*this);
 	QueueThreshold(*this);
@@ -107,6 +108,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FBelfryRelicTest, "HollowVault.RelicBelfry",
                                  EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
 bool FBelfryRelicTest::RunTest(const FString&)
 {
+	using namespace BelfryWalk;
 	QueueTollhouse(*this);
 	static const FStep Direct[] = {
 	    {S::Y, 0}, {S::X, 6080}, {S::Fight, 0, TEXT("Vault hound")}, {S::Y, 0}, {S::X, 7500}};

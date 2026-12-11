@@ -1,6 +1,7 @@
 #include "VaultGameMode.h"
 #include "VaultStonework.h"
 #include "VaultSpeaker.h"
+#include "VaultFareCounter.h"
 #include "Components/TextRenderComponent.h"
 #include "VaultDoor.h"
 #include "VaultBelfry.h"
@@ -295,6 +296,8 @@ void AVaultGameMode::BuildRoutes()
 	BuildRegistry();
 	auto* Clerk = GetWorld()->SpawnActor<AVaultSpeaker>(FVector(4210, -1600, 0), FRotator(0, 90, 0));
 	Clerk->SetUpMara();
+	GetWorld()->SpawnActor<AVaultFareCounter>(FVector(4320, -1490, 94), FRotator::ZeroRotator);
+	Rooms.Sign({4320, -1460, 66}, TEXT("FARES"), 12);
 	auto* Hound = GetWorld()->SpawnActor<AVaultHound>(FVector(4055, 0, 43), FRotator(0, 180, 0));
 	Hound->Life->RewardSource = TEXT("Cistern.Hound");
 	Rooms.Bridge();

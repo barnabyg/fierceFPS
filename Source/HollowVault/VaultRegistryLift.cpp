@@ -4,6 +4,8 @@
 #include "GameFramework/PlayerController.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "Kismet/GameplayStatics.h"
+#include "Sound/SoundBase.h"
 #include "Materials/MaterialInterface.h"
 #include "UObject/ConstructorHelpers.h"
 
@@ -31,6 +33,13 @@ AVaultRegistryLift::AVaultRegistryLift()
 	Part(TEXT("Brake grip"), {-65, 80, 106}, {38, 30, 10}, Brass.Object);
 	Weight = Part(TEXT("Counterweight"), {-98, 107, -80}, {23, 21, 58}, Iron.Object);
 	Chain = Part(TEXT("Weight chain"), {-98, 107, 145}, {4, 4, 392}, Brass.Object);
+	Rope = Part(TEXT("Lift rope"), {-98, 40, 145}, {4, 4, 392}, Oak.Object);
+	Rope->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Sheave = Part(TEXT("Overhead sheave"), {-98, 73, 680}, {100, 100, 100}, Iron.Object);
+	Sheave->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Registry/CageSheave.CageSheave")));
+	Sheave->EmptyOverrideMaterials();
+	Sheave->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	BrakeSound = LoadObject<USoundBase>(nullptr, TEXT("/Game/Puzzle/Grind.Grind"));
 }
 float AVaultRegistryLift::Destination() const
 {
@@ -46,6 +55,11 @@ void AVaultRegistryLift::PositionCage()
 	const float Length = 700 - WeightZ - 29;
 	Chain->SetRelativeLocation({-98, 107, 700 - Length / 2 - State.Height});
 	Chain->SetRelativeScale3D({.04, .04, Length / 100});
+	Sheave->SetRelativeLocation({-98, 73, 680 - State.Height});
+	Sheave->SetRelativeRotation(FRotator(0, 0, FMath::RadiansToDegrees(State.Height / 34.f)));
+	const float RopeLength = 680 - State.Height;
+	Rope->SetRelativeLocation({-98, 40, RopeLength / 2});
+	Rope->SetRelativeScale3D({.04, .04, RopeLength / 100});
 }
 void AVaultRegistryLift::Restore(const FVaultLiftState& Saved)
 {
@@ -72,6 +86,7 @@ void AVaultRegistryLift::Use(APawn& User)
 {
 	if (State.Height != Destination() || !IsAboard(&User))
 		return;
+	UGameplayStatics::PlaySoundAtLocation(this, BrakeSound, GetActorLocation(), .65f, .64f);
 	State.bReleased = true;
 	State.bDescending = !State.bDescending;
 	SetActorTickEnabled(true);

@@ -64,6 +64,7 @@ class AVaultSpeaker : public AActor, public IVaultInteraction
 public:
 	AVaultSpeaker();
 	void SetUpMara();
+	void DressBellTender();
 	void Tick(float DeltaSeconds) override;
 	FVaultOffer Offer() const override;
 	void Use(APawn& User) override;
@@ -75,4 +76,8 @@ private:
 	TObjectPtr<USceneComponent> Chest;
 	UPROPERTY()
 	TObjectPtr<USceneComponent> Neck;
+	UPROPERTY()
+	TObjectPtr<class UStaticMeshComponent> MantleMesh;
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> HeadMesh;
 };

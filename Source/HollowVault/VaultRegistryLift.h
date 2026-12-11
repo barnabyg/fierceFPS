@@ -36,5 +36,11 @@ private:
 	TObjectPtr<UStaticMeshComponent> Weight;
 	UPROPERTY()
 	TObjectPtr<UStaticMeshComponent> Chain;
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> Sheave;
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> Rope;
+	UPROPERTY()
+	TObjectPtr<class USoundBase> BrakeSound;
 	FVaultLiftState State;
 };

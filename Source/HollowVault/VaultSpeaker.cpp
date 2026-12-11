@@ -43,10 +43,11 @@ AVaultSpeaker::AVaultSpeaker()
 		ConstructorHelpers::FObjectFinder<UStaticMesh> Asset(
 		    *FString::Printf(TEXT("/Game/Explorer/%s.%s"), Name, Name));
 		Mesh->SetStaticMesh(Asset.Object);
+		return Mesh;
 	};
 	Part(TEXT("Seat"), RootComponent, 0);
-	Part(TEXT("Mantle"), Chest, 49);
-	Part(TEXT("Hood"), Neck, 95);
+	MantleMesh = Part(TEXT("Mantle"), Chest, 49);
+	HeadMesh = Part(TEXT("Hood"), Neck, 95);
 	Conversation.Speaker = TEXT("Runa");
 	Conversation.Lines.Add(Greeting,
 	                       FVaultLine{TEXT("Mind the blood. I can still read the old marks, but I "
@@ -96,6 +97,20 @@ void AVaultSpeaker::SetUpMara()
 	Hat({7, 0, 27}, {.405, .385, .025}, TEXT("/Game/Vault/M_Bronze.M_Bronze"));
 }
 
+void AVaultSpeaker::DressBellTender()
+{
+	auto Wear = [this](USceneComponent* Joint, const TCHAR* Asset) {
+		auto* Mesh = NewObject<UStaticMeshComponent>(this);
+		Mesh->SetupAttachment(Joint);
+		Mesh->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, Asset));
+		Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Mesh->RegisterComponent();
+	};
+	MantleMesh->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Registry/EddaGown.EddaGown")));
+	HeadMesh->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Registry/EddaHead.EddaHead")));
+	Wear(Chest, TEXT("/Game/Registry/EddaVestment.EddaVestment"));
+	Wear(Neck, TEXT("/Game/Registry/EddaFillet.EddaFillet"));
+}
 void AVaultSpeaker::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
