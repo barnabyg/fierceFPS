@@ -15,3 +15,9 @@ After the Warden falls, approach the bronze pull near the far wall and press **E
 The keeper still guards the treasury. Inspect the Namesake in your pack and carry it through the outer gate. After the rite, both the relic and Runa's ending name Ivar. You can also take the relic first, walk back to the Tollhouse and complete the crossing. To see the ordinary ending, follow the cistern's east stair or take the armoury and chapel route, then leave with the relic.
 
 **Retry check.** Complete the rite, take the stair and let the bridge hound defeat you before reaching the keeper approach. Press **Enter**. The Warden is standing again, the rope hangs slack and the stair is closed. After you toll the bell and reach the keeper approach, retry keeps the restored crossing. The controller scenarios `HollowVault.Belfry` and `HollowVault.RelicBelfry` exercise these routes, including two successive Belfry retries and a return from the treasury with the relic already in the pack.
+
+| Inside the Mourning Belfry | Back at the fare counter |
+| --- | --- |
+| ![The Bell Warden beneath the burial bell, with a stone pier at the edge of the player's view](BelfryWarden.jpg) | ![Mara and her tally at the counter, with the open Belfry door behind her](BelfryMara.jpg) |
+
+These 1280 × 720 editor captures come from `HollowVault.RelicBelfry` with `-CaptureBelfry`.

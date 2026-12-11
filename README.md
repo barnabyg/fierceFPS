@@ -50,6 +50,18 @@ Speak to Runa and move between replies. Take the books, open the pack with Tab, 
 
 For a first visit, try finishing with just the in-game clues. For a short pause check, speak to Runa and press Esc twice. The first press should return to the camp and the second should pause. Resume, look around and walk to the table. Repeat during the encounter and check that you take no damage until you resume. Leaving with the relic should show **Adventure complete**.
 
+## The Last Crossing
+
+Ask Runa about her journey. Six optional rooms beyond the Bell Cistern explore the fate of the valley’s last ferry. At the old fare counter, Mara trades provisions and buys salvage. You can still bring the Namesake home by either original route.
+
+For a first visit, use the Windows prerequisites above. From the repository root in PowerShell 7, build and launch a fresh packaged game with one command.
+
+```powershell
+pwsh -File ./Scripts/Game.ps1 Package -Tests HollowVault.Crab -Launch
+```
+
+You should start at Runa’s fire with 10 marks in the pack. Follow whichever lead interests you and try to bring the relic home. An observer can use the [first-visit sheet and packaged encounter results](docs/last-crossing-review.md). The [Tollhouse](docs/tollhouse.md), [Registry](docs/registry.md) and [Belfry](docs/belfry.md) walkthroughs contain spoilers.
+
 The direct stair and the optional armoury and chapel meet at the Bridge of Names. Both lead to the keeper and the Namesake. For spoilers, see the [two route scenarios and expansion playtest](docs/routes.md). Earlier captures and authoring examples are in the [original adventure review](docs/adventure.md).
 
 ## Development rooms and systems
