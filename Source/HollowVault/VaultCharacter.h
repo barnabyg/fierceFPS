@@ -5,6 +5,22 @@
 #include "VaultInventory.h"
 #include "VaultCharacter.generated.h"
 
+struct FVaultExperience
+{
+	static constexpr int32 Threshold = 100;
+	static constexpr int32 Cap = 3;
+	TSet<FName> Awards;
+	int32 XP = 0;
+	int32 Pending = 0;
+	int32 MaxHealth = 100, MaxStamina = 100;
+
+	int32 Level() const
+	{
+		return 1 + XP / Threshold;
+	}
+	FString Description() const;
+};
+
 UCLASS()
 class HOLLOWVAULT_API AVaultCharacter : public ACharacter
 {
@@ -12,6 +28,12 @@ class HOLLOWVAULT_API AVaultCharacter : public ACharacter
 
 public:
 	AVaultCharacter();
+	void AwardExperience(FName Source, int32 Amount);
+	FString LevelNotice() const;
+	const FVaultExperience& Experience() const
+	{
+		return Progression;
+	}
 	int32 Health() const
 	{
 		return HitPoints;
@@ -54,6 +76,8 @@ public:
 	FVaultPage MenuPage() const;
 
 private:
+	FVaultExperience Progression, SavedProgression;
+	double NoticeLevelUntil = 0;
 	TWeakObjectPtr<AVaultKeeper> Encounter;
 	FVaultPackSnapshot SavedPack;
 	TArray<TWeakObjectPtr<class AVaultPickup>> Available;
@@ -111,6 +135,7 @@ private:
 	TObjectPtr<UStaticMeshComponent> Held;
 	float Stride = 0;
 	float Motion = 0;
+	void ChooseIncrease(FKey Key);
 	void ToggleInventory();
 	void PreviousCategory();
 	void NextCategory();

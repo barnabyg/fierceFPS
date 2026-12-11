@@ -21,6 +21,7 @@ Allow time for the first build and shaders. Click the game window to capture the
 | Walk and look | WASD and mouse. Hold left Shift to sprint or left Ctrl to crouch. Space jumps. |
 | Talk, take or operate | Aim the centre dot at something nearby and press E. |
 | Pack and conversation | Tab opens the pack. Up and Down select. E or Enter confirms. Esc backs out one screen. The pack leaves the world running. |
+| Level increase | In the open pack, press 1 for +10 maximum health or 2 for +10 maximum stamina. You can save either choice for later. |
 | Weapons | Take a weapon, equip it in Tab, then press R to draw or stow. Click left to strike, hold and release for a stronger strike, or hold right to block from any direction. |
 | Pause and retry | Esc in the world pauses and shows controls. Esc resumes. Q while paused quits. After defeat press Enter to retry. The checkpoint lasts only for this session. |
 

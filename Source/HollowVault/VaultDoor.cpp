@@ -15,7 +15,18 @@ void AVaultDoor::Configure(UStaticMesh* Mesh, float Height, FString LockedReason
 	Panel->SetStaticMesh(Mesh);
 	ClosedZ = GetActorLocation().Z;
 	Travel = Height;
-	LockReason = MoveTemp(LockedReason);
+	InitialLockReason = MoveTemp(LockedReason);
+	LockReason = InitialLockReason;
+}
+void AVaultDoor::RestoreClosed()
+{
+	bOpening = false;
+	Progress = 0;
+	LockReason = InitialLockReason;
+	FVector Position = GetActorLocation();
+	Position.Z = ClosedZ;
+	SetActorLocation(Position);
+	SetActorTickEnabled(false);
 }
 FVaultOffer AVaultDoor::Offer() const
 {

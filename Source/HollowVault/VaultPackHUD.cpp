@@ -41,19 +41,22 @@ void AVaultHUD::DrawPack(const FVaultPage& Page)
 		Line(Edge, 2, Edge + 12 * Inward, 14, Gold);
 		Line(Edge, 518, Edge + 12 * Inward, 506, Rule);
 	}
-	Label(Page.Title, 30, 18, 2.65f, Paper, 365);
+	Label(Page.Title, 30, 9, 2.4f, Paper, 365);
+	Label(Pack.Progress, 32, 56, 1.f, Gold, 485);
 	Label(TEXT("Main hand   ") + Pack.MainHand, 246, 27, 1.f, Gold, 265);
 	const auto Vitals = Resources();
-	auto Meter = [&](const FString& Name, float Value, int32 L, FLinearColor Fill) {
+	auto Meter = [&](const FString& Name, float Value, int32 Maximum, int32 L, FLinearColor Fill) {
 		Label(Name, L, 27, .95f, Muted, 93);
-		const FString Number = FString::FromInt(FMath::CeilToInt(Value));
-		Label(Number, L + 150 - Width(Number, 1), 25, 1, Paper, 42);
+		const FString Number = FString::Printf(TEXT("%d/%d"), FMath::CeilToInt(Value), Maximum);
+		Label(Number, L + 150 - Width(Number, 1), 25, 1, Paper, 75);
 		Box(L, 52, 150, 4, Rule);
-		Box(L, 52, 1.5f * Value, 4, Fill);
+		Box(L, 52, 150 * Value / Maximum, 4, Fill);
 	};
-	Meter(TEXT("HEALTH"), Vitals.Health, 535, FLinearColor(.71f, .24f, .18f));
-	Meter(Vitals.bExhausted ? TEXT("EXHAUSTED") : TEXT("STAMINA"), Vitals.Stamina, 720,
+	Meter(TEXT("HEALTH"), Vitals.Health, Vitals.MaxHealth, 535, FLinearColor(.71f, .24f, .18f));
+	Meter(Vitals.bExhausted ? TEXT("EXHAUSTED") : TEXT("STAMINA"), Vitals.Stamina, Vitals.MaxStamina, 720,
 	      FLinearColor(.43f, .64f, .41f));
+
+	Label(Pack.ChoiceHelp, 535, 62, .95f, Gold, 335);
 
 	Label(Pack.Filter.ToUpper(), 32, 108, 1.12f, Gold, 245);
 	const FString Count = FString::Printf(TEXT("%d / %d"), Page.Rows.Num(), Pack.TotalStacks);

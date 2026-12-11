@@ -111,6 +111,10 @@ public:
 	bool Collect(const FVaultStack& Stack);
 	bool Has(FName Item) const;
 	bool Consume(FName Item);
+	bool IsReading() const
+	{
+		return Leaf != INDEX_NONE;
+	}
 	FVaultPage Page() const override;
 	void Select(int32 Delta) override;
 	void ChangeCategory(int32 Delta);

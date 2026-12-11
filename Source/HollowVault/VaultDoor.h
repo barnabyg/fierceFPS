@@ -11,6 +11,7 @@ class AVaultDoor : public AActor, public IVaultInteraction
 public:
 	AVaultDoor();
 	void Open();
+	void RestoreClosed();
 	void Unlock()
 	{
 		LockReason.Reset();
@@ -28,7 +29,7 @@ private:
 	UPROPERTY()
 	TObjectPtr<UStaticMeshComponent> Panel;
 	void Tick(float DeltaSeconds) override;
-	FString LockReason;
+	FString LockReason, InitialLockReason;
 	double ClosedZ = 0;
 	float Travel = 0;
 	float Progress = 0;

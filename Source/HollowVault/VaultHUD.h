@@ -9,6 +9,7 @@ struct FVaultMeters
 	int32 Health = 100;
 	float Stamina = 100;
 	bool bExhausted = false;
+	int32 MaxHealth = 100, MaxStamina = 100;
 };
 UCLASS()
 class AVaultHUD : public AHUD
@@ -17,6 +18,7 @@ class AVaultHUD : public AHUD
 public:
 	FVaultMeters Resources() const;
 	FVaultPage MenuPage() const;
+	FString LevelNotice() const;
 	FString CombatPrompt() const;
 	FString InteractionPrompt() const;
 	void DrawHUD() override;

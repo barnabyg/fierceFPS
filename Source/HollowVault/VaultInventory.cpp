@@ -140,6 +140,10 @@ FVaultPage UVaultInventory::Page() const
 	const auto* MainHand = FindItem(Equipped);
 	Details.MainHand = MainHand ? MainHand->Label : TEXT("Empty");
 	Details.TotalStacks = Owned.Num();
+	const auto* Hero = CastChecked<AVaultCharacter>(GetOwner());
+	Details.Progress = Hero->Experience().Description();
+	if (Hero->Experience().Pending)
+		Details.ChoiceHelp = TEXT("1   +10 max health       2   +10 max stamina");
 	Details.Filter = CategoryFilter.IsEmpty() ? TEXT("All items") : CategoryFilter;
 	if (Owned.IsEmpty())
 	{
@@ -179,7 +183,7 @@ FVaultPage UVaultInventory::Page() const
 	{
 		Details.Attribute = FString::Printf(TEXT("+%d health per dose"), Item.Healing);
 		View.Body += FString::Printf(TEXT(" Restores up to %d health."), Item.Healing);
-		if (CastChecked<AVaultCharacter>(GetOwner())->Health() == 100)
+		if (Hero->Health() >= Hero->Experience().MaxHealth)
 			View.Body += TEXT(" Your health is full.");
 		else
 			Details.Action = TEXT("Drink");

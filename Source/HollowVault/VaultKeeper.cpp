@@ -65,7 +65,13 @@ void AVaultKeeper::BeginPlay()
 void AVaultKeeper::ResetEncounter()
 {
 	if (Phase == EPhase::Fallen)
-		return;
+	{
+		SetActorHiddenInGame(false);
+		SetActorTickEnabled(true);
+		SetActorEnableCollision(true);
+		if (Gate)
+			Gate->RestoreClosed();
+	}
 	SetActorLocationAndRotation(Home, (-Approach).Rotation());
 	Life->Health = Form.Health;
 	Lift = Flinch = Breath = 0;
@@ -92,6 +98,8 @@ void AVaultKeeper::React(int32 Remaining, int32 Stagger)
 	if (Remaining)
 		return;
 	Enter(EPhase::Fallen);
+	if (auto* Hero = Cast<AVaultCharacter>(UGameplayStatics::GetPlayerCharacter(this, 0)))
+		Hero->AwardExperience(TEXT("Keeper"), 100);
 	SetActorEnableCollision(false);
 	Call(FallSound);
 	if (Gate)

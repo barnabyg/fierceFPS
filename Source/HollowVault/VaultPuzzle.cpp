@@ -1,5 +1,6 @@
 #include "VaultPuzzle.h"
 #include "VaultDoor.h"
+#include "VaultCharacter.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -115,6 +116,8 @@ void AVaultPuzzle::CheckMarks()
 		if (!Pillar->Matches())
 			return;
 	bSolved = true;
+	if (auto* Hero = Cast<AVaultCharacter>(UGameplayStatics::GetPlayerCharacter(this, 0)))
+		Hero->AwardExperience(TEXT("Mural"), 100);
 	Passage->Unlock();
 	Passage->Open();
 	PlayStone(this, Lift, GetActorLocation() + FVector(-40, 0, 150), 1.5f);
