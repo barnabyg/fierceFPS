@@ -6,7 +6,7 @@ From the repository root on Windows with Unreal 5.9 installed, run this in Power
 pwsh -File ./Scripts/Game.ps1 Play
 ```
 
-At Mara�s counter, read the twelve notches on the boarding tally. Take the signed Registry door at the back of the Tollhouse. Carry the free Sunbrand from the Bell Cistern. The Ink Moth roosts among the earlier sailing records. When you hear its accelerating wingbeats, look for the wing-shaped ink on the floor. Step clear, turn back and strike while the moth rests on the marked spot. Two quick Sunbrand cuts defeat it, and the encounter awards 25 XP within the existing level cap.
+Take Sunbrand from the camp table before leaving for the Bell Cistern. At Mara�s counter, read the twelve notches on the boarding tally. Take the signed Registry door at the back of the Tollhouse. The Ink Moth roosts among the earlier sailing records. When you hear its accelerating wingbeats, look for the wing-shaped ink on the floor. Step clear, turn back and strike while the moth rests on the marked spot. Two quick Sunbrand cuts defeat it, and the encounter awards 25 XP within the existing level cap.
 
 Inspect the burial tablets at the far end of the gallery. Compare the ruled spaces with the tally and read when the barrow was sealed.
 
