@@ -1,6 +1,6 @@
 # Issue tracker: GitHub
 
-Track issues and specs in barnabyg/fierceFPS. Prefer the connected GitHub app for supported operations. The commands below show CLI equivalents.
+Track issues and specs in barnabyg/fierceRPG. Prefer the connected GitHub app for supported operations. The commands below show CLI equivalents.
 
 ## Conventions
 
