@@ -9,12 +9,26 @@ bool FTradeBuyTest::RunTest(const FString&)
 	using namespace VaultWalk;
 	using S = EStep;
 	QueueTollhouse(*this);
-	// Use every camp and fixture dose so the last drink must come from the counter.
+	// Use the camp dose after one dive and return to Mara wounded from the next.
 	static const FStep DrinkCampDose[] = {
-	    {S::FixtureWound}, {S::Pack},       {S::SelectItem, 0, TEXT("Rowan tonic")},
-	    {S::Use},          {S::FullHealth}, {S::Pack}};
-	for (int32 Dose = 0; Dose < 3; ++Dose)
-		QueueSteps(*this, DrinkCampDose);
+	    {S::X, 4050},
+	    {S::Y, -1870},
+	    {S::X, 4250},
+	    {S::Y, -2790},
+	    {S::RememberHealth},
+	    {S::Exposed, 0, TEXT("The moth wounds the explorer")},
+	    {S::Pack},
+	    {S::SelectItem, 0, TEXT("Rowan tonic")},
+	    {S::Use},
+	    {S::FullHealth},
+	    {S::MissingItem, 0, TEXT("Rowan tonic")},
+	    {S::Pack},
+	    {S::RememberHealth},
+	    {S::Exposed, 0, TEXT("A second dive leaves a wound for the purchased tonic")},
+	    {S::Y, -1870},
+	    {S::X, 4050},
+	    {S::Y, -1390}};
+	QueueSteps(*this, DrinkCampDose);
 	static const FStep Counter[] = {{S::X, 4320},
 	                                {S::AimAt, 0, TEXT(""), {4320, -1490, 99}},
 	                                {S::Prompt, 0, TEXT("[E] Trade with Mara")},
@@ -46,7 +60,6 @@ bool FTradeBuyTest::RunTest(const FString&)
 	                                {S::ReadText, 0, TEXT("0 in stock")},
 	                                {S::Dismiss},
 	                                {S::Dismiss},
-	                                {S::FixtureWound},
 	                                {S::Pack},
 	                                {S::SelectItem, 0, TEXT("Rowan tonic")},
 	                                {S::MenuRow, 0, TEXT("Rowan tonic   x1")},
