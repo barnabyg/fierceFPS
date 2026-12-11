@@ -31,7 +31,7 @@ See the [full route review, timings and authoring examples](docs/adventure.md) f
 
 ## Development rooms and systems
 
-Normal play connects the [camp](docs/camp.md), [mural](docs/puzzle.md), [Bell Cistern and its two routes](docs/routes.md), [keeper](docs/guardian.md) and [treasury](docs/treasury.md). The [explorer](docs/dialogue.md), [pack](docs/inventory.md), [equipment](docs/equipment.md), [combat](docs/combat.md), [resources](docs/resources.md) and [retry](docs/retry.md) guides include focused checks. Use `Play -OpenVault` for the [open gallery](docs/architecture.md).
+Normal play connects the [camp](docs/camp.md), [mural](docs/puzzle.md), [Bell Cistern and its two routes](docs/routes.md), [Vault hound](docs/hound.md), [keeper](docs/guardian.md) and [treasury](docs/treasury.md). The [explorer](docs/dialogue.md), [pack](docs/inventory.md), [equipment](docs/equipment.md), [combat](docs/combat.md), [resources](docs/resources.md) and [retry](docs/retry.md) guides include focused checks. Use `Play -OpenVault` for the [open gallery](docs/architecture.md).
 
 ### Play the traversal room
 

@@ -1,5 +1,6 @@
 #include "VaultGameMode.h"
 #include "VaultDoor.h"
+#include "VaultHound.h"
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -234,6 +235,8 @@ void AVaultGameMode::BuildRoutes()
 	const FRouteStonework Rooms{*Room, Block, Kit.FindChecked(TEXT("Cylinder")),
 	                            Kit.FindChecked(TEXT("Cone"))};
 	Rooms.Cistern();
+	auto* Hound = GetWorld()->SpawnActor<AVaultHound>(FVector(4055, 0, 43), FRotator(0, 180, 0));
+	Hound->AwardId = TEXT("Cistern.Hound");
 	Rooms.Bridge();
 	Rooms.Armoury();
 	Rooms.Chapel();
