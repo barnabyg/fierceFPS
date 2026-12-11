@@ -67,6 +67,8 @@ for name, colour, metallic, roughness in (
     lib.save_loaded_asset(mat)
 
 names: tuple[str, ...] = ("Trestle", "FieldBook", "Flask", "Sunbrand")
+if "-AxeAssets" in u.SystemLibrary.get_command_line():
+    names = ("HandAxe", "HeldAxe")
 if "-DaggerAssets" in u.SystemLibrary.get_command_line():
     names = ("Dagger", "HeldDagger")
 if "-TreasuryAssets" in u.SystemLibrary.get_command_line():

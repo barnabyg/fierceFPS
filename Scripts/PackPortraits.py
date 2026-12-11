@@ -74,7 +74,9 @@ def portrait(name, view, roll):
     bpy.ops.render.render(write_still=True)
 
 
-if "--dagger" in sys.argv:
+if "--axe" in sys.argv:
+    portrait("HandAxe", (0.15, -0.35, 1), -34)
+elif "--dagger" in sys.argv:
     portrait("Dagger", (0, -0.45, 1), -38)
 else:
     portrait("FieldBook", (0.45, -0.68, 1), -16)

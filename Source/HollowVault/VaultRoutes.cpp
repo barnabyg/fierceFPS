@@ -1,6 +1,7 @@
 #include "VaultGameMode.h"
 #include "VaultDoor.h"
 #include "VaultHound.h"
+#include "VaultPickup.h"
 #include "VaultSentinel.h"
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -264,6 +265,8 @@ void AVaultGameMode::BuildRoutes()
 	Rooms.Bridge();
 	Rooms.Armoury();
 	Rooms.Rack();
+	auto* Axe = GetWorld()->SpawnActor<AVaultPickup>(FVector(5090, 1940, 82), FRotator::ZeroRotator);
+	Axe->Configure({TEXT("Armoury.HandAxe"), TEXT("Axe"), 1});
 	auto* Grille = GetWorld()->SpawnActor<AVaultDoor>(FVector(5150, 1800, 0), FRotator::ZeroRotator);
 	Grille->Configure(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Armoury/RackGrille.RackGrille")), 242,
 	                  TEXT("Bound to the sentinel"));

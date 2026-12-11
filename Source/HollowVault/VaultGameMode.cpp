@@ -8,6 +8,7 @@
 #include "VaultPuzzle.h"
 #include "VaultCamp.h"
 #include "VaultPickup.h"
+#include "VaultSentinel.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Components/PointLightComponent.h"
@@ -53,6 +54,17 @@ void AVaultGameMode::InitGame(const FString& MapName, const FString& Options, FS
 		Exposure->Settings.MotionBlurAmount = 0;
 		auto* Sword = GetWorld()->SpawnActor<AVaultPickup>(FVector(3900, 1130, 83), FRotator::ZeroRotator);
 		Sword->Configure({TEXT("Practice.Sun"), TEXT("Sword"), 1});
+		auto* SparringPartner =
+		    GetWorld()->SpawnActor<AVaultSentinel>(FVector(5640, 1760, 96), FRotator(0, 180, 0));
+		SparringPartner->RewardXP = 0;
+		// Raking light picks out the axe bevel and the shield as it drops.
+		auto* PracticeLight = NewObject<UPointLightComponent>(SparringPartner);
+		PracticeLight->SetMobility(EComponentMobility::Movable);
+		PracticeLight->SetWorldLocation({5480, 1665, 221});
+		PracticeLight->SetIntensity(1350);
+		PracticeLight->SetLightColor({1.f, .78f, .51f});
+		PracticeLight->SetAttenuationRadius(480);
+		PracticeLight->RegisterComponent();
 		Start = GetWorld()->SpawnActor<APlayerStart>(FVector(4000, 1070, 100), FRotator(0, 90, 0));
 		return;
 	}
