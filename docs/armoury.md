@@ -20,6 +20,21 @@ The practice room has a fresh sentinel through the doorway beyond the rack. Leav
 
 ![Shield lowered after an axe hit](armoury-AxeOpening.jpg)
 
-In the adventure the armoury sentinel guards the same reward. The extra sparring partner appears only in the practice room.
+## Compare the shield and weapon block
 
-The Blender source in `Scripts/CarveArmoury.py` generates the articulated armour, shield, flanged mace, forge, grille and the two synthesised iron cues. The meshes use the vault's existing iron, bronze, hide, oak and stone materials. `HollowVault.Sentinel` checks the fight, XP, rack pickup and weapon comparison through player controls. The axe meshes come from `Scripts/CarveAxe.py`. Its portrait is a render of the rack mesh.
+Use the armoury launch command above. After the grille rises, take the **Round shield** from the middle of the rack. In the practice room a **Cistern dagger** lies at the right end. Take it for the weapon swap.
+
+1. In Tab select the shield and press E. Check that **Main hand** reads **Sunbrand** and **Off hand** reads **Round shield**. Equip the dagger, check both slots, then equip Sunbrand again. Close the pack and draw with R.
+2. Approach the practice sentinel with full stamina. Hold right mouse as the mace rises. The shield rises into view and kicks back when the mace lands. Health stays at 100 and stamina falls to 94.
+3. Step out of reach and open Tab. Use E on the selected shield to unequip it. With Sunbrand still drawn, return at full stamina and hold right mouse for the same overhead swing. Sunbrand catches the blow. Health stays at 100 and stamina falls to 85.
+4. The practice checkpoint just inside the sparring area records both slots and the resources you bring in. If you fall, press Enter and check the restored equipment in Tab.
+
+![The pack shows the shield and Sunbrand in separate slots](armoury-ShieldPack.jpg)
+
+![The shield raised against the incoming mace](armoury-ShieldGuard.jpg)
+
+![Impact pushes the shield and glove back and leaves 94 stamina](armoury-ShieldRecoil.jpg)
+
+The adventure uses the same shield and axe rewards. The extra sparring partner, spare dagger and sparring checkpoint belong to the practice room.
+
+The Blender source in `Scripts/CarveArmoury.py` generates the articulated armour, shield, flanged mace, forge, grille and the two synthesised iron cues. The meshes use the vault's existing iron, bronze, hide, oak and stone materials. `HollowVault.Sentinel` checks the fight, XP, rack pickup and weapon comparison through player controls. The axe meshes come from `Scripts/CarveAxe.py`. The round shield mesh comes from `Scripts/CarveShield.py`. Both pack portraits are renders of the rack meshes.

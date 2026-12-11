@@ -30,7 +30,6 @@ def portrait(name, view, roll):
         base = mat.name.split(".")[0]
         if base not in palette:
             continue
-        mat.use_nodes = True
         shader = mat.node_tree.nodes.get("Principled BSDF")
         shader.inputs["Base Color"].default_value = (*palette[base], 1)
         shader.inputs["Metallic"].default_value = (
@@ -77,6 +76,8 @@ def portrait(name, view, roll):
 if "--chapel" in sys.argv:
     palette["Glaze"] = (0.015, 0.27, 0.26)
     portrait("RootPhial", (0.4, -1, 0.32), -8)
+elif "--shield" in sys.argv:
+    portrait("RoundShield", (0.22, -0.53, 1), -16)
 elif "--axe" in sys.argv:
     portrait("HandAxe", (0.15, -0.35, 1), -34)
 elif "--dagger" in sys.argv:

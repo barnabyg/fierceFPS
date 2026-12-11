@@ -4,7 +4,7 @@
 struct FVaultPackDetails
 {
 	FString Filter, Category, Item, Portrait, Attribute, Action;
-	FString MainHand, Comparison;
+	FString MainHand, OffHand, Comparison;
 	FString Progress, ChoiceHelp;
 	int32 TotalStacks = 0;
 };

@@ -215,15 +215,39 @@ public:
 			++Stage;
 			break;
 		case 22:
-			Tap(EKeys::Tab);
+			Aim({5190, 1940, 82});
+			Next = Now + .2;
 			++Stage;
 			break;
 		case 23:
+			if (!Test.TestEqual(TEXT("The unlocked rack offers the round shield"), HUD->InteractionPrompt(),
+			                    FString(TEXT("[E] Take Round shield"))))
+				return true;
+			Tap(EKeys::E);
+			++Stage;
+			break;
+		case 24:
+			Aim({5250, 1940, 85});
+			Next = Now + .16;
+			++Stage;
+			break;
+		case 25:
+			if (!Test.TestEqual(TEXT("The sparring rack offers a dagger for the hand swap"),
+			                    HUD->InteractionPrompt(), FString(TEXT("[E] Take Cistern dagger"))))
+				return true;
+			Tap(EKeys::E);
+			++Stage;
+			break;
+		case 26:
+			Tap(EKeys::Tab);
+			++Stage;
+			break;
+		case 27:
 			Tap(EKeys::Down);
 			Next = Now + .6;
 			++Stage;
 			break;
-		case 24: {
+		case 28: {
 			const auto Pack = HUD->MenuPage().Pack;
 			Test.TestTrue(TEXT("Inspect the axe portrait and compare stagger against equipped Sunbrand"),
 			              Pack && Pack->Item == TEXT("Hand axe") && Pack->Portrait.Contains(TEXT("Axe")) &&
@@ -235,13 +259,13 @@ public:
 			++Stage;
 			break;
 		}
-		case 25:
+		case 29:
 			if (HUD->MenuPage().Pack)
 				Tap(EKeys::Tab);
 			if (Walk(5150, 1740))
 				++Stage;
 			break;
-		case 26:
+		case 30:
 			if (Walk(5440, 1760))
 			{
 				Aim({5640, 1760, 137});
@@ -249,89 +273,243 @@ public:
 				++Stage;
 			}
 			break;
-		case 27:
+		case 31:
 			Tap(EKeys::LeftMouseButton);
 			Next = Now + .22;
 			++Stage;
 			break;
-		case 28:
+		case 32:
 			if (!Test.TestTrue(TEXT("Fresh sentinel deflects Sunbrand before it swings"),
 			                   HUD->CombatPrompt().Contains(TEXT("Shield held"))))
 				return true;
 			Tap(EKeys::Tab);
 			++Stage;
 			break;
-		case 29:
+		case 33:
 			Tap(EKeys::Enter);
 			++Stage;
 			break;
-		case 30:
+		case 34:
 			Test.TestTrue(TEXT("Equipped axe starts stowed"), HUD->MenuPage().Body.Contains(TEXT("Stowed")));
 			Tap(EKeys::Tab);
 			++Stage;
 			break;
-		case 31:
+		case 35:
 			Tap(EKeys::R);
 			Next = Now + .72;
 			++Stage;
 			break;
-		case 32:
+		case 36:
 			Capture(TEXT("AxeReady.png"));
 			Tap(EKeys::LeftMouseButton);
 			Next = Now + .20;
 			++Stage;
 			break;
-		case 33:
+		case 37:
 			Test.TestTrue(TEXT("Axe is still winding up at Sunbrand contact time"),
 			              HUD->CombatPrompt().IsEmpty());
 			Next = Now + .24;
 			++Stage;
 			break;
-		case 34:
+		case 38:
 			if (!Test.TestTrue(TEXT("Axe breaks the raised shield from the same position"),
 			                   HUD->CombatPrompt().Contains(TEXT("Hit   34 health"))))
 				return true;
 			Next = Now + .09;
 			++Stage;
 			break;
-		case 35:
+		case 39:
 			Capture(TEXT("AxeOpening.png"));
 			Tap(EKeys::LeftMouseButton);
 			Next = Now + .08;
 			++Stage;
 			break;
-		case 36:
+		case 40:
 			Test.TestTrue(TEXT("Axe is still recovering when Sunbrand could swing again"),
 			              HUD->CombatPrompt().Contains(TEXT("Hit   34 health")));
 			Tap(EKeys::Tab);
 			++Stage;
 			break;
-		case 37:
+		case 41:
 			Tap(EKeys::Up);
 			++Stage;
 			break;
-		case 38:
+		case 42:
 			Tap(EKeys::Enter);
 			++Stage;
 			break;
-		case 39:
+		case 43:
 			Tap(EKeys::Tab);
 			++Stage;
 			break;
-		case 40:
+		case 44:
 			Tap(EKeys::R);
 			Next = Now + .68;
 			++Stage;
 			break;
-		case 41:
+		case 45:
 			Tap(EKeys::LeftMouseButton);
 			Next = Now + .24;
 			++Stage;
 			break;
-		default:
+		case 46:
 			Test.TestTrue(TEXT("Sunbrand lands through the opening created by the axe"),
 			              HUD->CombatPrompt().Contains(TEXT("Hit   14 health")));
+			Tap(EKeys::Tab);
+			++Stage;
+			break;
+		case 47:
+			Tap(EKeys::Down);
+			++Stage;
+			break;
+		case 48:
+			Tap(EKeys::Down);
+			++Stage;
+			break;
+		case 49:
+			Tap(EKeys::Enter);
+			++Stage;
+			break;
+		case 50: {
+			const auto Pack = HUD->MenuPage().Pack;
+			Test.TestTrue(TEXT("Equip the round shield beside drawn Sunbrand"),
+			              Pack && Pack->Item == TEXT("Round shield") && Pack->MainHand == TEXT("Sunbrand") &&
+			                  Pack->OffHand == TEXT("Round shield") &&
+			                  Pack->Portrait.Contains(TEXT("RoundShield")) &&
+			                  Pack->Action == TEXT("Unequip"));
+			Capture(TEXT("RoundShieldPack.png"));
+			Next = Now + .18;
+			++Stage;
+			break;
+		}
+		case 51:
+			Tap(EKeys::Down);
+			++Stage;
+			break;
+		case 52:
+			Tap(EKeys::Enter);
+			++Stage;
+			break;
+		case 53: {
+			const auto Pack = HUD->MenuPage().Pack;
+			Test.TestTrue(TEXT("The dagger swap preserves the shield"),
+			              Pack && Pack->MainHand == TEXT("Cistern dagger") &&
+			                  Pack->OffHand == TEXT("Round shield"));
+			Tap(EKeys::Up);
+			++Stage;
+			break;
+		}
+		case 54:
+		case 55:
+			Tap(EKeys::Up);
+			++Stage;
+			break;
+		case 56:
+			Tap(EKeys::Enter);
+			++Stage;
+			break;
+		case 57: {
+			const auto Pack = HUD->MenuPage().Pack;
+			Test.TestTrue(TEXT("Sunbrand swap keeps the shield equipped"),
+			              Pack && Pack->MainHand == TEXT("Sunbrand") &&
+			                  Pack->OffHand == TEXT("Round shield"));
+			Tap(EKeys::Down);
+			++Stage;
+			break;
+		}
+		case 58:
+			Tap(EKeys::Down);
+			++Stage;
+			break;
+		case 59:
+			Tap(EKeys::Tab);
+			++Stage;
+			break;
+		case 60:
+			Tap(EKeys::R);
+			Next = Now + 2;
+			++Stage;
+			break;
+		case 61:
+			if (Walk(5505, 1760))
+			{
+				Aim({5640, 1760, 145});
+				SendVaultKey(Player, EKeys::RightMouseButton, true);
+				Next = Now + .3;
+				++Stage;
+			}
+			break;
+		case 62:
+			Capture(TEXT("RoundShieldGuard.png"));
+			++Stage;
+			break;
+		case 63:
+			if (HUD->CombatPrompt() == TEXT("Blocked"))
+			{
+				if (!Test.TestEqual(TEXT("Shield stops the mace for six stamina"), HUD->Resources().Stamina,
+				                    94.f))
+					return true;
+				Test.TestEqual(TEXT("Shield guards health"), HUD->Resources().Health, 100);
+				Next = Now + .075;
+				++Stage;
+			}
+			break;
+		case 64:
+			Capture(TEXT("RoundShieldRecoil.png"));
+			Next = Now + .15;
+			++Stage;
+			break;
+		case 65:
+			SendVaultKey(Player, EKeys::RightMouseButton, false);
+			Tap(EKeys::Tab);
+			++Stage;
+			break;
+		case 66:
+			Tap(EKeys::Enter);
+			++Stage;
+			break;
+		case 67: {
+			const auto Pack = HUD->MenuPage().Pack;
+			Test.TestTrue(TEXT("Removing only the shield leaves Sunbrand ready"),
+			              Pack && Pack->MainHand == TEXT("Sunbrand") && Pack->OffHand == TEXT("Empty"));
+			Tap(EKeys::Tab);
+			++Stage;
+			break;
+		}
+		case 68:
+			SendVaultKey(Player, EKeys::RightMouseButton, true);
+			++Stage;
+			break;
+		case 69:
+			if (HUD->CombatPrompt() != TEXT("Blocked"))
+				break;
+			Test.TestEqual(TEXT("Sunbrand alone stops the same mace for fifteen stamina"),
+			               HUD->Resources().Stamina, 85.f);
+			Test.TestEqual(TEXT("The weapon block still guards health"), HUD->Resources().Health, 100);
+			SendVaultKey(Player, EKeys::RightMouseButton, false);
+			++Stage;
+			break;
+		case 70:
+			if (HUD->Resources().Health != 0)
+				break;
+			if (!Test.TestTrue(TEXT("The practice landing offers a retry"),
+			                   HUD->InteractionPrompt().Contains(TEXT("the sparring floor"))))
+				return true;
+			Tap(EKeys::Enter);
+			++Stage;
+			break;
+		case 71:
+			Tap(EKeys::Tab);
+			++Stage;
+			break;
+		default: {
+			const auto Pack = HUD->MenuPage().Pack;
+			Test.TestTrue(TEXT("Retry restores both equipment slots and full resources"),
+			              Pack && Pack->OffHand == TEXT("Round shield") &&
+			                  Pack->MainHand == TEXT("Sunbrand") && HUD->Resources().Health == 100 &&
+			                  HUD->Resources().Stamina == 100);
 			return true;
+		}
 		}
 		return false;
 	}

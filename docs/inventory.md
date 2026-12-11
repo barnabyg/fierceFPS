@@ -30,7 +30,7 @@ Each award has a stable discovery or encounter ID. The character grants it once 
 
 ## Add an item
 
-The Tab menu displays health and stamina above the pack. The selected item's portrait, description and attributes appear on the right. Use Left and Right to cycle through the categories you carry, then Up and Down to choose a stack. E or Enter performs the available action. Returning from a book keeps its category and selection.
+The Tab menu displays both equipment slots, health and stamina above the pack. In Equipment, use E on the round shield to equip or remove it. Changing the main hand preserves the off hand. The selected item's portrait, description and attributes appear on the right. Use Left and Right to cycle through the categories you carry, then Up and Down to choose a stack. E or Enter performs the available action. Returning from a book keeps its category and selection.
 
 For a new portrait, set the item's optional `Portrait` to a transparent texture asset path. Items without a portrait use the compass engraving. The four original portraits use the same models as the world pickups. After generating the FBX files with CarveSupplies.py and CarveTreasury.py, run Scripts/PackPortraits.py in Blender from the repository root and Scripts/ImportPackPortraits.py with the Unreal Python commandlet.
 

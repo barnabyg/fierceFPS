@@ -30,11 +30,19 @@ void UVaultInventory::Equip(FName Id)
 	if (Equipped == Id)
 		return;
 	const auto* Item = FindItem(Id);
-	Model = Item && Has(Id) && !Item->HeldMesh.IsEmpty() ? LoadObject<UStaticMesh>(nullptr, *Item->HeldMesh)
-	                                                     : nullptr;
+	Model = Item && !Item->bOffHand && Has(Id) && !Item->HeldMesh.IsEmpty()
+	            ? LoadObject<UStaticMesh>(nullptr, *Item->HeldMesh)
+	            : nullptr;
 	Equipped = Model ? Id : NAME_None;
 	bDraw = false;
 	Progress = 0;
+}
+void UVaultInventory::EquipOffHand(FName Id)
+{
+	const auto* Item = FindItem(Id);
+	ShieldModel =
+	    Item && Item->bOffHand && Has(Id) ? LoadObject<UStaticMesh>(nullptr, *Item->HeldMesh) : nullptr;
+	OffHand = ShieldModel ? Id : NAME_None;
 }
 void UVaultInventory::Restore(const FVaultPackSnapshot& Pack)
 {
@@ -43,6 +51,7 @@ void UVaultInventory::Restore(const FVaultPackSnapshot& Pack)
 	CategoryFilter.Reset();
 	Leaf = INDEX_NONE;
 	Equip(Pack.Equipped);
+	EquipOffHand(Pack.OffHand);
 	bDraw = Pack.bDraw && Model != nullptr;
 	Progress = bDraw ? 1.f : 0.f;
 }
@@ -52,7 +61,8 @@ void UVaultInventory::ToggleDraw()
 	{
 		for (const auto& Stack : Owned)
 		{
-			if (FindItem(Stack.Item)->HeldMesh.IsEmpty())
+			const auto* Item = FindItem(Stack.Item);
+			if (Item->bOffHand || Item->HeldMesh.IsEmpty())
 				continue;
 			Equip(Stack.Item);
 			if (Model)
@@ -113,6 +123,8 @@ void UVaultInventory::ConsumeAt(int32 Index)
 		Owned.RemoveAt(Index);
 		if (!Equipped.IsNone() && !Has(Equipped))
 			Equip(NAME_None);
+		if (!OffHand.IsNone() && !Has(OffHand))
+			EquipOffHand(NAME_None);
 		if (Selected > Index || Selected == Owned.Num())
 			Selected = FMath::Max(0, Selected - 1);
 		if (!CategoryFilter.IsEmpty())
@@ -154,6 +166,8 @@ FVaultPage UVaultInventory::Page() const
 	auto& Details = View.Pack.Emplace();
 	const auto* MainHand = FindItem(Equipped);
 	Details.MainHand = MainHand ? MainHand->Label : TEXT("Empty");
+	const auto* Shield = FindItem(OffHand);
+	Details.OffHand = Shield ? Shield->Label : TEXT("Empty");
 	Details.TotalStacks = Owned.Num();
 	const auto* Hero = CastChecked<AVaultCharacter>(GetOwner());
 	Details.Progress = Hero->Experience().Description();
@@ -185,7 +199,8 @@ FVaultPage UVaultInventory::Page() const
 	{
 		const auto& Stack = Owned[Index];
 		View.Rows.Add(FString::Printf(TEXT("%s   x%d%s"), *FindItem(Stack.Item)->Label, Stack.Quantity,
-		                              Stack.Item == Equipped ? TEXT("   Equipped") : TEXT("")));
+		                              Stack.Item == Equipped || Stack.Item == OffHand ? TEXT("   Equipped")
+		                                                                              : TEXT("")));
 	}
 	View.Body = Item.Description;
 	if (!Item.Pages.IsEmpty())
@@ -206,6 +221,14 @@ FVaultPage UVaultInventory::Page() const
 			View.Body += FString::Printf(TEXT(" Your %s is full."), Resource);
 		else
 			Details.Action = TEXT("Drink");
+	}
+	else if (Item.bOffHand)
+	{
+		Details.Attribute = FString::Printf(TEXT("Off hand    /    %.0f stamina per block"), Item.BlockCost);
+		if (MainHand)
+			Details.Comparison = FString::Printf(TEXT("%s alone    /    %.0f stamina per block"),
+			                                     *MainHand->Label, MainHand->BlockCost);
+		Details.Action = Item.Id == OffHand ? TEXT("Unequip") : TEXT("Equip");
 	}
 	else if (!Item.HeldMesh.IsEmpty())
 	{
@@ -260,6 +283,8 @@ void UVaultInventory::Confirm()
 		if (Item.Healing > 0 ? Hero->Heal(Item.Healing) : Hero->RestoreStamina(Item.StaminaRestore))
 			ConsumeAt(Selected);
 	}
+	else if (Item.bOffHand)
+		EquipOffHand(OffHand == Item.Id ? NAME_None : Item.Id);
 	else if (!Item.HeldMesh.IsEmpty())
 		Equip(Item.Id);
 }

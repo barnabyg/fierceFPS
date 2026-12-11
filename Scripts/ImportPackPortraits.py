@@ -16,6 +16,8 @@ if "-ChapelAssets" in unreal.SystemLibrary.get_command_line():
     names = ("RootPhial",)
 if "-AxeAssets" in unreal.SystemLibrary.get_command_line():
     names = ("HandAxe",)
+if "-ShieldAssets" in unreal.SystemLibrary.get_command_line():
+    names = ("RoundShield",)
 for name in names:
     task = unreal.AssetImportTask()
     task.filename = str(root / f"Portrait{name}.png")

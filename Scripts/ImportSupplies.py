@@ -76,6 +76,29 @@ if "-ChapelAssets" in u.SystemLibrary.get_command_line():
     mats["Ivory"] = lib.load_asset("/Game/Puzzle/M_Ivory")
     lib.save_loaded_asset(load("RootCall.wav"), False)
     mats["Glaze"] = lib.load_asset("/Game/Puzzle/M_Glaze")
+if "-ShieldAssets" in u.SystemLibrary.get_command_line():
+    names = ("RoundShield",)
+    # The player sees the unlit back of the guard. Keep the grain readable there.
+    path = dest + "/M_ShieldOak"
+    mat = (
+        lib.load_asset(path)
+        if lib.does_asset_exist(path)
+        else lib.duplicate_asset("/Game/Vault/M_Oak", path)
+    )
+    fill = edit.get_material_property_input_node(
+        mat, u.MaterialProperty.MP_EMISSIVE_COLOR
+    )
+    if not fill:
+        grain = edit.get_material_property_input_node(
+            mat, u.MaterialProperty.MP_BASE_COLOR
+        )
+        fill = node(u.MaterialExpressionMultiply, 640)
+        assert edit.connect_material_expressions(grain, "RGB", fill, "A")
+        connect(fill, "", "EMISSIVE_COLOR")
+    put(fill, const_b=0.14)
+    edit.recompile_material(mat)
+    lib.save_loaded_asset(mat)
+    mats["Oak"] = mat
 if "-AxeAssets" in u.SystemLibrary.get_command_line():
     names = ("HandAxe", "HeldAxe")
 if "-DaggerAssets" in u.SystemLibrary.get_command_line():

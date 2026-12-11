@@ -155,6 +155,10 @@ private:
 	TObjectPtr<UStaticMeshComponent> Reach;
 	UPROPERTY()
 	TObjectPtr<UStaticMeshComponent> Held;
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> HeldShield;
+	UPROPERTY()
+	TObjectPtr<class UStaticMesh> OpenGlove;
 	float Stride = 0;
 	float Motion = 0;
 	void ChooseIncrease(FKey Key);

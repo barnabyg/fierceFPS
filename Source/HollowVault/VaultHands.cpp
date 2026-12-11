@@ -22,10 +22,12 @@ void AVaultCharacter::CreateHands()
 	Grip = Part(TEXT("Grip"), GetRootComponent());
 	Reach = Part(TEXT("Reach"), GetRootComponent());
 	Held = Part(TEXT("Held"), Grip);
+	HeldShield = Part(TEXT("HeldShield"), GetRootComponent());
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> RightGlove(TEXT("/Game/Supplies/Grip.Grip"));
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> LeftGlove(TEXT("/Game/Supplies/Reach.Reach"));
 	Grip->SetStaticMesh(RightGlove.Object);
-	Reach->SetStaticMesh(LeftGlove.Object);
+	OpenGlove = LeftGlove.Object;
+	Reach->SetStaticMesh(OpenGlove);
 }
 
 void AVaultCharacter::CalcCamera(float Delta, FMinimalViewInfo& View)
@@ -35,10 +37,18 @@ void AVaultCharacter::CalcCamera(float Delta, FMinimalViewInfo& View)
 	const bool Visible = !IsDefeated() && Draw > 0 && Inventory->HeldModel();
 	Grip->SetVisibility(Visible, true);
 	Reach->SetVisibility(Visible);
+	const bool Shield = Visible && Inventory->OffHandModel();
+	HeldShield->SetVisibility(Shield);
 	if (!Visible)
 		return;
 	if (Held->GetStaticMesh() != Inventory->HeldModel())
 		Held->SetStaticMesh(Inventory->HeldModel());
+
+	const auto Glove = Shield ? Grip->GetStaticMesh() : OpenGlove;
+	if (Reach->GetStaticMesh() != Glove)
+		Reach->SetStaticMesh(Glove);
+	if (Shield && HeldShield->GetStaticMesh() != Inventory->OffHandModel())
+		HeldShield->SetStaticMesh(Inventory->OffHandModel());
 
 	// Compress only the first-person depth into the capsule, keeping world FOV and aim unchanged.
 	View.bUseFirstPersonParameters = true;
@@ -59,7 +69,7 @@ void AVaultCharacter::CalcCamera(float Delta, FMinimalViewInfo& View)
 	FRotator RightRot(-43 - 60 * (1 - T) + Lift, -2 + 12 * Arc + Sway, 20 + 22 * Arc + Breath);
 	const auto* Item = Inventory->ReadyItem();
 	const float Scale = Item ? Item->GestureScale : 1;
-	const float Guard = GuardPose * Scale;
+	const float Guard = GuardPose * Scale * (Shield ? .20f : 1.f);
 	// Each cut travels through contact to a different exit, then settles back to ready.
 	// Charge and the opening of the power cut share the same raised pose.
 	const bool bThrust = Item && Item->Gesture == EVaultGesture::Thrust;
@@ -119,5 +129,20 @@ void AVaultCharacter::CalcCamera(float Delta, FMinimalViewInfo& View)
 	LeftPos += FVector(3, 6, 8) * Guard + FVector(3, 2, 4) * Balance * Scale + FVector(-4, -2, -2) * Recoil;
 	const FRotator LeftRot = FRotator(7 + 12 * Arc - Lift, 16 - Sway, -32 + 9 * Arc) +
 	                         FRotator(10, -7, 14) * (Balance * Scale) + FRotator(8, 0, 13) * Guard;
-	Reach->SetWorldTransform(FTransform(LeftRot, LeftPos) * Eye);
+	if (Shield)
+	{
+		// Present the rim beside the wrist at rest. Turn the broad face into the blow,
+		// then kick both the wrist and disc back together at contact.
+		LeftPos += FVector(3, -3, -4) + FVector(6, 8, 18) * GuardPose + FVector(-13, -4, -7) * Recoil;
+		const FRotator Tilt =
+		    FRotator(-58, -49, -16) + FRotator(-25, 36, 10) * GuardPose + FRotator(14, -19, 22) * Recoil;
+		const FQuat Face = Tilt.Quaternion() * FQuat(FVector::UpVector, FMath::DegreesToRadians(72.f));
+		const FVector Handle = LeftPos + FVector(6, -1, 0);
+		HeldShield->SetWorldTransform(FTransform(Face, Handle, FVector(.92f)) * Eye);
+		const FVector HandleAxis = Face.RotateVector(FVector::RightVector);
+		const FQuat Fist = FRotationMatrix::MakeFromZX(HandleAxis, FVector::ForwardVector).ToQuat();
+		Reach->SetWorldTransform(FTransform(Fist, Handle, FVector(1, -1, 1)) * Eye);
+	}
+	else
+		Reach->SetWorldTransform(FTransform(LeftRot, LeftPos) * Eye);
 }

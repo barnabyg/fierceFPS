@@ -28,6 +28,8 @@ struct FVaultItem
 	UPROPERTY()
 	FString HeldMesh;
 	UPROPERTY()
+	bool bOffHand = false;
+	UPROPERTY()
 	int32 QuickDamage = 20;
 	UPROPERTY()
 	int32 PowerDamage = 45;
@@ -89,7 +91,7 @@ struct FVaultStack
 struct FVaultPackSnapshot
 {
 	TArray<FVaultStack> Owned;
-	FName Equipped;
+	FName Equipped, OffHand;
 	bool bDraw = false;
 	int32 Selected = 0;
 };
@@ -113,10 +115,19 @@ public:
 	{
 		return Model.Get();
 	}
+	const FVaultItem* ReadyGuard() const
+	{
+		const auto* Weapon = ReadyItem();
+		return Weapon && !OffHand.IsNone() ? FindItem(OffHand) : Weapon;
+	}
+	UStaticMesh* OffHandModel() const
+	{
+		return ShieldModel.Get();
+	}
 	static const FVaultItem* FindItem(FName Id);
 	FVaultPackSnapshot Snapshot() const
 	{
-		return {Owned, Equipped, bDraw, Selected};
+		return {Owned, Equipped, OffHand, bDraw, Selected};
 	}
 	void Restore(const FVaultPackSnapshot& Pack);
 	bool Collect(const FVaultStack& Stack);
@@ -137,7 +148,10 @@ private:
 	TArray<FVaultItem> Items;
 	TArray<FVaultStack> Owned;
 	void Equip(FName Item);
-	FName Equipped;
+	void EquipOffHand(FName Item);
+	FName Equipped, OffHand;
+	UPROPERTY()
+	TObjectPtr<UStaticMesh> ShieldModel;
 	UPROPERTY()
 	TObjectPtr<UStaticMesh> Model;
 	bool bDraw = false;

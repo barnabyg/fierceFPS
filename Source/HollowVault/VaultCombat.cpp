@@ -78,9 +78,9 @@ void AVaultCharacter::ReceiveImpact(int32 Amount)
 {
 	if (Amount <= 0 || IsDefeated())
 		return;
-	const auto* Item = Inventory->ReadyItem();
+	const auto* Guard = Inventory->ReadyGuard();
 	NoticeTime = .78f;
-	if (bBlocking && Elapsed < 0 && Item && !IsExhausted() && TrySpendStamina(Item->BlockCost))
+	if (bBlocking && Elapsed < 0 && Guard && !IsExhausted() && TrySpendStamina(Guard->BlockCost))
 	{
 		Notice = TEXT("Blocked");
 		GuardImpact = 1;
@@ -119,9 +119,9 @@ FString AVaultCharacter::CombatPrompt() const
 		return Notice;
 	if (bBlocking && Elapsed < 0)
 	{
-		const auto* Item = Inventory->ReadyItem();
-		return Item && !IsExhausted() && Stamina() >= Item->BlockCost ? TEXT("Blocking")
-		                                                              : TEXT("Recover stamina");
+		const auto* Guard = Inventory->ReadyGuard();
+		return Guard && !IsExhausted() && Stamina() >= Guard->BlockCost ? TEXT("Blocking")
+		                                                                : TEXT("Recover stamina");
 	}
 	return Charge >= PowerTime ? TEXT("Power   Release") : TEXT("");
 }

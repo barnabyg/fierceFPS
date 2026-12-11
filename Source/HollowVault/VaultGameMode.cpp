@@ -54,6 +54,9 @@ void AVaultGameMode::InitGame(const FString& MapName, const FString& Options, FS
 		Exposure->Settings.MotionBlurAmount = 0;
 		auto* Sword = GetWorld()->SpawnActor<AVaultPickup>(FVector(3900, 1130, 83), FRotator::ZeroRotator);
 		Sword->Configure({TEXT("Practice.Sun"), TEXT("Sword"), 1});
+		auto* Dagger = GetWorld()->SpawnActor<AVaultPickup>(FVector(5240, 1940, 81), FRotator::ZeroRotator);
+		Dagger->Configure({TEXT("Practice.Dagger"), TEXT("Dagger"), 1});
+		Checkpoints = {{{5505, 1760, 0}, TEXT("the sparring floor")}};
 		auto* SparringPartner =
 		    GetWorld()->SpawnActor<AVaultSentinel>(FVector(5640, 1760, 96), FRotator(0, 180, 0));
 		SparringPartner->RewardXP = 0;

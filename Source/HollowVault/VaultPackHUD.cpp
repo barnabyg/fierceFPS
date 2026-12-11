@@ -43,7 +43,8 @@ void AVaultHUD::DrawPack(const FVaultPage& Page)
 	}
 	Label(Page.Title, 30, 9, 2.4f, Paper, 365);
 	Label(Pack.Progress, 32, 56, 1.f, Gold, 485);
-	Label(TEXT("Main hand   ") + Pack.MainHand, 246, 27, 1.f, Gold, 265);
+	Label(TEXT("Main hand   ") + Pack.MainHand, 246, 13, 1.f, Gold, 265);
+	Label(TEXT("Off hand      ") + Pack.OffHand, 246, 36, 1.f, Gold, 265);
 	const auto Vitals = Resources();
 	auto Meter = [&](const FString& Name, float Value, int32 Maximum, int32 L, FLinearColor Fill) {
 		Label(Name, L, 27, .95f, Muted, 93);
