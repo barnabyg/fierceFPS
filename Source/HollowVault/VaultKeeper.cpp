@@ -54,6 +54,7 @@ void AVaultKeeper::BeginPlay()
 	Approach = -GetActorForwardVector();
 	Life->Health = Form.Health;
 	Life->Label = Form.Label;
+	Life->OnCheckpointRestore.AddUObject(this, &AVaultKeeper::RestoreEncounter);
 	Life->OnHit.AddUObject(this, &AVaultKeeper::React);
 	Range = NewObject<USoundAttenuation>(this);
 	Range->Attenuation.bSpatialize = true;
@@ -62,20 +63,15 @@ void AVaultKeeper::BeginPlay()
 	Ember->SetLightColor(Form.Glow);
 	Pose(0);
 }
-void AVaultKeeper::ResetEncounter()
+void AVaultKeeper::RestoreEncounter(int32 RestoredHealth)
 {
-	if (Phase == EPhase::Fallen)
-	{
-		SetActorHiddenInGame(false);
-		SetActorTickEnabled(true);
-		SetActorEnableCollision(true);
-		if (Gate)
-			Gate->RestoreClosed();
-	}
+	const bool Alive = RestoredHealth > 0;
+	SetActorHiddenInGame(!Alive);
+	SetActorTickEnabled(Alive);
+	SetActorEnableCollision(Alive);
 	SetActorLocationAndRotation(Home, (-Approach).Rotation());
-	Life->Health = Form.Health;
 	Lift = Flinch = Breath = 0;
-	Enter(EPhase::Sleep);
+	Enter(Alive ? EPhase::Sleep : EPhase::Fallen);
 	Pose(0);
 }
 void AVaultKeeper::Call(USoundWave* Sound, float Volume)
@@ -139,7 +135,6 @@ void AVaultKeeper::Tick(float Delta)
 		Enter(EPhase::Return);
 	if (Inside && (Phase == EPhase::Sleep || Phase == EPhase::Return))
 	{
-		Hero->RememberSeal(*this, Home + Approach * (RetreatDistance + 100));
 		Enter(EPhase::Wake);
 	}
 	const FVector Position = GetActorLocation();

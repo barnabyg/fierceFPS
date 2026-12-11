@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
 #include "VaultInventory.h"
+#include "VaultDoor.h"
 #include "VaultCharacter.generated.h"
 
 struct FVaultExperience
@@ -52,10 +53,13 @@ public:
 	void ReceiveImpact(int32 Amount);
 	void CancelCombat();
 	void Hurt(int32 Amount);
-	void RememberSeal(class AVaultKeeper& Keeper, FVector ReturnPoint);
+	const FString& CheckpointName() const
+	{
+		return Checkpoint.Name;
+	}
 	bool CanRetry() const
 	{
-		return IsDefeated() && Encounter.IsValid();
+		return IsDefeated() && Checkpoint.Index != INDEX_NONE;
 	}
 	bool IsExhausted() const
 	{
@@ -76,15 +80,25 @@ public:
 	FVaultPage MenuPage() const;
 
 private:
-	FVaultExperience Progression, SavedProgression;
+	struct FCheckpoint
+	{
+		int32 Index = INDEX_NONE;
+		FString Name;
+		FVector ReturnPoint = FVector::ZeroVector;
+		FVaultExperience Experience;
+		FVaultPackSnapshot Pack;
+		int32 Health = 0;
+		float Energy = 0, RecoveryDelay = 0;
+		bool bExhausted = false;
+		TMap<TWeakObjectPtr<class AVaultPickup>, bool> Taken;
+		TMap<TWeakObjectPtr<class UVaultVitality>, int32> EnemyHealth;
+		TMap<TWeakObjectPtr<AVaultDoor>, FVaultDoorState> Doors;
+	};
+	FVaultExperience Progression;
 	double NoticeLevelUntil = 0;
-	TWeakObjectPtr<AVaultKeeper> Encounter;
-	FVaultPackSnapshot SavedPack;
-	TArray<TWeakObjectPtr<class AVaultPickup>> Available;
-	FVector Seal;
-	int32 SavedHealth = 0;
-	float SavedEnergy = 0, SavedDelay = 0;
-	bool bSavedExhaustion = false;
+	FCheckpoint Checkpoint;
+	void CheckLanding();
+	void CaptureCheckpoint(int32 Index, const struct FVaultLanding& Landing);
 	void Retry();
 	int32 HitPoints = 100;
 	float Energy = 100;

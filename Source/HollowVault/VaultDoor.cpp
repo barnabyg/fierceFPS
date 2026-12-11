@@ -18,18 +18,15 @@ void AVaultDoor::Configure(UStaticMesh* Mesh, float Height, FString LockedReason
 	Panel->SetStaticMesh(Mesh);
 	ClosedZ = GetActorLocation().Z;
 	Travel = Height;
-	InitialLockReason = MoveTemp(LockedReason);
-	LockReason = InitialLockReason;
+	LockReason = MoveTemp(LockedReason);
 }
-void AVaultDoor::RestoreClosed()
+void AVaultDoor::Restore(const FVaultDoorState& State)
 {
-	bOpening = false;
-	Progress = 0;
-	LockReason = InitialLockReason;
-	FVector Position = GetActorLocation();
-	Position.Z = ClosedZ;
-	SetActorLocation(Position);
-	SetActorTickEnabled(false);
+	LockReason = State.LockReason;
+	Progress = State.Progress;
+	bOpening = State.bOpening;
+	PositionPanel();
+	SetActorTickEnabled(bOpening && Progress < 1);
 }
 FVaultOffer AVaultDoor::Offer() const
 {
@@ -52,11 +49,15 @@ void AVaultDoor::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	Progress = FMath::Min(1.f, Progress + DeltaSeconds);
+	PositionPanel();
+	if (Progress >= 1.f)
+		SetActorTickEnabled(false);
+}
+void AVaultDoor::PositionPanel()
+{
 	FVector Position = GetActorLocation();
 	Position.Z = ClosedZ + Travel * FMath::SmoothStep(0.f, 1.f, Progress);
 	SetActorLocation(Position);
-	if (Progress >= 1.f)
-		SetActorTickEnabled(false);
 }
 bool AVaultChapelGate::OnChapelSide(const APawn& User) const
 {

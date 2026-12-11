@@ -4,6 +4,13 @@
 #include "VaultInteraction.h"
 #include "VaultDoor.generated.h"
 
+struct FVaultDoorState
+{
+	FString LockReason;
+	float Progress = 0;
+	bool bOpening = false;
+};
+
 UCLASS(Blueprintable)
 class AVaultDoor : public AActor, public IVaultInteraction
 {
@@ -11,7 +18,11 @@ class AVaultDoor : public AActor, public IVaultInteraction
 public:
 	AVaultDoor();
 	void Open();
-	void RestoreClosed();
+	FVaultDoorState Snapshot() const
+	{
+		return {LockReason, Progress, bOpening};
+	}
+	void Restore(const FVaultDoorState& State);
 	void Unlock()
 	{
 		LockReason.Reset();
@@ -29,7 +40,8 @@ private:
 	UPROPERTY()
 	TObjectPtr<UStaticMeshComponent> Panel;
 	void Tick(float DeltaSeconds) override;
-	FString LockReason, InitialLockReason;
+	void PositionPanel();
+	FString LockReason;
 	double ClosedZ = 0;
 	float Travel = 0;
 	float Progress = 0;

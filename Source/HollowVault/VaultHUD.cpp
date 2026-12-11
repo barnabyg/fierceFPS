@@ -22,7 +22,7 @@ FVaultMeters AVaultHUD::Resources() const
 FString AVaultHUD::InteractionPrompt() const
 {
 	if (auto* Hero = Cast<AVaultCharacter>(PlayerOwner->GetPawn()); Hero && Hero->CanRetry())
-		return TEXT("[Enter] Retry from the seal");
+		return TEXT("[Enter] Retry from ") + Hero->CheckpointName();
 	if (Resources().Health == 0)
 		return TEXT("You have fallen");
 	if (auto* Hero = Cast<AVaultCharacter>(PlayerOwner->GetPawn()); Hero && Hero->HasMenu())
@@ -63,7 +63,7 @@ void AVaultHUD::DrawHUD()
 		DrawRect(FLinearColor(.015f, .012f, .01f, .90f), X - 236 * S, Y - 85 * S, 472 * S, 170 * S);
 		DrawRect(Gold, X - 236 * S, Y - 85 * S, 472 * S, S);
 		Center(TEXT("You have fallen"), -43, 2, Gold);
-		Center(TEXT("Retry restores your pack and leaves the seal open."), 1, 1, Ivory);
+		Center(TEXT("Retry restores the gear and progress you had here."), 1, 1, Ivory);
 		Center(InteractionPrompt(), 46, 1.25f, Gold);
 		return;
 	}

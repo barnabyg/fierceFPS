@@ -72,6 +72,7 @@ try {
         RouteChapel  = @{ Capture = if ($CaptureRoutes) { '-CaptureRoutes' } }
         RouteDirect  = @{ Capture = if ($CaptureRoutes) { '-CaptureRoutes' } }
         Adventure    = @{  }
+        Checkpoints  = @{ Fixture = '-ResourceRoom' }
         Retry        = @{ Capture = if ($CaptureGuardian) { '-CaptureGuardian' } }
         Guardian     = @{ Capture = if ($CaptureGuardian) { '-CaptureGuardian' } }
         Keeper       = @{ Fixture = '-FrostKeeper' }

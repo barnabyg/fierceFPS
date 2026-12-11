@@ -2,9 +2,6 @@
 #include "VaultInteraction.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "VaultInventory.h"
-#include "VaultKeeper.h"
-#include "VaultPickup.h"
-#include "EngineUtils.h"
 #include "VaultSpeaker.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -117,50 +114,6 @@ void AVaultCharacter::Hurt(int32 Amount)
 			GetController()->SetIgnoreLookInput(true);
 	}
 }
-void AVaultCharacter::RememberSeal(AVaultKeeper& Keeper, FVector ReturnPoint)
-{
-	if (Encounter.IsValid())
-		return;
-	// The entrance and solved seal stay open permanently.
-	Encounter = &Keeper;
-	Seal = ReturnPoint;
-	SavedPack = Inventory->Snapshot();
-	SavedProgression = Progression;
-	for (TActorIterator<AVaultPickup> Pickup(GetWorld()); Pickup; ++Pickup)
-		if (!Pickup->IsHidden())
-			Available.Add(*Pickup);
-	SavedHealth = HitPoints;
-	SavedEnergy = Energy;
-	SavedDelay = RecoveryDelay;
-	bSavedExhaustion = bExhausted;
-	Notice = Inventory->Has(TEXT("Sword"))
-	             ? TEXT("Checkpoint   /   The seal       R   Draw or stow")
-	             : TEXT("Checkpoint   /   The seal       Find Sunbrand on the camp table");
-	NoticeTime = 4;
-}
-void AVaultCharacter::Retry()
-{
-	Encounter->ResetEncounter();
-	SetActorLocationAndRotation(Seal, FRotator::ZeroRotator, false, nullptr, ETeleportType::TeleportPhysics);
-	GetController()->SetControlRotation(FRotator::ZeroRotator);
-	GetController()->SetIgnoreLookInput(false);
-	Inventory->Restore(SavedPack);
-	Progression = SavedProgression;
-	NoticeLevelUntil = 0;
-	for (auto Pickup : Available)
-		if (Pickup.IsValid())
-			Pickup->SetTaken(false);
-	HitPoints = SavedHealth;
-	Energy = SavedEnergy;
-	RecoveryDelay = SavedDelay;
-	bExhausted = bSavedExhaustion;
-	Walk();
-	Stand();
-	ConsumeMovementInputVector();
-	GetCharacterMovement()->SetMovementMode(MOVE_Walking);
-	Notice = TEXT("Checkpoint restored");
-	NoticeTime = 1.5f;
-}
 void AVaultCharacter::Forward(float Value)
 {
 	AddMovementInput(GetActorForwardVector(), Value);
@@ -201,6 +154,7 @@ void AVaultCharacter::Tick(float DeltaSeconds)
 			bExhausted = false;
 	}
 	Movement->MaxWalkSpeed = Running && !bExhausted ? 550 : 280;
+	CheckLanding();
 }
 void AVaultCharacter::Sprint()
 {

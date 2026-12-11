@@ -39,8 +39,6 @@ public:
 	TObjectPtr<class AVaultDoor> Gate;
 	UPROPERTY(EditAnywhere)
 	float RetreatDistance = 600;
-	// The seal checkpoint precedes this encounter.
-	void ResetEncounter();
 	void BeginPlay() override;
 	void Tick(float Delta) override;
 
@@ -72,6 +70,7 @@ private:
 	TObjectPtr<class USoundAttenuation> Range;
 	void Enter(EPhase Next);
 	float RecoilStrength = 1;
+	void RestoreEncounter(int32 RestoredHealth);
 	void React(int32 Remaining, int32 Stagger);
 	void Pose(float Delta);
 	UPROPERTY()

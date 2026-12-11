@@ -238,6 +238,7 @@ void AVaultGameMode::BuildRoutes()
 	Rooms.Armoury();
 	Rooms.Chapel();
 	Rooms.Overlook();
+	Checkpoints = {{{3100, 0, 0}, TEXT("Bell Cistern")}, {{7500, 0, 0}, TEXT("the keeper approach")}};
 	auto* Bar = GetWorld()->SpawnActor<AVaultChapelGate>(FVector(6250, 700, 320), FRotator(0, 90, 0));
 	Bar->Configure(Kit.FindChecked(TEXT("Gate")), 290);
 }

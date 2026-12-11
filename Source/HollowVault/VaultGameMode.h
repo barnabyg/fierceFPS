@@ -4,6 +4,12 @@
 #include "GameFramework/GameModeBase.h"
 #include "VaultGameMode.generated.h"
 
+struct FVaultLanding
+{
+	FVector Floor;
+	FString Name;
+};
+
 UCLASS(Config = Game)
 class HOLLOWVAULT_API AVaultGameMode : public AGameModeBase
 {
@@ -12,6 +18,7 @@ class HOLLOWVAULT_API AVaultGameMode : public AGameModeBase
 public:
 	AVaultGameMode();
 	bool bAdventure = false;
+	TArray<FVaultLanding> Checkpoints;
 	void InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage) override;
 
 	AActor* ChoosePlayerStart_Implementation(AController* Player) override;
