@@ -3,6 +3,8 @@ param(
     [ValidateSet('Play', 'Test', 'Package', 'Verify')] [string]$Action = 'Play',
     [string]$UE = $(if ($env:UE_ROOT) { $env:UE_ROOT } else { 'C:/Program Files/Epic Games/UE_5.8' }),
     [string]$Tests = 'HollowVault',
+    [switch]$CaptureHound,
+    [switch]$HoundRoom,
     [switch]$CombatRoom,
     [switch]$CaptureCombat,
     [switch]$TreasuryRoom,
@@ -55,8 +57,8 @@ try {
         Invoke-Step Analysis "$batch/Build.bat" @('HollowVaultEditor', 'Win64', 'Development', $project,
             '-WaitMutex', '-StaticAnalyzer=Default', '-StaticAnalyzerProjectOnly')
     }
-    if (@($CombatRoom, $TreasuryRoom, $ResourceRoom, $TraversalRoom, $InteractionRoom, $OpenVault, $DialogueRoom | Where-Object { $_ }).Count -gt 1) { throw "Choose one room" }
-    $room = if ($CombatRoom) { '-CombatRoom' } elseif ($TreasuryRoom) { '-TreasuryRoom' } elseif ($ResourceRoom) { '-ResourceRoom' } elseif ($DialogueRoom) { '-DialogueRoom' } elseif ($InteractionRoom) { '-InteractionRoom' } elseif ($TraversalRoom) { '-TraversalRoom' } elseif ($OpenVault) { '-OpenVault' }
+    if (@($HoundRoom, $CombatRoom, $TreasuryRoom, $ResourceRoom, $TraversalRoom, $InteractionRoom, $OpenVault, $DialogueRoom | Where-Object { $_ }).Count -gt 1) { throw "Choose one room" }
+    $room = if ($HoundRoom) { '-HoundRoom' } elseif ($CombatRoom) { '-CombatRoom' } elseif ($TreasuryRoom) { '-TreasuryRoom' } elseif ($ResourceRoom) { '-ResourceRoom' } elseif ($DialogueRoom) { '-DialogueRoom' } elseif ($InteractionRoom) { '-InteractionRoom' } elseif ($TraversalRoom) { '-TraversalRoom' } elseif ($OpenVault) { '-OpenVault' }
     if ($Action -eq 'Play') {
         if ($FrostKeeper) { $room += " -FrostKeeper" }
         if ($SampleBook) { $room += " -SampleBook" }
@@ -74,6 +76,7 @@ try {
         Adventure    = @{  }
         Checkpoints  = @{ Fixture = '-ResourceRoom' }
         Retry        = @{ Capture = if ($CaptureGuardian) { '-CaptureGuardian' } }
+        Hound        = @{ Fixture = '-HoundRoom'; Capture = if ($CaptureHound) { '-CaptureHound' } }
         Guardian     = @{ Capture = if ($CaptureGuardian) { '-CaptureGuardian' } }
         Keeper       = @{ Fixture = '-FrostKeeper' }
         Combat       = @{ Fixture = '-CombatRoom'; Capture = if ($CaptureCombat) { '-CaptureCombat' } }

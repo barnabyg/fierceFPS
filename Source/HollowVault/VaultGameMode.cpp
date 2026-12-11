@@ -73,7 +73,14 @@ void AVaultGameMode::InitGame(const FString& MapName, const FString& Options, FS
 		BuildAntechamber();
 	if (FParse::Param(FCommandLine::Get(), TEXT("CombatRoom")))
 		GetWorld()->SpawnActor<AVaultEffigy>(FVector(168, 0, 0), FRotator::ZeroRotator);
-	Start = GetWorld()->SpawnActor<APlayerStart>(FVector(0, 0, 100), FRotator::ZeroRotator);
+	const bool bHoundRoom = FParse::Param(FCommandLine::Get(), TEXT("HoundRoom"));
+	if (bHoundRoom)
+	{
+		auto* Blade = GetWorld()->SpawnActor<AVaultPickup>(FVector(3320, 0, 1), FRotator::ZeroRotator);
+		Blade->Configure({TEXT("Practice.HoundBlade"), TEXT("Sword"), 1});
+	}
+	Start =
+	    GetWorld()->SpawnActor<APlayerStart>(FVector(bHoundRoom ? 3220 : 0, 0, 100), FRotator::ZeroRotator);
 }
 
 AActor* AVaultGameMode::ChoosePlayerStart_Implementation(AController* Player)
