@@ -82,6 +82,13 @@ public:
 				return false;
 			break;
 		case 2:
+			if (!bPulseCaptured && Wave->IsVisible() && Wave->Bounds.BoxExtent.X > 520 &&
+			    FParse::Param(FCommandLine::Get(), TEXT("CaptureBelfry")))
+			{
+				PC->SetControlRotation((Body + FVector(0, 280, -100) - Eye).Rotation());
+				FScreenshotRequest::RequestScreenshot(TEXT("BelfryPulse.png"), false, false);
+				bPulseCaptured = true;
+			}
 			if (!Wave->IsVisible() || Wave->Bounds.BoxExtent.X < FVector::Dist2D(Eye, Body) + 20)
 				return false;
 			// The wave has swept through our position, with a stone pier between us and the striker.
@@ -143,7 +150,7 @@ private:
 	TWeakObjectPtr<UPrimitiveComponent> Wave;
 	int32 Health = 0, Stage = 0;
 	double Start = -1, Swing = 0;
-	bool bPortrait = false;
+	bool bPortrait = false, bPulseCaptured = false;
 };
 } // namespace
 
