@@ -70,7 +70,6 @@ const UVaultVitality* AVaultHUD::FocusedFoe() const
 }
 namespace
 {
-using namespace VaultInk;
 void DrawMeters(const FVaultMenuCanvas& Draw, const FVaultMeters& Bars, float VW, float VH)
 {
 	const int32 Count = int32(Bars.Health < Bars.MaxHealth) + int32(Bars.Stamina < Bars.MaxStamina);
@@ -84,14 +83,14 @@ void DrawMeters(const FVaultMenuCanvas& Draw, const FVaultMeters& Bars, float VW
 			return;
 		const FString Amount = FString::Printf(TEXT("%d / %d"), FMath::CeilToInt(Value), Max);
 		const float NumberW = Draw.Width(Amount, 1.f);
-		Draw.Label(Label, L + 12, Y, 1.f, Paper, 142 - NumberW);
-		Draw.Label(Amount, L + 160 - NumberW, Y, 1.f, Muted, NumberW);
+		Draw.Label(Label, L + 12, Y, 1.f, VaultInk::Paper, 142 - NumberW);
+		Draw.Label(Amount, L + 160 - NumberW, Y, 1.f, VaultInk::Muted, NumberW);
 		Draw.Gauge(L + 12, Y + 22, 148, Value, Max, Fill);
 		Y += 34;
 	};
-	Meter(TEXT("Health"), Bars.Health, Bars.MaxHealth, Garnet);
+	Meter(TEXT("Health"), Bars.Health, Bars.MaxHealth, VaultInk::Garnet);
 	Meter(Bars.bExhausted ? TEXT("Exhausted") : TEXT("Stamina"), Bars.Stamina, Bars.MaxStamina,
-	      Bars.bExhausted ? Gold : Sage);
+	      Bars.bExhausted ? VaultInk::Gold : VaultInk::Sage);
 }
 
 void DrawFoeHealth(const FVaultMenuCanvas& Draw, const UVaultVitality& Foe, float VW)
@@ -100,9 +99,9 @@ void DrawFoeHealth(const FVaultMenuCanvas& Draw, const UVaultVitality& Foe, floa
 	Draw.Plate(L, 14, W, 44);
 	const FString Amount = FString::Printf(TEXT("%d / %d"), Foe.Health, Foe.MaxHealth());
 	const float NumberW = Draw.Width(Amount, 1.f);
-	Draw.Label(Foe.Label, L + 14, 18, 1.4f, Paper, W - 40 - NumberW);
-	Draw.Label(Amount, L + W - 14 - NumberW, 22, 1.f, Muted, NumberW);
-	Draw.Gauge(L + 14, 48, W - 28, Foe.Health, Foe.MaxHealth(), Garnet);
+	Draw.Label(Foe.Label, L + 14, 18, 1.4f, VaultInk::Paper, W - 40 - NumberW);
+	Draw.Label(Amount, L + W - 14 - NumberW, 22, 1.f, VaultInk::Muted, NumberW);
+	Draw.Gauge(L + 14, 48, W - 28, Foe.Health, Foe.MaxHealth(), VaultInk::Garnet);
 }
 
 void DrawArrival(const FVaultMenuCanvas& Draw, float Top)
@@ -110,14 +109,15 @@ void DrawArrival(const FVaultMenuCanvas& Draw, float Top)
 	const float L = 18, W = 344;
 	Draw.Plate(L, Top, W, 106);
 	Draw.Seal(L + 24, Top + 24, 12);
-	Draw.Label(TEXT("The Hollow Vault"), L + 47, Top + 6, 1.72f, Paper, W - 60);
-	Draw.Label(TEXT("Find Runa by the fire. Bring the Namesake home."), L + 14, Top + 42, 1.f, Paper, W - 28);
-	Draw.Box(L + 14, Top + 66, W - 28, 1, Rule);
+	Draw.Label(TEXT("The Hollow Vault"), L + 47, Top + 6, 1.72f, VaultInk::Paper, W - 60);
+	Draw.Label(TEXT("Find Runa by the fire. Bring the Namesake home."), L + 14, Top + 42, 1.f,
+	           VaultInk::Paper, W - 28);
+	Draw.Box(L + 14, Top + 66, W - 28, 1, VaultInk::Rule);
 	float X = L + 14;
 	for (const FVaultBinding& Hint : {FVaultBinding{TEXT("WASD"), TEXT("Walk")},
 	                                  {TEXT("Mouse"), TEXT("Look")},
 	                                  {TEXT("E"), TEXT("Interact")}})
-		X += Draw.Binding(X, Top + 73, Hint, Gold, L + W - X - 12) + 14;
+		X += Draw.Binding(X, Top + 73, Hint, VaultInk::Gold, L + W - X - 12) + 14;
 }
 
 void DrawPrompt(const FVaultMenuCanvas& Draw, const FVaultBinding& Hint, float VW, float Top)
@@ -129,9 +129,9 @@ void DrawPrompt(const FVaultMenuCanvas& Draw, const FVaultBinding& Hint, float V
 	const float L = (VW - W) / 2;
 	Draw.Plate(L, Top, W, 35);
 	if (Hint.Key.IsEmpty())
-		Draw.Label(Hint.Action, L + 14, Top + 8, 1.f, Paper, W - 28);
+		Draw.Label(Hint.Action, L + 14, Top + 8, 1.f, VaultInk::Paper, W - 28);
 	else
-		Draw.Binding(L + 14, Top + 5, Hint, Gold, W - 28);
+		Draw.Binding(L + 14, Top + 5, Hint, VaultInk::Gold, W - 28);
 }
 
 void DrawLevelNotice(const FVaultMenuCanvas& Draw, const FString& Notice, float VW, float Top)
@@ -142,8 +142,8 @@ void DrawLevelNotice(const FVaultMenuCanvas& Draw, const FString& Notice, float 
 	const float L = (VW - W) / 2;
 	Draw.Plate(L, Top, W, 67);
 	Draw.Seal(L + 22, Top + 20, 11);
-	Draw.Label(Notice, L + 42, Top + 6, 1.45f, Paper, W - 56);
-	Draw.Binding(L + 42, Top + 34, {TEXT("Tab"), TEXT("Choose an increase")}, Gold, W - 52);
+	Draw.Label(Notice, L + 42, Top + 6, 1.45f, VaultInk::Paper, W - 56);
+	Draw.Binding(L + 42, Top + 34, {TEXT("Tab"), TEXT("Choose an increase")}, VaultInk::Gold, W - 52);
 }
 } // namespace
 
