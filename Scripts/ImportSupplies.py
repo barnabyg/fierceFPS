@@ -67,6 +67,8 @@ for name, colour, metallic, roughness in (
     lib.save_loaded_asset(mat)
 
 names: tuple[str, ...] = ("Trestle", "FieldBook", "Flask", "Sunbrand")
+if "-FerryAssets" in u.SystemLibrary.get_command_line():
+    names = ("FerryFitting",)
 if "-BridgeAssets" in u.SystemLibrary.get_command_line():
     names = ("NamesBridge",)
     for stone in ("Ashlar", "Flagstone", "Granite", "Moss"):

@@ -69,6 +69,8 @@ public:
 			break;
 		case 1:
 			Test.TestEqual(TEXT("Tab opens inventory"), Page.Title, FString(TEXT("Inventory")));
+			Test.TestTrue(TEXT("Fresh pack carries ten marks"),
+			              Page.Pack && Page.Pack->Purse == TEXT("10 marks"));
 			Test.TestTrue(TEXT("Empty pack explains itself"),
 			              Page.Rows.IsEmpty() && Page.Body.Contains(TEXT("empty")));
 			Tap(EKeys::Down);
@@ -126,6 +128,8 @@ public:
 			Tap(EKeys::Tab);
 			break;
 		case 13:
+			Test.TestTrue(TEXT("Reopening the pack preserves ten marks"),
+			              Page.Pack && Page.Pack->Purse == TEXT("10 marks"));
 			Test.TestTrue(TEXT("Repeated use collected one readable journal"),
 			              Page.Rows.Num() == 1 && Page.Rows[0] == TEXT("Field journal   x1") &&
 			                  Page.Body.Contains(TEXT("mural")));

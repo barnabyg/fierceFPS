@@ -20,6 +20,10 @@ struct FVaultItem
 	UPROPERTY()
 	FString Label;
 	UPROPERTY()
+	int32 BaseValue = 0;
+	UPROPERTY()
+	bool bQuestItem = false;
+	UPROPERTY()
 	FString Description;
 	UPROPERTY()
 	FString Portrait;
@@ -94,6 +98,7 @@ struct FVaultPackSnapshot
 	FName Equipped, OffHand;
 	bool bDraw = false;
 	int32 Selected = 0;
+	int32 Marks = 0;
 };
 UCLASS(Config = Game)
 class UVaultInventory : public UActorComponent, public IVaultMenu
@@ -127,7 +132,7 @@ public:
 	static const FVaultItem* FindItem(FName Id);
 	FVaultPackSnapshot Snapshot() const
 	{
-		return {Owned, Equipped, OffHand, bDraw, Selected};
+		return {Owned, Equipped, OffHand, bDraw, Selected, Marks};
 	}
 	void Restore(const FVaultPackSnapshot& Pack);
 	bool Collect(const FVaultStack& Stack);
@@ -157,6 +162,7 @@ private:
 	bool bDraw = false;
 	float Progress = 0;
 	int32 Selected = 0;
+	int32 Marks = 10;
 	int32 Leaf = INDEX_NONE;
 	FString CategoryFilter;
 	TArray<int32> VisibleStacks() const;
