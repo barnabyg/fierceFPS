@@ -196,7 +196,7 @@ void AVaultMourningBell::Toll()
 {
 	Voice->Play();
 	Rope->Pluck();
-	Bell->SetWorldRotation(FRotator(Strokes % 2 ? -12. : 12., 0, 0));
+	Bell->SetWorldRotation(FRotator(Strokes % 2 != 0 ? -12. : 12., 0, 0));
 	if (--Strokes == 0)
 		GetWorldTimerManager().ClearTimer(Peal);
 }
