@@ -7,6 +7,8 @@
 #include "VaultRegistryLift.h"
 #include "VaultCharacter.generated.h"
 
+enum class EFloodLevel : uint8;
+
 struct FVaultExperience
 {
 	static constexpr int32 Threshold = 100;
@@ -110,6 +112,7 @@ private:
 		TMap<TWeakObjectPtr<class AVaultPickup>, bool> Taken;
 		TMap<TWeakObjectPtr<class UVaultVitality>, int32> EnemyHealth;
 		TMap<TWeakObjectPtr<AVaultDoor>, FVaultDoorState> Doors;
+		TMap<TWeakObjectPtr<class AVaultFloodedLock>, EFloodLevel> FloodLevels;
 		TMap<TWeakObjectPtr<AVaultRegistryLift>, FVaultLiftState> Lifts;
 	};
 	FVaultExperience Progression;

@@ -82,6 +82,9 @@ try {
         RouteChapel  = @{ Capture = if ($CaptureRoutes) { '-CaptureRoutes' } }
         Registry     = @{ Capture = if ($CaptureRegistry) { '-CaptureRegistry' } }
         Tollhouse    = @{  }
+        TradeBuy     = @{ Fixture = '-ResourceRoom' }
+        TradeSale    = @{  }
+        Ferry        = @{  }
         RouteDirect  = @{ Capture = if ($CaptureRoutes) { '-CaptureRoutes' } }
         Adventure    = @{  }
         Cistern      = @{ Fixture = '-ResourceRoom'; Capture = if ($CaptureCistern) { '-CaptureCistern' } }

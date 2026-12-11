@@ -71,6 +71,10 @@ struct FVaultItem
 	int32 StaminaRestore = 0;
 	UPROPERTY()
 	bool bStackable = false;
+	int32 SalePrice() const
+	{
+		return BaseValue / 2;
+	}
 	bool IsProvision() const
 	{
 		return Healing > 0 || StaminaRestore > 0;
@@ -108,9 +112,13 @@ public:
 	UVaultInventory();
 	void TickComponent(float Delta, ELevelTick TickType, FActorComponentTickFunction* Tick) override;
 	void ToggleDraw();
+	int32 Balance() const
+	{
+		return Marks;
+	}
 	const FVaultItem* ReadyItem() const
 	{
-		return bDraw && Progress >= 1 ? FindItem(Equipped) : nullptr;
+		return bDraw && Progress >= 1 ? ItemForInstance(Equipped) : nullptr;
 	}
 	float DrawAmount() const
 	{
@@ -123,7 +131,7 @@ public:
 	const FVaultItem* ReadyGuard() const
 	{
 		const auto* Weapon = ReadyItem();
-		return Weapon && !OffHand.IsNone() ? FindItem(OffHand) : Weapon;
+		return Weapon && !OffHand.IsNone() ? ItemForInstance(OffHand) : Weapon;
 	}
 	UStaticMesh* OffHandModel() const
 	{
@@ -137,6 +145,14 @@ public:
 	void Restore(const FVaultPackSnapshot& Pack);
 	bool Collect(const FVaultStack& Stack);
 	bool Has(FName Item) const;
+	bool BuyUnit(FName Item, FName Instance);
+	TConstArrayView<FVaultStack> Stacks() const
+	{
+		return Owned;
+	}
+	FString RowLabel(int32 Index) const;
+	const TCHAR* SaleRestriction(int32 Index) const;
+	bool SellUnit(int32 Index);
 	bool Consume(FName Item);
 	bool IsReading() const
 	{
@@ -152,8 +168,13 @@ private:
 	UPROPERTY(Config)
 	TArray<FVaultItem> Items;
 	TArray<FVaultStack> Owned;
-	void Equip(FName Item);
-	void EquipOffHand(FName Item);
+	const FVaultItem* ItemForInstance(FName Instance) const;
+	bool IsEquipped(FName Instance) const
+	{
+		return Equipped == Instance || OffHand == Instance;
+	}
+	void Equip(FName Instance);
+	void EquipOffHand(FName Instance);
 	FName Equipped, OffHand;
 	UPROPERTY()
 	TObjectPtr<UStaticMesh> ShieldModel;

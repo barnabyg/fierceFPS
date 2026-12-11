@@ -48,17 +48,30 @@ private:
 	bool bOpening = false;
 };
 
-// Its forward face carries the wooden bar on the upper chapel landing.
+// The forward face carries the bar, accessible from one side of the door.
 UCLASS()
-class AVaultChapelGate : public AVaultDoor
+class AVaultBarredDoor : public AVaultDoor
 {
 	GENERATED_BODY()
 public:
+	void ConfigureBar(UStaticMesh* Mesh, float Height, FString Lift, FString Barred);
 	FVaultOffer Offer() const override;
 	void Use(APawn& User) override;
 
 private:
-	bool OnChapelSide(const APawn& User) const;
+	bool OnBarSide(const APawn& User) const;
+
+protected:
+	FString LiftLabel;
+	FString BarredLabel;
+};
+
+UCLASS()
+class AVaultChapelGate : public AVaultBarredDoor
+{
+	GENERATED_BODY()
+public:
+	AVaultChapelGate();
 };
 
 UCLASS()

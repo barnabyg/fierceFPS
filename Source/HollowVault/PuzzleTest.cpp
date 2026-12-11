@@ -268,6 +268,9 @@ public:
 	}
 	bool Update() override
 	{
+		// A failed prerequisite can make the next Esc open Pause and freeze the route clock.
+		if (Test.HasAnyErrors())
+			return true;
 		auto* World = GEngine->GetCurrentPlayWorld();
 		auto* Player = World ? World->GetFirstPlayerController() : nullptr;
 		auto* HUD = Player ? Cast<AVaultHUD>(Player->GetHUD()) : nullptr;
@@ -510,12 +513,52 @@ public:
 			Test.TestTrue(TEXT("Pack shows the expected off hand"), Pack && Pack->OffHand == Step.Text);
 			break;
 		}
+		case S::ItemCategory: {
+			const auto Pack = HUD->MenuPage().Pack;
+			Test.TestTrue(TEXT("Pack identifies the selected item's category"),
+			              Pack && Pack->Category == Step.Text);
+			break;
+		}
+		case S::MissingItem: {
+			const auto Page = HUD->MenuPage();
+			const FString Prefix = FString(Step.Text) + TEXT("   x");
+			Test.TestTrue(*FString::Printf(TEXT("%s is absent from the pack"), Step.Text),
+			              Page.Pack && !Page.Rows.ContainsByPredicate(
+			                               [&](const FString& Row) { return Row.StartsWith(Prefix); }));
+			break;
+		}
 		case S::Appraisal: {
 			const auto Pack = HUD->MenuPage().Pack;
 			Test.TestTrue(TEXT("Selected item shows its value per unit"),
 			              Pack && Pack->Appraisal == Step.Text);
 			break;
 		}
+		case S::ChooseRow: {
+			const auto Page = HUD->MenuPage();
+			const int32 Row = Page.Rows.IndexOfByKey(FString(Step.Text));
+			if (!Test.TestTrue(*FString::Printf(TEXT("Can choose '%s' in '%s'"), Step.Text, *Page.Title),
+			                   Row != INDEX_NONE))
+				return true;
+			if (Page.Selected != Row)
+			{
+				Tap(Row > Page.Selected ? EKeys::Down : EKeys::Up);
+				return false;
+			}
+			break;
+		}
+		case S::MenuRow: {
+			const auto Page = HUD->MenuPage();
+			Test.TestTrue(*FString::Printf(TEXT("Visible row '%s'"), Step.Text),
+			              Page.Rows.Contains(Step.Text));
+			if (Step.Value)
+				Test.TestTrue(TEXT("The chosen row stays selected"),
+				              Page.Rows.IsValidIndex(Page.Selected) && Page.Rows[Page.Selected] == Step.Text);
+			break;
+		}
+		case S::MissingRow:
+			Test.TestFalse(*FString::Printf(TEXT("Removed row '%s'"), Step.Text),
+			               HUD->MenuPage().Rows.Contains(Step.Text));
+			break;
 		case S::SelectItem: {
 			const auto Page = HUD->MenuPage();
 			const int32 Row = Page.Rows.IndexOfByPredicate(
@@ -584,10 +627,13 @@ public:
 		case S::Clue:
 			Test.TestTrue(TEXT("Runa explains the mural"), HUD->MenuPage().Body.Contains(TEXT("mural")));
 			break;
-		case S::ReadText:
-			Test.TestTrue(*FString::Printf(TEXT("Can read '%s'"), Step.Text),
-			              HUD->MenuPage().Body.Contains(Step.Text));
+		case S::ReadText: {
+			const FString Body = HUD->MenuPage().Body;
+			if (!Test.TestTrue(*FString::Printf(TEXT("Can read '%s' in '%s'"), Step.Text, *Body),
+			                   Body.Contains(Step.Text)))
+				return true;
 			break;
+		}
 		case S::ReadJournal:
 			Test.TestTrue(TEXT("Journal explains the order"),
 			              HUD->MenuPage().Body.Contains(TEXT("left to right")));
@@ -824,9 +870,13 @@ public:
 			}
 			Key(Moving, false);
 			Moving = FKey();
-			Test.TestTrue(TEXT("Locked passage blocks movement"), Step.Action == S::GateBlocked
-			                                                          ? Eye.X > 8700 && Eye.X < 8800
-			                                                          : Eye.X > 2870 && Eye.X < 3000);
+			if (Step.Value)
+				Test.TestTrue(TEXT("The closed gate stops the player at its face"),
+				              FMath::Abs(Eye.X - Step.Value) < 18);
+			else
+				Test.TestTrue(TEXT("Locked passage blocks movement"), Step.Action == S::GateBlocked
+				                                                          ? Eye.X > 8700 && Eye.X < 8800
+				                                                          : Eye.X > 2870 && Eye.X < 3000);
 			break;
 		case S::Turn:
 			Player->SetControlRotation(FRotator(0, Step.Value, 0));
@@ -888,12 +938,32 @@ void VaultWalk::QueueSteps(FAutomationTestBase& Test, TConstArrayView<FStep> Ste
 {
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(Test, Steps));
 }
-void VaultWalk::QueueTollhouse(FAutomationTestBase& Test)
+void VaultWalk::QueueTollhouse(FAutomationTestBase& Test, bool bCollectTradeGoods)
 {
 	QueueGreeting(Test);
+	if (bCollectTradeGoods)
+	{
+		static const FStep Journal[] = {{S::X, 590}, {S::Y, -90},
+		                                {S::Camp},   {S::Prompt, 0, TEXT("[E] Take Field journal")},
+		                                {S::Use},    {S::View}};
+		QueueSteps(Test, Journal);
+	}
 	QueueSteps(Test, Supplies);
 	QueueApproach(Test);
 	QueueHound(Test);
+	if (bCollectTradeGoods)
+	{
+		static const FStep Salvage[] = {{S::Y, 0},
+		                                {S::X, 3200},
+		                                {S::AimAt, 0, TEXT(""), {3289, -80, 82}},
+		                                {S::Prompt, 0, TEXT("[E] Take Salvaged ferry fitting")},
+		                                {S::Use},
+		                                {S::AimAt, 0, TEXT(""), {3260, -95, 79}},
+		                                {S::Prompt, 0, TEXT("[E] Take Cistern dagger")},
+		                                {S::Use},
+		                                {S::View}};
+		QueueSteps(Test, Salvage);
+	}
 	static const FStep Enter[] = {{S::Y, 0}, {S::X, 4000}, {S::Y, -1390}};
 	QueueSteps(Test, Enter);
 }

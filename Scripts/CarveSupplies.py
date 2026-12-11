@@ -154,6 +154,14 @@ for side in (-1, 1):
     box(side * 9.7, 0, 7.3, 3.8, 3.4, 1.9, "Bronze", 0.55)
 export("FerryFitting")
 
+# Water-stained passenger roll, wound around a rod and fastened with oilskin ties.
+turn([(-19, 2.2), (19, 2.2)], "Oak", True)
+turn([(-16.8, 2.7), (-16.4, 3.4), (16.1, 3.4), (16.5, 2.8)], "Paper", True)
+for x in (-9, 9):
+    turn([(x - 0.8, 3.4), (x - 0.6, 3.8), (x + 0.8, 3.8)], "Hide", True)
+box(9, -3.5, 2.8, 2.6, 2.4, 3.5, "Bronze", 0.3, 12)
+export("PassengerRoll")
+
 # Chapel pilgrims wore their narrow, hexagonal phials on a cord.
 turn([(0, 4.2), (2, 6.1), (14, 6.1), (18, 3.2), (22, 2.7)], "Glaze", sides=6)
 for h, radius in [(0.3, 5.0), (3, 6.35), (13, 6.35), (20.5, 3.1)]:

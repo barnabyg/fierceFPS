@@ -1,8 +1,10 @@
 #include "VaultGameMode.h"
 #include "VaultStonework.h"
 #include "VaultSpeaker.h"
+#include "VaultFareCounter.h"
 #include "Components/TextRenderComponent.h"
 #include "VaultDoor.h"
+#include "VaultFerry.h"
 #include "VaultHound.h"
 #include "VaultSentinel.h"
 #include "VaultChapel.h"
@@ -60,14 +62,18 @@ struct FRouteStonework : FVaultStonework
 	{
 		// The fourth spoke ends in a 10 m fare hall. Two short doorways run south from its far wall.
 		Box({3500, -2310, -34}, {4500, -985, 0}, Floor);
-		Box({3480, -2310, 0}, {3500, -990, 410}, Stone);
+		Box({3480, -2310, 0}, {3500, -2258, 410}, Stone);
+		Box({3480, -2062, 0}, {3500, -990, 410}, Stone);
+		Box({3480, -2258, 260}, {3500, -2062, 410}, Timber);
 		Box({4500, -2310, 0}, {4520, -990, 410}, Stone);
 		Box({3500, -1015, 0}, {3830, -990, 410}, Stone);
 		Box({4170, -1015, 0}, {4500, -990, 410}, Stone);
 		Box({3830, -1015, 300}, {4170, -990, 410}, Timber);
 		Sign({4000, -987, 317}, TEXT("TOLLHOUSE"), 25);
 		Box({3480, -2310, 410}, {4520, -990, 435}, Timber);
-		Box({3500, -2310, 0}, {4140, -2290, 410}, Stone);
+		Box({3500, -2310, 0}, {3620, -2290, 410}, Stone);
+		Box({3880, -2310, 0}, {4140, -2290, 410}, Stone);
+		Box({3620, -2310, 270}, {3880, -2290, 410}, Timber);
 		Box({4360, -2310, 0}, {4500, -2290, 410}, Stone);
 		Box({3950, -2290, 0}, {4050, -1980, 410}, Stone);
 		Box({3500, -2000, 0}, {3640, -1985, 410}, Stone);
@@ -283,9 +289,12 @@ void AVaultGameMode::BuildRoutes()
 	    {*Room, Block, Kit.FindChecked(TEXT("Cylinder")), Kit.FindChecked(TEXT("Cone"))}};
 	Rooms.Cistern();
 	Rooms.Tollhouse();
+	BuildFerryRoute(Rooms);
 	BuildRegistry();
 	auto* Clerk = GetWorld()->SpawnActor<AVaultSpeaker>(FVector(4210, -1600, 0), FRotator(0, 90, 0));
 	Clerk->SetUpMara();
+	GetWorld()->SpawnActor<AVaultFareCounter>(FVector(4320, -1490, 94), FRotator::ZeroRotator);
+	Rooms.Sign({4320, -1460, 66}, TEXT("FARES"), 12);
 	auto* Hound = GetWorld()->SpawnActor<AVaultHound>(FVector(4055, 0, 43), FRotator(0, 180, 0));
 	Hound->Life->RewardSource = TEXT("Cistern.Hound");
 	Rooms.Bridge();
