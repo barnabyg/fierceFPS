@@ -25,6 +25,8 @@ class AVaultTollRope : public AActor, public IVaultInteraction
 	GENERATED_BODY()
 public:
 	AVaultTollRope();
+	void Tick(float Delta) override;
+	void Pluck();
 	void Build(const FVaultStonework& Room);
 	void Restore(bool bRestored);
 	FVaultOffer Offer() const override;
@@ -34,6 +36,7 @@ private:
 	UPROPERTY()
 	TObjectPtr<UStaticMeshComponent> Knot;
 	bool bTaut = false;
+	float Sway = 0;
 };
 
 UCLASS()
@@ -48,6 +51,7 @@ public:
 	void Use(APawn& User) override;
 
 private:
+	TWeakObjectPtr<class AVaultBellWarden> Warden;
 	TWeakObjectPtr<AVaultTollRope> Rope;
 	TWeakObjectPtr<AVaultDoor> Stair;
 	TWeakObjectPtr<class AVaultInscription> Stone;

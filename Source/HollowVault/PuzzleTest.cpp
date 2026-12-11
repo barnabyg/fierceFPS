@@ -646,7 +646,9 @@ public:
 			Next += .5;
 			break;
 		case S::Capture:
-			if ((FParse::Param(FCommandLine::Get(), TEXT("CaptureCrab")) &&
+			if ((FParse::Param(FCommandLine::Get(), TEXT("CaptureBelfry")) &&
+			     FStringView(Step.Text).StartsWith(TEXT("Belfry"))) ||
+			    (FParse::Param(FCommandLine::Get(), TEXT("CaptureCrab")) &&
 			     FStringView(Step.Text).StartsWith(TEXT("Ferry"))) ||
 			    FParse::Param(FCommandLine::Get(), TEXT("CaptureChapel")) ||
 			    (FParse::Param(FCommandLine::Get(), TEXT("CaptureCistern")) &&

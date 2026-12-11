@@ -1,5 +1,6 @@
 #include "VaultSpeaker.h"
 #include "VaultCharacter.h"
+#include "VaultBelfry.h"
 #include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -70,6 +71,7 @@ void AVaultSpeaker::SetUpMara()
 {
 	Conversation.Speaker = TEXT("Mara");
 	Conversation.RevisitAfter = TEXT("Tollhouse.Tally");
+	Conversation.OutcomeGreeting = VaultBelfry::Rite;
 	Conversation.Lines.Reset();
 	Conversation.Lines.Add(Greeting,
 	                       FVaultLine{TEXT("I was the ferry clerk. I cut a notch for each passenger. Look at "
@@ -85,21 +87,14 @@ void AVaultSpeaker::SetUpMara()
 	                                       "stone was left blank."),
 	                                  {{TEXT("Back to the tally"), Greeting}}});
 
-	// A leather clerk's visor with a brass band, worn over her hood.
-	auto* Shape = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
-	auto Hat = [this, Shape](FVector Offset, FVector Scale, const TCHAR* Material) {
-		auto* Piece = NewObject<UStaticMeshComponent>(this);
-		Piece->SetupAttachment(Neck);
-		Piece->SetStaticMesh(Shape);
-		Piece->SetMaterial(0, LoadObject<UMaterialInterface>(nullptr, Material));
-		Piece->SetRelativeLocation(Offset);
-		Piece->SetRelativeScale3D(Scale);
-		Piece->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		Piece->RegisterComponent();
-	};
-	Hat({10, 0, 25}, {.55, .50, .035}, TEXT("/Game/Supplies/M_Hide.M_Hide"));
-	Hat({7, 0, 29}, {.40, .38, .09}, TEXT("/Game/Supplies/M_Hide.M_Hide"));
-	Hat({7, 0, 27}, {.405, .385, .025}, TEXT("/Game/Vault/M_Bronze.M_Bronze"));
+	Conversation.Lines.Add(
+	    VaultBelfry::Rite,
+	    FVaultLine{TEXT("I heard you count them. Ivar had no mark of his own, so he drew a little boat. "
+	                    "I remember his hand now. Pull this rope and listen. It answers from the far wall."),
+	               {}});
+
+	MantleMesh->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Belfry/ClerkCoat.ClerkCoat")));
+	HeadMesh->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Belfry/MaraHead.MaraHead")));
 }
 
 void AVaultSpeaker::DressBellTender()
@@ -157,6 +152,8 @@ void UVaultDialogue::BeginConversation(const FVaultConversation& Script)
 	Current = Hero->HasDiscovered(Script.RevisitAfter) && Script.Lines.Contains(TEXT("Revisit"))
 	              ? FName(TEXT("Revisit"))
 	              : Greeting;
+	if (Hero->HasDiscovered(Script.OutcomeGreeting) && Script.Lines.Contains(Script.OutcomeGreeting))
+		Current = Script.OutcomeGreeting;
 	Selected = 0;
 }
 FVaultPage UVaultDialogue::Page() const

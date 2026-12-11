@@ -20,6 +20,14 @@ const FStep Rite[] = {{S::Use},
                       {S::Prompt, 0, TEXT("[E] Sound the restored bell rope")},
                       {S::Use},
                       {S::View},
+                      {S::X, 4050},
+                      {S::Y, -1600},
+                      {S::AimAt, 0, TEXT(""), {4210, -1600, 100}},
+                      {S::Capture, 0, TEXT("BelfryMara.png")},
+                      {S::Use},
+                      {S::ReadText, 0, TEXT("Ivar")},
+                      {S::Dismiss},
+                      {S::View},
                       {S::Y, -1750},
                       {S::X, 5300},
                       {S::Y, -1170},
@@ -43,8 +51,8 @@ void QueueThreshold(FAutomationTestBase& Test)
 }
 void QueueBell(FAutomationTestBase& Test)
 {
-	static const FStep Approach[] = {{S::X, 5920},
-	                                 {S::AimAt, 0, TEXT(""), {6070, -1750, 145}},
+	QueueBellWarden(Test);
+	static const FStep Approach[] = {{S::AimAt, 0, TEXT(""), {6070, -1750, 145}},
 	                                 {S::Prompt, 0, TEXT("[E] Read the roll and toll the burial bell")}};
 	QueueSteps(Test, Approach);
 }
@@ -65,6 +73,11 @@ bool FBelfryTest::RunTest(const FString&)
 	QueueRegistry(*this);
 	QueueThreshold(*this);
 	QueueSteps(*this, Enter);
+	static const FStep Exposed[] = {{S::X, 4900},
+	                                {S::AwaitRetry, 0, TEXT("[Enter] Retry from the Mourning Belfry")},
+	                                {S::Enter},
+	                                {S::Wait, .4}};
+	QueueSteps(*this, Exposed);
 	for (int Attempt = 0; Attempt < 2; ++Attempt)
 	{
 		QueueBell(*this);

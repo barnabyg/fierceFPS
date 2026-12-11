@@ -38,6 +38,9 @@ struct FVaultConversation
 	TMap<FName, FVaultLine> Lines;
 	UPROPERTY(EditAnywhere, Category = "Conversation")
 	FName RevisitAfter = NAME_None;
+	// When discovered, open on the line with this key ahead of the usual revisit.
+	UPROPERTY(EditAnywhere, Category = "Conversation")
+	FName OutcomeGreeting = NAME_None;
 };
 
 UCLASS()

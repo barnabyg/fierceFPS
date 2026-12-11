@@ -1,5 +1,6 @@
 #include "VaultBelfry.h"
 #include "VaultCharacter.h"
+#include "VaultBellWarden.h"
 #include "VaultStonework.h"
 #include "Components/AudioComponent.h"
 #include "Sound/SoundWave.h"
@@ -62,7 +63,23 @@ void VaultBelfry::Build(const FVaultStonework& Room)
 		{
 			Room.Box({X - 54, Y - 54, 0}, {X + 54, Y + 54, 42}, Room.Floor);
 			Room.Box({X - 47, Y - 47, 42}, {X + 47, Y + 47, 550}, Room.Stone);
+			auto* Collar =
+			    Room.Piece(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Belfry/PierCollar.PierCollar")),
+			               {X, Y, 0}, {100, 100, 100}, nullptr);
+			Collar->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		}
+	for (double X : {5100., 5550.})
+	{
+		Room.Box({X - 36, -2290, 515}, {X + 36, -990, 550}, Room.Timber);
+		for (double Y : {-1940., -1480.})
+			Room.Box({X - 51, Y - 61, 500}, {X + 51, Y + 61, 515}, Room.Bronze);
+	}
+	for (int32 Passenger = 0; Passenger < 12; ++Passenger)
+	{
+		const double Y = -2200. + Passenger * 98.;
+		Room.Box({6235, Y - 22, 180}, {6250, Y + 22, 318}, Room.Stone);
+		Room.Piece(Room.Cube, {6232, Y, 289}, {6, 15, 15}, Room.Bronze, FRotator(0, 0, 45));
+	}
 	Room.Light({4760, -1750, 260}, {.88f, .65f, .40f}, 3600, 740);
 	Room.Light({5370, -1660, 380}, {.51f, .69f, .81f}, 6200, 1110);
 	Room.Light({6060, -1820, 305}, {1, .68f, .36f}, 4100, 755);
@@ -108,7 +125,9 @@ void AVaultMourningBell::Build(const FVaultStonework& Room)
 	Handle->SetMaterial(0, Room.Bronze);
 	Handle->SetWorldScale3D({.30, .30, .65});
 	Room.Box({5970, -1840, 458}, {6160, -1660, 490}, Room.Timber);
-	Bell = Room.Piece(Room.Cone, {6070, -1750, 375}, {148, 148, 177}, Room.Bronze);
+	Warden = GetWorld()->SpawnActor<AVaultBellWarden>(FVector(5920, -1875, 109), FRotator::ZeroRotator);
+	Bell = Room.Piece(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Belfry/BurialBell.BurialBell")),
+	                  {6070, -1750, 385}, {115, 115, 115}, nullptr);
 	Bell->SetMobility(EComponentMobility::Movable);
 	Room.Piece(Room.Cylinder, {6070, -1750, 230}, {5, 5, 124}, Room.Timber);
 
@@ -129,8 +148,7 @@ void AVaultMourningBell::Build(const FVaultStonework& Room)
 	    FText::FromString(TEXT("Signe  Bera  Njal  Una  Falk  Liv\nKetil  Orri  Asta  Bo  Ylva  Ivar")));
 	Names->RegisterComponent();
 	Letters = Names;
-	Voice->SetSound(LoadObject<USoundWave>(nullptr, TEXT("/Game/Supplies/Chime.Chime")));
-	Voice->SetPitchMultiplier(.56f);
+	Voice->SetSound(LoadObject<USoundWave>(nullptr, TEXT("/Game/Belfry/BurialPeal.BurialPeal")));
 	Restore(false);
 }
 
@@ -156,9 +174,11 @@ FVaultOffer AVaultMourningBell::Offer() const
 		return {};
 	if (Hero->HasDiscovered(VaultBelfry::Rite))
 		return {TEXT("The last crossing has been tolled"), false};
-	return VaultBelfry::HasBothLeads(*Hero)
-	           ? FVaultOffer{TEXT("Read the roll and toll the burial bell"), true}
-	           : GateOffer(*Hero);
+	if (!VaultBelfry::HasBothLeads(*Hero))
+		return GateOffer(*Hero);
+	if (!Warden.IsValid() || Warden->IsStanding())
+		return {TEXT("The Bell Warden guards the burial bell"), false};
+	return {TEXT("Read the roll and toll the burial bell"), true};
 }
 void AVaultMourningBell::Use(APawn& User)
 {
@@ -175,6 +195,7 @@ void AVaultMourningBell::Use(APawn& User)
 void AVaultMourningBell::Toll()
 {
 	Voice->Play();
+	Rope->Pluck();
 	Bell->SetWorldRotation(FRotator(Strokes % 2 ? -12. : 12., 0, 0));
 	if (--Strokes == 0)
 		GetWorldTimerManager().ClearTimer(Peal);
@@ -182,6 +203,8 @@ void AVaultMourningBell::Toll()
 
 AVaultTollRope::AVaultTollRope()
 {
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bStartWithTickEnabled = false;
 	SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Fare counter rope")));
 	Knot = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Rope knot"));
 	Knot->SetupAttachment(RootComponent);
@@ -198,8 +221,24 @@ void AVaultTollRope::Build(const FVaultStonework& Room)
 void AVaultTollRope::Restore(bool bRestored)
 {
 	bTaut = bRestored;
+	SetActorTickEnabled(false);
+	Sway = 0;
 	Knot->SetRelativeLocationAndRotation(bTaut ? FVector(0, 0, 0) : FVector(-10, 0, 0),
 	                                     FRotator(bTaut ? 0 : 27., 0, 0));
+}
+void AVaultTollRope::Pluck()
+{
+	Sway = 0;
+	SetActorTickEnabled(true);
+}
+void AVaultTollRope::Tick(float Delta)
+{
+	Super::Tick(Delta);
+	Sway = FMath::Min(1.f, Sway + Delta);
+	const float Travel = (1 - Sway) * FMath::Sin(12 * Sway);
+	Knot->SetRelativeLocationAndRotation(FVector(-5 * Travel, 0, -8 * Travel), FRotator(12 * Travel, 0, 0));
+	if (Sway >= 1)
+		SetActorTickEnabled(false);
 }
 FVaultOffer AVaultTollRope::Offer() const
 {
@@ -210,7 +249,8 @@ void AVaultTollRope::Use(APawn& User)
 {
 	if (bTaut)
 	{
-		auto* Sound = LoadObject<USoundWave>(nullptr, TEXT("/Game/Supplies/Chime.Chime"));
-		UGameplayStatics::PlaySoundAtLocation(this, Sound, GetActorLocation(), .75f, .56f);
+		Pluck();
+		auto* Sound = LoadObject<USoundWave>(nullptr, TEXT("/Game/Belfry/BurialPeal.BurialPeal"));
+		UGameplayStatics::PlaySoundAtLocation(this, Sound, GetActorLocation(), .75f);
 	}
 }

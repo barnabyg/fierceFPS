@@ -5,6 +5,7 @@ param(
     [string]$Tests = 'HollowVault',
     [switch]$CaptureHound,
     [switch]$CaptureRegistry,
+    [switch]$CaptureBelfry,
     [switch]$CaptureCrab,
     [switch]$CaptureCistern,
     [switch]$HoundRoom,
@@ -82,7 +83,7 @@ try {
         Chapel       = @{ Fixture = '-ChapelRoom'; Capture = if ($CaptureChapel) { '-CaptureChapel' } }
         RouteChapel  = @{ Capture = if ($CaptureRoutes) { '-CaptureRoutes' } }
         Belfry       = @{  }
-        RelicBelfry  = @{  }
+        RelicBelfry  = @{ Capture = if ($CaptureBelfry) { '-CaptureBelfry' } }
         Registry     = @{ Capture = if ($CaptureRegistry) { '-CaptureRegistry' } }
         Tollhouse    = @{  }
         TradeBuy     = @{ Fixture = '-ResourceRoom' }

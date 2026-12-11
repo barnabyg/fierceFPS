@@ -89,6 +89,17 @@ struct FRouteStonework : FVaultStonework
 		            TEXT("Water gate. Beyond the Flooded Lock lies the wreck of the last ferry."));
 		Inscription({4090, -1980, 150}, {91, 13, 57}, Timber, TEXT("Registry sign"),
 		            TEXT("Registry. Take your boarding tally to the tablet keepers for a burial entry."));
+		// Numbered receipt slots face the clerk. Hanging beams follow the old ferry hall bays.
+		auto* Shelves =
+		    Piece(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Belfry/ClerkShelves.ClerkShelves")),
+		          {4482, -1410, 190}, {100, 100, 100}, nullptr);
+		Shelves->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		for (double Y : {-1160., -1600., -1940.})
+		{
+			Box({3500, Y - 12, 381}, {4500, Y + 12, 410}, Timber);
+			for (double X : {3520., 4480.})
+				Box({X - 10, Y - 15, 299}, {X + 10, Y + 15, 390}, Timber);
+		}
 		// An oak fare counter with a bronze rail and the clerk's notched board.
 		Box({4140, -1520, 76}, {4470, -1465, 88}, Timber);
 		for (double X : {4150., 4450.})
@@ -104,6 +115,10 @@ struct FRouteStonework : FVaultStonework
 			Piece(Cube, {X, -1490, 99.1}, {1.7, 17, .25}, Bronze)
 			    ->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		}
+		auto* Lantern = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Camp/Lantern.Lantern"));
+		Piece(Lantern, {4430, -1495, 88}, {85, 85, 85}, nullptr)
+		    ->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Light({4430, -1495, 125}, {1, .64f, .30f}, 350, 260);
 		Light({4000, -930, 221}, {1, .70f, .36f}, 2000, 690);
 		Light({4165, -1390, 267}, {1, .66f, .32f}, 4400, 750);
 		Light({3750, -2040, 199}, {.36f, .68f, .84f}, 1950, 600);
