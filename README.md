@@ -6,7 +6,9 @@ Runa came to recover a silver relic engraved with the names of the valley’s lo
 
 ## Play on Windows
 
-Use Windows 11 x64, a DX12 graphics card, Git, PowerShell 7.2 or later, Epic's Unreal Engine 5.8.3 with Windows support, and Visual Studio Community 2026 with **Game development with C++**, x64 MSVC and Windows SDK 10.0.22621.0. These tools are free for eligible individual developers. Install Unreal in its default location or set UE_ROOT to the directory containing Engine. The art is checked in.
+Use Windows 11 x64, a DX12 graphics card, Git, PowerShell 7.2 or later, and Unreal Engine 5.9 with Windows support. In Visual Studio Community 2026, install **Game development with C++**, **MSVC Build Tools v14.50 for x64/x86**, and Windows SDK 10.0.26100.0. The tested combination is UE 5.9.0 and MSVC 14.50.35739. MSVC 14.51 can stay installed alongside 14.50.
+
+The scripts look up the registered Unreal 5.9 installation, then check `Program Files/Epic Games/UE_5.9`. For a custom location, set `UE_ROOT` to the directory containing `Engine`. An explicit `-UE` path takes precedence in Game.ps1 and CompareRendering.ps1. The art is checked in.
 
 Double-click `run.bat` in the repository root to start the game. It opens the local packaged build if available. On a fresh checkout it builds and launches the game through Unreal.
 
@@ -133,12 +135,6 @@ these exceptions whenever upgrading UE or MSVC.
 - AutomationTool reports waiting for another instance as a warning. Only its
   exact mutex wait notice is allowed. Recheck if Epic changes the mutex or its
   diagnostic. A timeout or failed package still fails verification.
-- UE 5.8.3 prefers MSVC 14.50. The installed 14.51.36260 emits the specific
-  non-preferred version advisory and C4996 on deprecated overrides inside Epic's
-  shipped headers. `Scripts/EngineOverrides.txt` lists the exact relative header,
-  source position and symbol allowed under the selected engine root. Those headers belong to the binary engine.
-  Project diagnostics remain enabled. Remove the exceptions when using the
-  preferred compiler or when Epic updates the headers.
 - In standalone headless play, LogEditorDataStorageUI reports widget factories
   whose purpose 0 is unregistered. These are editor outliner and asset widgets
   absent from gameplay. Recheck when the editor widget registration changes.

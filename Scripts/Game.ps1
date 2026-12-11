@@ -1,7 +1,7 @@
 #requires -Version 7.2
 param(
     [ValidateSet('Play', 'Test', 'Package', 'Verify')] [string]$Action = 'Play',
-    [string]$UE = $(if ($env:UE_ROOT) { $env:UE_ROOT } else { 'C:/Program Files/Epic Games/UE_5.8' }),
+    [string]$UE = (& "$PSScriptRoot/Get-UnrealRoot.ps1"),
     [string]$Tests = 'HollowVault',
     [switch]$CaptureHound,
     [switch]$CaptureCistern,
@@ -114,7 +114,7 @@ try {
         }
         else { @('-nosound', '-UseFixedTimeStep', '-FPS=60') }
         Invoke-Step $name $exe ($prefix + $export + $render + $fixture + $timing + @('-game', '-unattended', '-nosplash',
-                '-stdout', '-FullStdOutLogOutput', "-ExecCmds=Automation RunTests $filter",
+                '-stdout', '-FullStdOutLogOutput', "-ExecCmds=Automation SetFilter Product;RunTests $filter",
                 '-TestExit=Automation Test Queue Empty')) 30
         if ($packaged) {
             if (!(Select-String -Quiet -Path "$logs/$name.txt" -SimpleMatch "Result={Success} Name={$scenario} Path={$filter}")) {
@@ -131,7 +131,11 @@ try {
     $scenarios = $cases.Keys | Where-Object { "HollowVault.$_".StartsWith($Tests, [StringComparison]::OrdinalIgnoreCase) }
     if (!$scenarios) { throw "Unknown automation filter $Tests" }
     if ($Action -in 'Test', 'Verify') {
-        if ($Action -eq 'Verify') { & "$PSScriptRoot/TestChecks.ps1" }
+        if ($Action -eq 'Verify') {
+            & "$PSScriptRoot/TestChecks.ps1"
+            # Keep Zen available between the short-lived editor processes and the cook.
+            Invoke-Step ZenLaunch "$engine/Binaries/Win64/ZenLaunch.exe" @($project, "-SponsorProcessID=$PID")
+        }
         Invoke-ScenarioSuite -Names $scenarios -Run { param($scenario) Test-Game -Exe "$editor-Cmd.exe" -Prefix @($project) -Scenario $scenario -Packaged $false }
     }
     if ($Action -eq 'Verify') {

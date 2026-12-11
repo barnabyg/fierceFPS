@@ -1,6 +1,12 @@
 {
     "FileVersion": 3,
-    "EngineAssociation": "5.8",
+    "EngineAssociation": "5.9",
     "Modules": [{ "Name": "HollowVault", "Type": "Runtime", "LoadingPhase": "Default" }],
-    "Plugins": [{ "Name": "AndroidFileServer", "Enabled": false }]
+    "Plugins": [
+        { "Name": "AIAssistant", "Enabled": false },
+        { "Name": "AllToolsets", "Enabled": false },
+        { "Name": "AndroidFileServer", "Enabled": false },
+        { "Name": "Fab", "Enabled": false },
+        { "Name": "ModelContextProtocol", "Enabled": false }
+    ]
 }

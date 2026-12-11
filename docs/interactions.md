@@ -1,6 +1,6 @@
 # Door interaction check
 
-Use the Windows, PowerShell 7, Unreal 5.8.3 and Visual Studio prerequisites
+Use the Windows, PowerShell 7, Unreal 5.9 and Visual Studio prerequisites
 in the [README](../README.md). From the repository root run
 
 ```powershell

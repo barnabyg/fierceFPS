@@ -1,6 +1,6 @@
 # The barrow keeper
 
-Use the Windows, Unreal 5.8.3 and Visual Studio prerequisites in the [README](../README.md). From the repository root in PowerShell 7 run
+Use the Windows, Unreal 5.9 and Visual Studio prerequisites in the [README](../README.md). From the repository root in PowerShell 7 run
 
 ```powershell
 pwsh -File ./Scripts/Game.ps1 Play
@@ -50,7 +50,7 @@ Play uses the checked-in assets. To rebuild them, use a disposable checkout, bui
 ```powershell
 blender -b --python-exit-code 1 -P Scripts/CarveKeeper.py
 python Scripts/KeeperSounds.py
-$ue = if ($env:UE_ROOT) { $env:UE_ROOT } else { 'C:/Program Files/Epic Games/UE_5.8' }
+$ue = & ./Scripts/Get-UnrealRoot.ps1
 & "$ue/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" "$pwd/HollowVault.uproject" -EnablePlugins=PythonScriptPlugin -run=pythonscript "-script=$pwd/Scripts/ImportKeeper.py" -unattended -nullrhi '-ini:Engine:[ConsoleVariables]:Interchange.FeatureFlags.Import.FBX=0'
 ```
 

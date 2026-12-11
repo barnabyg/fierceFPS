@@ -18,13 +18,6 @@ foreach ($ci in $false, $true) {
         (!$ci -and $failure -notmatch 'failed Three')) { throw "Incorrect scenario failures: $seen / $failure" }
 }
 
-$engine = 'D:/Epic/UE_5.8/Engine'
-$known = "D:\Epic\UE_5.8\Engine\Source\Runtime\Engine\Classes\GameFramework\Character.h(798,31): warning C4996: 'APawn::GetMovementBase': deprecated"
-if (!(Test-EngineOverride $known $engine)) { throw 'Expected known engine override' }
-foreach ($other in $known.Replace('APawn', 'Other'), $known.Replace('Character.h', 'Other.h'), $known.Replace('Epic', 'Project')) {
-    if (Test-EngineOverride $other $engine) { throw "Unexpected exception for $other" }
-}
-
 $root = Split-Path $PSScriptRoot
 $logs = Join-Path $root 'Saved/Checks'
 New-Item -ItemType Directory -Force $logs | Out-Null

@@ -29,6 +29,6 @@ The assets are checked in. To rebuild them from the repository root with Blender
 ```powershell
 New-Item -ItemType Directory -Force Saved | Out-Null
 blender -b --python-exit-code 1 -P Scripts/CarveTreasury.py
-$ue = if ($env:UE_ROOT) { $env:UE_ROOT } else { 'C:/Program Files/Epic Games/UE_5.8' }
+$ue = & ./Scripts/Get-UnrealRoot.ps1
 & "$ue/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" "$pwd/HollowVault.uproject" -EnablePlugins=PythonScriptPlugin -run=pythonscript "-script=$pwd/Scripts/ImportSupplies.py" -TreasuryAssets -unattended -nullrhi '-ini:Engine:[ConsoleVariables]:Interchange.FeatureFlags.Import.FBX=0'
 ```
