@@ -13,8 +13,10 @@ AVaultInscription::AVaultInscription()
 	Plaque->SetStaticMesh(Cube.Object);
 	Plaque->SetCollisionProfileName(TEXT("BlockAllDynamic"));
 }
-void AVaultInscription::Carve(FString Name, FString Words, FVector Size, UMaterialInterface* Material)
+void AVaultInscription::Carve(FString Name, FString Words, FVector Size, UMaterialInterface* Material,
+                              FName OnRead)
 {
+	Discovery = OnRead;
 	Title = MoveTemp(Name);
 	Inscription = MoveTemp(Words);
 	SetActorScale3D(Size / 100.);
@@ -27,7 +29,10 @@ FVaultOffer AVaultInscription::Offer() const
 void AVaultInscription::Use(APawn& User)
 {
 	if (auto* Hero = Cast<AVaultCharacter>(&User); Hero && Hero->OpenMenu(*this))
+	{
 		Reader = Hero;
+		Hero->Discover(Discovery);
+	}
 }
 FVaultPage AVaultInscription::Page() const
 {

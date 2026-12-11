@@ -145,4 +145,113 @@ bool FTradeSaleTest::RunTest(const FString&)
 	QueueSteps(*this, Sell);
 	return true;
 }
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTradeRetryTest, "HollowVault.TradeRetry",
+                                 EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
+bool FTradeRetryTest::RunTest(const FString&)
+{
+	using namespace VaultWalk;
+	using S = EStep;
+	QueueTollhouse(*this);
+	static const FStep BuyAndReachKeeper[] = {{S::X, 4320},
+	                                          {S::AimAt, 0, TEXT(""), {4320, -1490, 99}},
+	                                          {S::Use},
+	                                          {S::Use},
+	                                          {S::ReadText, 0, TEXT("Purse   10 marks")},
+	                                          {S::Enter},
+	                                          {S::ReadText, 0, TEXT("Purse   2 marks")},
+	                                          {S::MenuRow, 0, TEXT("Rowan tonic   x0")},
+	                                          {S::Dismiss},
+	                                          {S::Dismiss},
+	                                          {S::View},
+	                                          {S::X, 4000},
+	                                          {S::Y, 0},
+	                                          {S::X, 6080},
+	                                          {S::Fight, 0, TEXT("Vault hound")},
+	                                          {S::View},
+	                                          {S::Y, 0},
+	                                          {S::X, 7500}};
+	QueueSteps(*this, BuyAndReachKeeper);
+
+	// Compare the same landing, world pickup, clerk and counter before either death and after each retry.
+	static const FStep Cistern[] = {{S::Pack},
+	                                {S::Hand, 2, TEXT("Sunbrand")},
+	                                {S::MenuRow, 0, TEXT("Rowan tonic   x2")},
+	                                {S::MissingItem, 0, TEXT("Salvaged ferry fitting")},
+	                                {S::MissingItem, 0, TEXT("Cistern dagger")},
+	                                {S::Pack},
+	                                {S::X, 3200},
+	                                {S::AimAt, 0, TEXT(""), {3289, -80, 82}},
+	                                {S::Prompt, 0, TEXT("[E] Take Salvaged ferry fitting")}};
+	static const FStep Collect[] = {{S::Use},
+	                                {S::AimAt, 0, TEXT(""), {3260, -95, 79}},
+	                                {S::Prompt, 0, TEXT("[E] Take Cistern dagger")},
+	                                {S::Use},
+	                                {S::Pack},
+	                                {S::SelectItem, 0, TEXT("Cistern dagger")},
+	                                {S::Use},
+	                                {S::Hand, 4, TEXT("Cistern dagger")},
+	                                {S::Pack}};
+	static const FStep Visit[] = {{S::View},
+	                              {S::X, 4000},
+	                              {S::Y, -1390},
+	                              {S::X, 4050},
+	                              {S::Y, -1600},
+	                              {S::AimAt, 0, TEXT(""), {4210, -1600, 100}},
+	                              {S::Use},
+	                              {S::ReadText, 0, TEXT("Look at the boarding tally")},
+	                              {S::Dismiss},
+	                              {S::View},
+	                              {S::Y, -1390},
+	                              {S::X, 4320},
+	                              {S::AimAt, 0, TEXT(""), {4320, -1490, 99}},
+	                              {S::Use},
+	                              {S::Use},
+	                              {S::ReadText, 0, TEXT("Purse   2 marks")},
+	                              {S::MenuRow, 0, TEXT("Rowan tonic   x0")}};
+	static const FStep SellAndRead[] = {{S::Dismiss},
+	                                    {S::ChooseRow, 0, TEXT("Sell")},
+	                                    {S::Use},
+	                                    {S::ChooseRow, 0, TEXT("Salvaged ferry fitting   x1")},
+	                                    {S::ReadText, 0, TEXT("0 in stock")},
+	                                    {S::Use},
+	                                    {S::ReadText, 0, TEXT("Purse   7 marks")},
+	                                    {S::ChooseRow, 0, TEXT("Rowan tonic   x2")},
+	                                    {S::Use},
+	                                    {S::ReadText, 0, TEXT("Purse   11 marks")},
+	                                    {S::MenuRow, 0, TEXT("Rowan tonic   x1")},
+	                                    {S::ReadText, 0, TEXT("1 in stock")},
+	                                    {S::Dismiss},
+	                                    {S::Dismiss},
+	                                    {S::View},
+	                                    {S::X, 4210},
+	                                    {S::AimAt, 0, TEXT(""), {4210, -1490, 95}},
+	                                    {S::Use},
+	                                    {S::ReadText, 0, TEXT("Twelve strokes")},
+	                                    {S::Dismiss},
+	                                    {S::View},
+	                                    {S::X, 4050},
+	                                    {S::Y, -1600},
+	                                    {S::AimAt, 0, TEXT(""), {4210, -1600, 100}},
+	                                    {S::Use},
+	                                    {S::ReadText, 0, TEXT("twelve fares")},
+	                                    {S::Dismiss},
+	                                    {S::View},
+	                                    {S::Y, -1390},
+	                                    {S::X, 4000},
+	                                    {S::Y, 0},
+	                                    {S::X, 7750},
+	                                    {S::AwaitRetry, 0, TEXT("[Enter] Retry from the keeper approach")},
+	                                    {S::Enter},
+	                                    {S::Wait, 1}};
+	for (int32 Death = 0; Death < 2; ++Death)
+	{
+		QueueSteps(*this, Cistern);
+		QueueSteps(*this, Collect);
+		QueueSteps(*this, Visit);
+		QueueSteps(*this, SellAndRead);
+	}
+	QueueSteps(*this, Cistern);
+	QueueSteps(*this, Visit);
+	return true;
+}
 #endif

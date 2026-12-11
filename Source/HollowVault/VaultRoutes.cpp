@@ -96,7 +96,8 @@ struct FRouteStonework : FVaultStonework
 		Box({4140, -1466, 72}, {4470, -1461, 77}, Bronze);
 		Inscription({4210, -1490, 94}, {80, 39, 10}, Timber, TEXT("boarding tally"),
 		            TEXT("Last ferry. Twelve strokes in Mara's hand, one fare for each passenger. The "
-		                 "strip has no space for names. Those were written on the passenger roll."));
+		                 "strip has no space for names. Those were written on the passenger roll."),
+		            TEXT("Tollhouse.Tally"));
 		for (int Mark = 0; Mark < 12; ++Mark)
 		{
 			const double X = 4178. + Mark * 5. + (Mark / 4) * 3.;
