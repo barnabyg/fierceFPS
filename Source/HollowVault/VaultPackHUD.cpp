@@ -103,7 +103,7 @@ void AVaultHUD::DrawPack(const FVaultPage& Page)
 		for (int32 I = 0; I < 8; ++I)
 		{
 			const float A = UE_TWO_PI * I / 8;
-			const float R = I % 2 ? 39 : 71;
+			const float R = I % 2 == 0 ? 71 : 39;
 			const float Dx = FMath::Cos(A), Dy = FMath::Sin(A);
 			Line(CX + R * Dx, CY + R * Dy, CX + 18 * Dx - 8 * Dy, CY + 18 * Dy + 8 * Dx, Gold);
 			Line(CX + R * Dx, CY + R * Dy, CX + 18 * Dx + 8 * Dy, CY + 18 * Dy - 8 * Dx, Rule);
