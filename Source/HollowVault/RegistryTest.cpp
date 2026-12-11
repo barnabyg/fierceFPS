@@ -79,6 +79,20 @@ bool FRegistryTest::RunTest(const FString&)
 	using namespace VaultWalk;
 	using S = EStep;
 	QueueTollhouse(*this);
+	static const FStep FaceDive[] = {{S::X, 4050},
+	                                 {S::Y, -1870},
+	                                 {S::X, 4250},
+	                                 {S::Y, -2790},
+	                                 {S::Pause},
+	                                 {S::Pack},
+	                                 {S::SelectItem, 0, TEXT("Sunbrand")},
+	                                 {S::AwaitRetry, 0, TEXT("[Enter] Retry from Bell Cistern")},
+	                                 {S::Enter},
+	                                 {S::Wait, .3}};
+	QueueSteps(*this, FaceDive);
+	QueueHound(*this);
+	static const FStep ReturnToToll[] = {{S::Y, 0}, {S::X, 4000}, {S::Y, -1390}};
+	QueueSteps(*this, ReturnToToll);
 	QueueRegistry(*this);
 	static const FStep FallOnBridge[] = {{S::Y, 0},
 	                                     {S::X, 6370},
@@ -87,7 +101,6 @@ bool FRegistryTest::RunTest(const FString&)
 	                                     {S::Wait, .3}};
 	QueueSteps(*this, FallOnBridge);
 	QueueHound(*this);
-	static const FStep ReturnToToll[] = {{S::Y, 0}, {S::X, 4000}, {S::Y, -1390}};
 	QueueSteps(*this, ReturnToToll);
 	// The earlier checkpoint restores Edda's first greeting and the brake pinned upstairs.
 	QueueRegistry(*this);

@@ -76,7 +76,7 @@ void AVaultInkMoth::Tick(float Delta)
 {
 	Super::Tick(Delta);
 	auto* Hero = Cast<AVaultCharacter>(UGameplayStatics::GetPlayerCharacter(this, 0));
-	if (!Hero || Hero->IsDefeated() || Hero->HasMenu())
+	if (!Hero || Hero->IsDefeated())
 		return;
 	const FVector Player = Hero->GetActorLocation();
 	const bool InGallery = Player.X > 4050 && Player.X < 4730 && Player.Y < -2670 && Player.Y > -3560;
