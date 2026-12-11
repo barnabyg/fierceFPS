@@ -59,25 +59,37 @@ void AVaultDoor::PositionPanel()
 	Position.Z = ClosedZ + Travel * FMath::SmoothStep(0.f, 1.f, Progress);
 	SetActorLocation(Position);
 }
-bool AVaultChapelGate::OnChapelSide(const APawn& User) const
+void AVaultBarredDoor::ConfigureBar(UStaticMesh* Mesh, float Height, FString Lift, FString Barred)
+{
+	Configure(Mesh, Height);
+	LiftLabel = MoveTemp(Lift);
+	BarredLabel = MoveTemp(Barred);
+}
+
+bool AVaultBarredDoor::OnBarSide(const APawn& User) const
 {
 	return FVector::DotProduct(User.GetActorLocation() - GetActorLocation(), GetActorForwardVector()) > 0;
 }
 
-FVaultOffer AVaultChapelGate::Offer() const
+FVaultOffer AVaultBarredDoor::Offer() const
 {
 	if (!AVaultDoor::Offer().bAvailable)
 		return {};
 	const auto* Player = GetWorld()->GetFirstPlayerController();
 	const APawn* Pawn = Player ? Player->GetPawn() : nullptr;
-	return Pawn && OnChapelSide(*Pawn) ? FVaultOffer{TEXT("Lift chapel bar"), true}
-	                                   : FVaultOffer{TEXT("Barred from the chapel"), false};
+	return Pawn && OnBarSide(*Pawn) ? FVaultOffer{LiftLabel, true} : FVaultOffer{BarredLabel, false};
 }
 
-void AVaultChapelGate::Use(APawn& User)
+void AVaultBarredDoor::Use(APawn& User)
 {
-	if (OnChapelSide(User))
+	if (OnBarSide(User))
 		Open();
+}
+
+AVaultChapelGate::AVaultChapelGate()
+{
+	LiftLabel = TEXT("Lift chapel bar");
+	BarredLabel = TEXT("Barred from the chapel");
 }
 
 AVaultSwitch::AVaultSwitch()

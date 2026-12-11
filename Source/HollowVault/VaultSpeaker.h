@@ -24,6 +24,8 @@ struct FVaultLine
 	FString Text;
 	UPROPERTY(EditAnywhere, Category = "Conversation")
 	TArray<FVaultReply> Replies;
+	UPROPERTY(EditAnywhere, Category = "Conversation")
+	FName Discovery = NAME_None;
 };
 
 USTRUCT(BlueprintType)
@@ -34,6 +36,11 @@ struct FVaultConversation
 	FString Speaker;
 	UPROPERTY(EditAnywhere, Category = "Conversation")
 	TMap<FName, FVaultLine> Lines;
+	UPROPERTY(EditAnywhere, Category = "Conversation")
+	FName RevisitAfter = NAME_None;
+	// When discovered, open on the line with this key ahead of the usual revisit.
+	UPROPERTY(EditAnywhere, Category = "Conversation")
+	FName OutcomeGreeting = NAME_None;
 };
 
 UCLASS()
@@ -59,6 +66,9 @@ class AVaultSpeaker : public AActor, public IVaultInteraction
 	GENERATED_BODY()
 public:
 	AVaultSpeaker();
+	void SetUpMara();
+	void DressBellTender();
+	void DressFerryman();
 	void Tick(float DeltaSeconds) override;
 	FVaultOffer Offer() const override;
 	void Use(APawn& User) override;
@@ -70,4 +80,8 @@ private:
 	TObjectPtr<USceneComponent> Chest;
 	UPROPERTY()
 	TObjectPtr<USceneComponent> Neck;
+	UPROPERTY()
+	TObjectPtr<class UStaticMeshComponent> MantleMesh;
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> HeadMesh;
 };

@@ -1,4 +1,5 @@
 #include "VaultInventory.h"
+#include "VaultBelfry.h"
 #include "VaultCharacter.h"
 #include "Engine/StaticMesh.h"
 
@@ -25,28 +26,34 @@ void UVaultInventory::TickComponent(float Delta, ELevelTick TickType, FActorComp
 	Super::TickComponent(Delta, TickType, Tick);
 	Progress = FMath::Clamp(Progress + (bDraw ? Delta : -Delta) / .64f, 0.f, 1.f);
 }
-void UVaultInventory::Equip(FName Id)
+const FVaultItem* UVaultInventory::ItemForInstance(FName Instance) const
 {
-	if (Equipped == Id)
+	const auto* Stack =
+	    Owned.FindByPredicate([Instance](const FVaultStack& Entry) { return Entry.Instance == Instance; });
+	return Stack ? FindItem(Stack->Item) : nullptr;
+}
+void UVaultInventory::Equip(FName Instance)
+{
+	if (Equipped == Instance)
 		return;
-	const auto* Item = FindItem(Id);
-	Model = Item && !Item->bOffHand && Has(Id) && !Item->HeldMesh.IsEmpty()
+	const auto* Item = ItemForInstance(Instance);
+	Model = Item && !Item->bOffHand && !Item->HeldMesh.IsEmpty()
 	            ? LoadObject<UStaticMesh>(nullptr, *Item->HeldMesh)
 	            : nullptr;
-	Equipped = Model ? Id : NAME_None;
+	Equipped = Model ? Instance : NAME_None;
 	bDraw = false;
 	Progress = 0;
 }
-void UVaultInventory::EquipOffHand(FName Id)
+void UVaultInventory::EquipOffHand(FName Instance)
 {
-	const auto* Item = FindItem(Id);
-	ShieldModel =
-	    Item && Item->bOffHand && Has(Id) ? LoadObject<UStaticMesh>(nullptr, *Item->HeldMesh) : nullptr;
-	OffHand = ShieldModel ? Id : NAME_None;
+	const auto* Item = ItemForInstance(Instance);
+	ShieldModel = Item && Item->bOffHand ? LoadObject<UStaticMesh>(nullptr, *Item->HeldMesh) : nullptr;
+	OffHand = ShieldModel ? Instance : NAME_None;
 }
 void UVaultInventory::Restore(const FVaultPackSnapshot& Pack)
 {
 	Owned = Pack.Owned;
+	Marks = Pack.Marks;
 	Selected = Pack.Selected;
 	CategoryFilter.Reset();
 	Leaf = INDEX_NONE;
@@ -64,7 +71,7 @@ void UVaultInventory::ToggleDraw()
 			const auto* Item = FindItem(Stack.Item);
 			if (Item->bOffHand || Item->HeldMesh.IsEmpty())
 				continue;
-			Equip(Stack.Item);
+			Equip(Stack.Instance);
 			if (Model)
 				break;
 		}
@@ -101,6 +108,44 @@ bool UVaultInventory::Collect(const FVaultStack& Stack)
 	Owned.Add(Stack);
 	return true;
 }
+bool UVaultInventory::BuyUnit(FName Id, FName Instance)
+{
+	const auto* Item = FindItem(Id);
+	if (!Item || Item->BaseValue <= 0 || Marks < Item->BaseValue || !Collect({Instance, Id, 1}))
+		return false;
+	Marks -= Item->BaseValue;
+	return true;
+}
+const TCHAR* UVaultInventory::SaleRestriction(int32 Index) const
+{
+	if (!Owned.IsValidIndex(Index))
+		return TEXT("Your pack is empty.");
+	const auto& Stack = Owned[Index];
+	const auto& Item = *FindItem(Stack.Item);
+	if (Item.bQuestItem)
+		return TEXT("Quest item. Keep it for your journey.");
+	if (IsEquipped(Stack.Instance))
+		return TEXT("Equipped. Change equipment in your pack to sell this item.");
+	if (Item.SalePrice() <= 0)
+		return TEXT("Mara makes no offer for this item.");
+	if (Marks > MAX_int32 - Item.SalePrice())
+		return TEXT("Your purse is full.");
+	return nullptr;
+}
+bool UVaultInventory::SellUnit(int32 Index)
+{
+	if (SaleRestriction(Index))
+		return false;
+	Marks += FindItem(Owned[Index].Item)->SalePrice();
+	ConsumeAt(Index);
+	return true;
+}
+FString UVaultInventory::RowLabel(int32 Index) const
+{
+	const auto& Stack = Owned[Index];
+	return FString::Printf(TEXT("%s   x%d%s"), *FindItem(Stack.Item)->Label, Stack.Quantity,
+	                       IsEquipped(Stack.Instance) ? TEXT("   Equipped") : TEXT(""));
+}
 bool UVaultInventory::Has(FName Item) const
 {
 	return Owned.ContainsByPredicate([Item](const FVaultStack& Stack) { return Stack.Item == Item; });
@@ -120,10 +165,11 @@ void UVaultInventory::ConsumeAt(int32 Index)
 	{
 		if (Index == Selected)
 			Leaf = INDEX_NONE;
+		const FName Removed = Owned[Index].Instance;
 		Owned.RemoveAt(Index);
-		if (!Equipped.IsNone() && !Has(Equipped))
+		if (Removed == Equipped)
 			Equip(NAME_None);
-		if (!OffHand.IsNone() && !Has(OffHand))
+		if (Removed == OffHand)
 			EquipOffHand(NAME_None);
 		if (Selected > Index || Selected == Owned.Num())
 			Selected = FMath::Max(0, Selected - 1);
@@ -165,13 +211,14 @@ FVaultPage UVaultInventory::Page() const
 	View.Kind = EVaultPage::Pack;
 	View.Help = {{TEXT("Tab / Esc"), TEXT("Close")}};
 	auto& Details = View.Pack.Emplace();
-	const auto* MainHand = FindItem(Equipped);
+	const auto* MainHand = ItemForInstance(Equipped);
 	Details.MainHand = MainHand ? MainHand->Label : TEXT("Empty");
-	const auto* Shield = FindItem(OffHand);
+	const auto* Shield = ItemForInstance(OffHand);
 	Details.OffHand = Shield ? Shield->Label : TEXT("Empty");
 	Details.TotalStacks = Owned.Num();
 	const auto* Hero = CastChecked<AVaultCharacter>(GetOwner());
 	Details.Progress = Hero->Experience().Description();
+	Details.Purse = FString::Printf(TEXT("%d %s"), Marks, Marks == 1 ? TEXT("mark") : TEXT("marks"));
 	Details.UnspentPoints = Hero->Experience().Pending;
 	Details.Filter = CategoryFilter.IsEmpty() ? TEXT("All items") : CategoryFilter;
 	if (Owned.IsEmpty())
@@ -193,18 +240,19 @@ FVaultPage UVaultInventory::Page() const
 		return View;
 	}
 	Details.Item = Item.Label;
+	Details.Appraisal = FString::Printf(TEXT("%d marks each"), Item.BaseValue);
 	Details.Category = ItemCategory(Item);
+	if (Item.bQuestItem)
+		Details.Category += TEXT("   /   Quest item");
 	Details.Portrait = Item.Portrait;
 	const auto Visible = VisibleStacks();
 	View.Selected = Visible.IndexOfByKey(Selected);
 	for (int32 Index : Visible)
-	{
-		const auto& Stack = Owned[Index];
-		View.Rows.Add(FString::Printf(TEXT("%s   x%d%s"), *FindItem(Stack.Item)->Label, Stack.Quantity,
-		                              Stack.Item == Equipped || Stack.Item == OffHand ? TEXT("   Equipped")
-		                                                                              : TEXT("")));
-	}
+		View.Rows.Add(RowLabel(Index));
 	View.Body = Item.Description;
+	if (Item.Id == TEXT("Namesake") && Hero->HasDiscovered(VaultBelfry::Rite))
+		View.Body = TEXT("Twelve new names circle the silver rim beneath the valley's lost. Runa's brother "
+		                 "Ivar is the last of them.");
 	if (!Item.Pages.IsEmpty())
 	{
 		Details.Attribute = FString::Printf(TEXT("%d %s"), Item.Pages.Num(),
@@ -230,7 +278,7 @@ FVaultPage UVaultInventory::Page() const
 		if (MainHand)
 			Details.Comparison = FString::Printf(TEXT("%s alone    /    %.0f stamina per block"),
 			                                     *MainHand->Label, MainHand->BlockCost);
-		Details.Action = Item.Id == OffHand ? TEXT("Unequip") : TEXT("Equip");
+		Details.Action = Owned[Selected].Instance == OffHand ? TEXT("Unequip") : TEXT("Equip");
 	}
 	else if (!Item.HeldMesh.IsEmpty())
 	{
@@ -239,11 +287,11 @@ FVaultPage UVaultInventory::Page() const
 			                       Weapon.ActionReach / 100.f, Weapon.QuickCost, Weapon.Stagger);
 		};
 		Details.Attribute = Handling(Item);
-		if (MainHand && Equipped != Item.Id)
+		if (MainHand && MainHand->Id != Item.Id)
 			Details.Comparison = MainHand->Label + TEXT("    ") + Handling(*MainHand);
 		View.Body +=
 		    FString::Printf(TEXT(" %d quick damage, %d power damage."), Item.QuickDamage, Item.PowerDamage);
-		if (Equipped == Item.Id)
+		if (Equipped == Owned[Selected].Instance)
 		{
 			const TCHAR* State = bDraw ? (Progress == 1 ? TEXT("Drawn") : TEXT("Drawing"))
 			                           : (Progress == 0 ? TEXT("Stowed") : TEXT("Stowing"));
@@ -286,9 +334,9 @@ void UVaultInventory::Confirm()
 			ConsumeAt(Selected);
 	}
 	else if (Item.bOffHand)
-		EquipOffHand(OffHand == Item.Id ? NAME_None : Item.Id);
+		EquipOffHand(OffHand == Owned[Selected].Instance ? NAME_None : Owned[Selected].Instance);
 	else if (!Item.HeldMesh.IsEmpty())
-		Equip(Item.Id);
+		Equip(Owned[Selected].Instance);
 }
 void UVaultInventory::Cancel()
 {

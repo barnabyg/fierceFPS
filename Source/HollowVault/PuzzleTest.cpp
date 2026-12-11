@@ -15,91 +15,12 @@
 #include "VaultSentinel.h"
 #include "EngineUtils.h"
 #include "VaultWalk.h"
+#include "VaultWalkSteps.h"
 
 namespace
 {
-enum class EStep
-{
-	X,
-	JumpAtX,
-	Y,
-	Wait,
-	Use,
-	Prompt,
-	View,
-	AimRight,
-	Hand,
-	OffHand,
-	SelectItem,
-	NoDraught,
-	ExhaustOnBridge,
-	WatchSeal,
-	Capture,
-	Blocked,
-	Across,
-	Camp,
-	Damage,
-	Blade,
-	Pack,
-	Enter,
-	Tonic,
-	Drank,
-	CheckPack,
-	FirstItem,
-	NextItem,
-	Draw,
-	Guard,
-	BlockedHit,
-	Power,
-	Release,
-	Hit,
-	Sprint,
-	Walk,
-	Spent,
-	RecordLandingHealth,
-	Restored,
-	Speaker,
-	Clue,
-	Dismiss,
-	ReadJournal,
-	Pause,
-	GateBlocked,
-	BarBlocked,
-	Turn,
-	EyeHeight,
-	Progress,
-	RememberLevel,
-	LevelNotice,
-	HealthChoice,
-	StaminaChoice,
-	Maxima,
-	FullHealth,
-	FullStamina,
-	FixtureWound,
-	AimAt,
-	HealthAtCover,
-	Exposed,
-	WispFallen,
-	TonicDoses,
-	Doses,
-	DrinkDraught,
-	DrankDraught,
-	BankedDraught,
-	RememberHealth,
-	StillSafe,
-	Sidestep,
-	StopSidestep,
-	Fight,
-	BridgeParty,
-	AwaitRetry
-};
-struct FStep
-{
-	EStep Action;
-	double Value = 0;
-	const TCHAR* Text = TEXT("");
-	FVector Target = FVector::ZeroVector;
-};
+using VaultWalk::EStep;
+using VaultWalk::FStep;
 using S = EStep;
 const FStep MeetRuna[] = {{S::Wait, 1}, {S::Capture, 0, TEXT("Arrival.png")},
                           {S::X, 710},  {S::Y, -220},
@@ -347,6 +268,9 @@ public:
 	}
 	bool Update() override
 	{
+		// A failed prerequisite can make the next Esc open Pause and freeze the route clock.
+		if (Test.HasAnyErrors())
+			return true;
 		auto* World = GEngine->GetCurrentPlayWorld();
 		auto* Player = World ? World->GetFirstPlayerController() : nullptr;
 		auto* HUD = Player ? Cast<AVaultHUD>(Player->GetHUD()) : nullptr;
@@ -510,8 +434,9 @@ public:
 			Next = World->TimeSeconds + .03;
 			break;
 		case S::Prompt:
-			Test.TestEqual(*FString::Printf(TEXT("Prompt at step %d, eye %s"), Stage, *Eye.ToString()),
-			               HUD->InteractionPrompt(), FString(Step.Text));
+			if (!Test.TestEqual(*FString::Printf(TEXT("Prompt at step %d, eye %s"), Stage, *Eye.ToString()),
+			                    HUD->InteractionPrompt(), FString(Step.Text)))
+				return true;
 			break;
 		case S::AimAt:
 			Player->SetControlRotation((Step.Target - Eye).Rotation());
@@ -527,7 +452,7 @@ public:
 				Next = 0;
 				return false;
 			}
-			Test.TestTrue(TEXT("A wisp projectile reaches the exposed player"),
+			Test.TestTrue(*Step.Text ? Step.Text : TEXT("A wisp projectile reaches the exposed player"),
 			              HUD->Resources().Health < Health);
 			DeadlineDamage = 0;
 			Next = 0;
@@ -547,6 +472,7 @@ public:
 			Test.TestTrue(TEXT("Both vials share one stack and full stamina preserves it"),
 			              Page.Pack && Page.Pack->Item == TEXT("Stamina draught") &&
 			                  Page.Pack->Attribute == TEXT("+40 stamina per dose") &&
+			                  Page.Pack->Appraisal == TEXT("6 marks each") &&
 			                  Page.Body.Contains(TEXT("full")) && Page.Rows.IsValidIndex(Page.Selected) &&
 			                  Page.Rows[Page.Selected] == TEXT("Stamina draught   x2"));
 			break;
@@ -587,6 +513,52 @@ public:
 			Test.TestTrue(TEXT("Pack shows the expected off hand"), Pack && Pack->OffHand == Step.Text);
 			break;
 		}
+		case S::ItemCategory: {
+			const auto Pack = HUD->MenuPage().Pack;
+			Test.TestTrue(TEXT("Pack identifies the selected item's category"),
+			              Pack && Pack->Category == Step.Text);
+			break;
+		}
+		case S::MissingItem: {
+			const auto Page = HUD->MenuPage();
+			const FString Prefix = FString(Step.Text) + TEXT("   x");
+			Test.TestTrue(*FString::Printf(TEXT("%s is absent from the pack"), Step.Text),
+			              Page.Pack && !Page.Rows.ContainsByPredicate(
+			                               [&](const FString& Row) { return Row.StartsWith(Prefix); }));
+			break;
+		}
+		case S::Appraisal: {
+			const auto Pack = HUD->MenuPage().Pack;
+			Test.TestTrue(TEXT("Selected item shows its value per unit"),
+			              Pack && Pack->Appraisal == Step.Text);
+			break;
+		}
+		case S::ChooseRow: {
+			const auto Page = HUD->MenuPage();
+			const int32 Row = Page.Rows.IndexOfByKey(FString(Step.Text));
+			if (!Test.TestTrue(*FString::Printf(TEXT("Can choose '%s' in '%s'"), Step.Text, *Page.Title),
+			                   Row != INDEX_NONE))
+				return true;
+			if (Page.Selected != Row)
+			{
+				Tap(Row > Page.Selected ? EKeys::Down : EKeys::Up);
+				return false;
+			}
+			break;
+		}
+		case S::MenuRow: {
+			const auto Page = HUD->MenuPage();
+			Test.TestTrue(*FString::Printf(TEXT("Visible row '%s'"), Step.Text),
+			              Page.Rows.Contains(Step.Text));
+			if (Step.Value)
+				Test.TestTrue(TEXT("The chosen row stays selected"),
+				              Page.Rows.IsValidIndex(Page.Selected) && Page.Rows[Page.Selected] == Step.Text);
+			break;
+		}
+		case S::MissingRow:
+			Test.TestFalse(*FString::Printf(TEXT("Removed row '%s'"), Step.Text),
+			               HUD->MenuPage().Rows.Contains(Step.Text));
+			break;
 		case S::SelectItem: {
 			const auto Page = HUD->MenuPage();
 			const int32 Row = Page.Rows.IndexOfByPredicate(
@@ -655,6 +627,13 @@ public:
 		case S::Clue:
 			Test.TestTrue(TEXT("Runa explains the mural"), HUD->MenuPage().Body.Contains(TEXT("mural")));
 			break;
+		case S::ReadText: {
+			const FString Body = HUD->MenuPage().Body;
+			if (!Test.TestTrue(*FString::Printf(TEXT("Can read '%s' in '%s'"), Step.Text, *Body),
+			                   Body.Contains(Step.Text)))
+				return true;
+			break;
+		}
 		case S::ReadJournal:
 			Test.TestTrue(TEXT("Journal explains the order"),
 			              HUD->MenuPage().Body.Contains(TEXT("left to right")));
@@ -667,10 +646,16 @@ public:
 			Next += .5;
 			break;
 		case S::Capture:
-			if (FParse::Param(FCommandLine::Get(), TEXT("CaptureChapel")) ||
+			if ((FParse::Param(FCommandLine::Get(), TEXT("CaptureBelfry")) &&
+			     FStringView(Step.Text).StartsWith(TEXT("Belfry"))) ||
+			    (FParse::Param(FCommandLine::Get(), TEXT("CaptureCrab")) &&
+			     FStringView(Step.Text).StartsWith(TEXT("Ferry"))) ||
+			    FParse::Param(FCommandLine::Get(), TEXT("CaptureChapel")) ||
 			    (FParse::Param(FCommandLine::Get(), TEXT("CaptureCistern")) &&
 			     FStringView(Step.Text).StartsWith(TEXT("Cistern"))) ||
 			    FParse::Param(FCommandLine::Get(), TEXT("CaptureRoutes")) ||
+			    (FParse::Param(FCommandLine::Get(), TEXT("CaptureRegistry")) &&
+			     FStringView(Step.Text).StartsWith(TEXT("Registry"))) ||
 			    FParse::Param(FCommandLine::Get(), TEXT("CapturePuzzle")) ||
 			    FParse::Param(FCommandLine::Get(), TEXT("CaptureGuardian")))
 				FScreenshotRequest::RequestScreenshot(Step.Text, false, false);
@@ -889,9 +874,13 @@ public:
 			}
 			Key(Moving, false);
 			Moving = FKey();
-			Test.TestTrue(TEXT("Locked passage blocks movement"), Step.Action == S::GateBlocked
-			                                                          ? Eye.X > 8700 && Eye.X < 8800
-			                                                          : Eye.X > 2870 && Eye.X < 3000);
+			if (Step.Value)
+				Test.TestTrue(TEXT("The closed gate stops the player at its face"),
+				              FMath::Abs(Eye.X - Step.Value) < 18);
+			else
+				Test.TestTrue(TEXT("Locked passage blocks movement"), Step.Action == S::GateBlocked
+				                                                          ? Eye.X > 8700 && Eye.X < 8800
+				                                                          : Eye.X > 2870 && Eye.X < 3000);
 			break;
 		case S::Turn:
 			Player->SetControlRotation(FRotator(0, Step.Value, 0));
@@ -949,6 +938,39 @@ private:
 	double Next = 0;
 };
 } // namespace
+void VaultWalk::QueueSteps(FAutomationTestBase& Test, TConstArrayView<FStep> Steps)
+{
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(Test, Steps));
+}
+void VaultWalk::QueueTollhouse(FAutomationTestBase& Test, bool bCollectTradeGoods)
+{
+	QueueGreeting(Test);
+	if (bCollectTradeGoods)
+	{
+		static const FStep Journal[] = {{S::X, 590}, {S::Y, -90},
+		                                {S::Camp},   {S::Prompt, 0, TEXT("[E] Take Field journal")},
+		                                {S::Use},    {S::View}};
+		QueueSteps(Test, Journal);
+	}
+	QueueSteps(Test, Supplies);
+	QueueApproach(Test);
+	QueueHound(Test);
+	if (bCollectTradeGoods)
+	{
+		static const FStep Salvage[] = {{S::Y, 0},
+		                                {S::X, 3200},
+		                                {S::AimAt, 0, TEXT(""), {3289, -80, 82}},
+		                                {S::Prompt, 0, TEXT("[E] Take Salvaged ferry fitting")},
+		                                {S::Use},
+		                                {S::AimAt, 0, TEXT(""), {3260, -95, 79}},
+		                                {S::Prompt, 0, TEXT("[E] Take Cistern dagger")},
+		                                {S::Use},
+		                                {S::View}};
+		QueueSteps(Test, Salvage);
+	}
+	static const FStep Enter[] = {{S::Y, 0}, {S::X, 4000}, {S::Y, -1390}};
+	QueueSteps(Test, Enter);
+}
 void VaultWalk::QueueArmouryRetry(FAutomationTestBase& Test)
 {
 	static const FStep Fall[] = {
@@ -1008,6 +1030,74 @@ void VaultWalk::QueueGuardPairs(FAutomationTestBase& Test)
 			ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(Test, Recover));
 		}
 	}
+}
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTollhouseTest, "HollowVault.Tollhouse",
+                                 EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
+bool FTollhouseTest::RunTest(const FString&)
+{
+	VaultWalk::QueueGreeting(*this);
+	static const FStep RevisitRuna[] = {{S::Y, -220},
+	                                    {S::Speaker},
+	                                    {S::Use},
+	                                    {S::NextItem},
+	                                    {S::Use},
+	                                    {S::ReadText, 0, TEXT("my brother")},
+	                                    {S::ReadText, 0, TEXT("last ferry")},
+	                                    {S::Dismiss},
+	                                    {S::View},
+	                                    {S::Y, 0}};
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, RevisitRuna));
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, Supplies));
+	VaultWalk::QueueApproach(*this);
+	VaultWalk::QueueHound(*this);
+	static const FStep Visit[] = {{S::Y, 0},
+	                              {S::X, 4000},
+	                              {S::Y, -1390},
+	                              {S::X, 4210},
+	                              {S::AimAt, 0, TEXT(""), {4210, -1490, 95}},
+	                              {S::Prompt, 0, TEXT("[E] Read boarding tally")},
+	                              {S::Use},
+	                              {S::ReadText, 0, TEXT("twelve")},
+	                              {S::ReadText, 0, TEXT("passenger roll")},
+	                              {S::Dismiss},
+	                              {S::Use},
+	                              {S::ReadText, 0, TEXT("twelve")},
+	                              {S::Dismiss},
+	                              {S::View},
+	                              {S::X, 4050},
+	                              {S::Y, -1600},
+	                              {S::AimAt, 0, TEXT(""), {4210, -1600, 100}},
+	                              {S::Prompt, 0, TEXT("[E] Talk to Mara")},
+	                              {S::Use},
+	                              {S::ReadText, 0, TEXT("twelve fares")},
+	                              {S::Use},
+	                              {S::ReadText, 0, TEXT("Flooded Lock")},
+	                              {S::ReadText, 0, TEXT("Registry")},
+	                              {S::Dismiss},
+	                              {S::Use},
+	                              {S::ReadText, 0, TEXT("twelve fares")},
+	                              {S::Dismiss},
+	                              {S::View},
+	                              {S::Y, -1870},
+	                              {S::X, 3580},
+	                              {S::AimAt, 0, TEXT(""), {3580, -1980, 150}},
+	                              {S::Prompt, 0, TEXT("[E] Read Flooded Lock sign")},
+	                              {S::View},
+	                              {S::X, 4090},
+	                              {S::AimAt, 0, TEXT(""), {4090, -1980, 150}},
+	                              {S::Prompt, 0, TEXT("[E] Read Registry sign")},
+	                              {S::View},
+	                              {S::X, 4000},
+	                              {S::Y, 0},
+	                              {S::X, 5500},
+	                              {S::Y, -152},
+	                              {S::AimAt, 0, TEXT(""), {5500, -254, 190}},
+	                              {S::Prompt, 0, TEXT("[E] Read ferry stone")},
+	                              {S::Use},
+	                              {S::ReadText, 0, TEXT("blank")},
+	                              {S::Dismiss}};
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, Visit));
+	return true;
 }
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDirectRouteTest, "HollowVault.RouteDirect",
                                  EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
@@ -1362,6 +1452,7 @@ bool FCisternTest::RunTest(const FString&)
 	                               {S::NextItem},
 	                               {S::Enter},
 	                               {S::Hand, 3, TEXT("Cistern dagger")},
+	                               {S::Appraisal, 0, TEXT("20 marks each")},
 	                               {S::Pack},
 	                               {S::Draw},
 	                               {S::View}};
@@ -1420,6 +1511,18 @@ bool FCisternTest::RunTest(const FString&)
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, ReturnedBlade));
 	// The checkpoint's drawn Sunbrand must work immediately after the second retry.
 	VaultWalk::QueueHound(*this);
+	static const FStep Salvage[] = {{S::View},
+	                                {S::Y, 0},
+	                                {S::X, 3200},
+	                                {S::AimAt, 0, TEXT(""), {3289, -80, 82}},
+	                                {S::Prompt, 0, TEXT("[E] Take Salvaged ferry fitting")},
+	                                {S::Use},
+	                                {S::Prompt},
+	                                {S::Pack},
+	                                {S::SelectItem, 0, TEXT("Salvaged ferry fitting")},
+	                                {S::Appraisal, 0, TEXT("10 marks each")},
+	                                {S::Pack}};
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, Salvage));
 
 	return true;
 }

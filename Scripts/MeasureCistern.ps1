@@ -1,5 +1,9 @@
 #requires -Version 7.2
-param([switch]$ChapelRoute)
+[CmdletBinding(DefaultParameterSetName = 'Cistern')]
+param(
+    [Parameter(ParameterSetName = 'Chapel')][switch]$ChapelRoute,
+    [Parameter(ParameterSetName = 'Crossing')][ValidateSet('Crab', 'Registry', 'RelicBelfry')][string]$CrossingEncounter
+)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $logs = "$root/Saved/Checks"
@@ -15,17 +19,29 @@ $settings = [ordered]@{
     't.MaxFPS'                                 = 0
 }
 $set = foreach ($key in $settings.Keys) { "$key $($settings[$key])" }
-$scenario = if ($ChapelRoute) { 'RouteChapel' } else { 'Hound' }
-$fixture = if (!$ChapelRoute) { '-HoundRoom' }
+$scenario = 'Hound'
+$prefix = 'Cistern'
+$regions = [ordered]@{ Cistern = 'VaultFrame' }
+if ($ChapelRoute) {
+    $prefix = $scenario = 'RouteChapel'
+    $regions.Bridge = 'BridgeFrame'
+}
+elseif ($CrossingEncounter) {
+    $prefix = $scenario = $CrossingEncounter
+    $series = @{ Crab = 'CrabFrame'; Registry = 'InkMothFrame'; RelicBelfry = 'WardenFrame' }
+    $regions = @{ $scenario = $series[$scenario] }
+}
+$fixture = if ($scenario -eq 'Hound') { '-HoundRoom' }
 $commands = @('Scalability 3') + @($set) + @($settings.Keys) + @("Automation SetFilter Product;RunTests HollowVault.$scenario")
 foreach ($run in 'Warmup', 'Pass1', 'Pass2') {
-    $name = if ($ChapelRoute) { "RouteChapel$run" } else { "Cistern$run" }
+    $name = "$prefix$run"
     Invoke-Step $name $exe (@($fixture | Where-Object { $_ }) + @('-game', '-ProfileVault', '-unattended', '-nosplash', '-nosound',
             '-stdout', '-FullStdOutLogOutput', '-RenderOffscreen', '-d3d12', '-windowed', '-ForceRes',
             '-ResX=2560', '-ResY=1440', '-NoVSync', "-ExecCmds=$($commands -join ',')",
             '-TestExit=Automation Test Queue Empty')) 30
     $log = Get-Content "$logs/$name.txt" -Raw
-    if (!$log.Contains("Result={Success} Name={$scenario} Path={HollowVault.$scenario}")) { throw "Missing $scenario pass in $name" }
+    $success = "Result={Success} Name={$scenario} Path={HollowVault.$scenario}"
+    if (!$log.Contains($success, [StringComparison]::OrdinalIgnoreCase)) { throw "Missing $scenario pass in $name" }
     foreach ($key in $settings.Keys) {
         $pattern = [regex]::Escape($key) + ' = "' + $settings[$key] + '(?:\.0+)?"\s+LastSetBy:'
         if ($log -notmatch $pattern) { throw "Unconfirmed $key in $name" }
@@ -34,8 +50,9 @@ foreach ($run in 'Warmup', 'Pass1', 'Pass2') {
         'PostProcess', 'Texture', 'Effects', 'Foliage', 'Shading') {
         if (!$log.Contains("${group}Quality (0..3): 3")) { throw "Unconfirmed Epic $group quality in $name" }
     }
-    $regions = [ordered]@{ Cistern = 'VaultFrame' }
-    if ($ChapelRoute) { $regions.Bridge = 'BridgeFrame' }
+    if (!$log.Contains('systemresolution.resx="2560"') -or !$log.Contains('systemresolution.resy="1440"')) {
+        throw "Unconfirmed 2560 x 1440 resolution in $name"
+    }
     foreach ($region in $regions.Keys) {
         [double[]]$frames = foreach ($sample in [regex]::Matches($log, "$($regions[$region]) \d+ ([0-9.]+)")) {
             [double]$sample.Groups[1].Value

@@ -12,6 +12,44 @@ Close the pack, take the journal with E and press E again without moving. Collec
 
 When wounded, select Rowan tonic and press E or Enter. One dose leaves the selected stack only when health increases. See the [damage fixture](resources.md) for a repeatable check. To make another healing item, set `Healing` to the number of points per dose and leave `Pages` empty. For a stamina provision, set `StaminaRestore` to the amount per dose. Set `bStackable=True` to combine separate pickups of that definition in one pack row. Readable pages take priority.
 
+## Marks and appraisals
+
+From the repository root in PowerShell 7, launch the adventure with the [Windows prerequisites](../README.md).
+
+```powershell
+pwsh -File ./Scripts/Game.ps1 Play
+```
+
+Open the empty pack at camp. The purse shows 10 marks above the item details. Close and reopen it to check the balance. Take the Rowan tonic from the camp table and inspect it. Its appraisal reads **8 marks each** for any stack size.
+
+Follow the mural through to the Bell Cistern. Just inside, the stone plinth on the left holds the Cistern dagger and a small bronze mooring cleat. Aim at the cleat and press E to take the **Salvaged ferry fitting**. Inspect both items in the pack. The fitting is worth 10 marks each and the dagger is worth 20. Collecting either leaves the purse at 10. The Stamina draught in the Root Chapel is worth 6 marks per dose.
+
+In the treasury, take the Namesake and inspect it before using the outer gate. Its details show **Quest item** and **60 marks each**. The Field journal and the passenger roll from the Ferry Grave also carry the quest designation. For catalogue additions, set `BaseValue` to the whole-number appraisal for one unit and set `bQuestItem=True` on protected story objects. The purse belongs to the player's pack and restores with it on retry.
+
+## Trade at the Tollhouse
+
+From the repository root, start a fresh game with the [Windows prerequisites](../README.md#play-on-windows).
+
+```powershell
+pwsh -File ./Scripts/Game.ps1 Play
+```
+
+Take the Field journal, Rowan tonic and Sunbrand at camp. Draw Sunbrand with R. Solve the mural and collect the bronze ferry fitting beside the dagger in the Bell Cistern. Follow the Tollhouse sign. Face the bronze pan on Mara's oak counter, to the right of the boarding tally, and press E.
+
+Choose **Sell**, highlight the fitting and check the offer of 5 marks. Esc backs out before the exchange. Open Sell again and press E on the fitting. Your purse should read 15 marks. Try the journal and the equipped sword. Each row explains why Mara cannot buy it.
+
+Return with Esc and choose **Buy**. Mara opens with one Rowan tonic at 8 marks, one Stamina draught at 6 and one spare Cistern dagger at 20. Pick a row with Up or Down. E or Enter transfers one unit. Buy both provisions and check the remaining mark. Try the empty tonic row and the unaffordable dagger. Close the counter with Esc twice, then press Tab. Expect two tonic doses, one draught and the same balance. Sell one tonic. Expect 5 marks, one dose in your pack and one tonic back on Mara's shelf when you reopen Buy.
+
+The counter buys spare goods for half their whole-number appraisal, rounded down. A particular equipped weapon or shield stays protected while another copy of the same item can be sold. Quest items stay in the pack.
+
+### Trade across a checkpoint
+
+Use the same Play command for a fresh game. Take the camp tonic and Sunbrand, then leave the cistern dagger and ferry fitting beside the bell. Buy Mara's tonic for 8 marks. Carry both doses across the bridge until the keeper approach checkpoint appears.
+
+Backtrack to the cistern, take the fitting and dagger, and equip the dagger. Sell the fitting and one tonic to Mara. The purse should show 11 marks. Read the boarding tally and speak to Mara. She acknowledges the twelve fares and can still tell you where the names went.
+
+Let the keeper defeat you and press Enter. Check for Sunbrand equipped, two tonics in the pack and both pickups beside the bell. At the counter, expect 2 marks and an empty tonic row. Mara should direct you to read the tally again. Repeat the pickups, sales and reading, then die and retry once more. Both retries should restore the same quantities and dialogue. The controller scenario `HollowVault.TradeRetry` follows this route.
+
 ## Level increases
 
 To review both rewards and retry, use the Windows prerequisites above. From the repository root run
@@ -63,7 +101,7 @@ To write another book, add `Pages=("First passage.","Next passage.")` to an item
 
 The prop geometry, colour finishes, text and menu layout are original project work with no separate redistribution licence. The trestle reuses the [architecture kit](architecture.md) oak finish with Rob Tuytel's CC0 Medieval Wood maps from Poly Haven. Credit is optional and redistribution is permitted. Epic's engine font is subject to the [engine terms](../README.md#assets-and-rights).
 
-The meshes and materials are checked in. To regenerate them with Blender 5.2 and the installed Unreal Python plugin, keep the vault kit in place and run from the repository root.
+The meshes and materials are checked in. CarveSupplies.py also generates the ferry fitting and the passenger roll. Add `-FerryAssets` or `-PassengerRollAssets` to the Unreal import command below to import the corresponding mesh. To regenerate the original camp supplies with Blender 5.2 and the installed Unreal Python plugin, keep the vault kit in place and run from the repository root.
 
 ```powershell
 New-Item -ItemType Directory -Force Saved | Out-Null

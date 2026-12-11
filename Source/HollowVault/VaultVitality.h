@@ -25,6 +25,7 @@ public:
 	FVaultHit OnHit;
 	FVaultCheckpointRestore OnCheckpointRestore;
 	FVaultDeflect Deflect;
+	FString Deflection = TEXT("Shield held");
 	bool Hit(int32 Amount, int32 Stagger, class AVaultCharacter& Attacker);
 	int32 MaxHealth() const
 	{

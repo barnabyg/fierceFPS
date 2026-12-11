@@ -50,6 +50,18 @@ Speak to Runa and move between replies. Take the books, open the pack with Tab, 
 
 For a first visit, try finishing with just the in-game clues. For a short pause check, speak to Runa and press Esc twice. The first press should return to the camp and the second should pause. Resume, look around and walk to the table. Repeat during the encounter and check that you take no damage until you resume. Leaving with the relic should show **Adventure complete**.
 
+## The Last Crossing
+
+Ask Runa about her journey. Six optional rooms beyond the Bell Cistern explore the fate of the valley’s last ferry. At the old fare counter, Mara trades provisions and buys salvage. You can still bring the Namesake home by either original route.
+
+For a first visit, use the Windows prerequisites above. From the repository root in PowerShell 7, build and launch a fresh packaged game with one command.
+
+```powershell
+pwsh -File ./Scripts/Game.ps1 Package -Tests HollowVault.Crab -Launch
+```
+
+You should start at Runa’s fire with 10 marks in the pack. Follow whichever lead interests you and try to bring the relic home. An observer can use the [first-visit sheet and packaged encounter results](docs/last-crossing-review.md). The [Tollhouse](docs/tollhouse.md), [Registry](docs/registry.md) and [Belfry](docs/belfry.md) walkthroughs contain spoilers.
+
 The direct stair and the optional armoury and chapel meet at the Bridge of Names. Both lead to the keeper and the Namesake. For spoilers, see the [two route scenarios and expansion playtest](docs/routes.md). Earlier captures and authoring examples are in the [original adventure review](docs/adventure.md).
 
 ## Development rooms and systems
@@ -89,7 +101,7 @@ python -m pip install clang-format==22.1.3 ruff==0.14.10 mypy==1.19.1
 Install-PSResource PSScriptAnalyzer -Version 1.24.0 -Scope CurrentUser -TrustRepository
 ```
 
-Hosted Windows CI runs `pwsh -File ./Scripts/Portable.ps1` on pushes and pull requests. It checks tracked C++ formatting, Git whitespace, Python formatting, lint and types, PowerShell formatting and static diagnostics, runner failure handling and credential patterns. Fix PowerShell formatting with the pinned module's default Invoke-Formatter. Python checking covers unannotated bodies but cannot validate embedded Blender and Unreal APIs or optional audio libraries without portable stubs. Revisit those named imports when stubs are available. Blender scripts defer local imports until the host path is set. Their inline E402 exceptions can go when the helpers are installed modules. The optional art downloader compares Poly Haven's MD5 transfer checksums over HTTPS. Switch to a stronger digest when the provider supplies one.
+Hosted Windows CI runs `pwsh -File ./Scripts/Portable.ps1` on pushes and pull requests. It checks tracked C++ formatting, Git whitespace, Python formatting, lint and types, PowerShell formatting and static diagnostics, runner failure handling and credential patterns. Fix PowerShell formatting with the pinned module's default Invoke-Formatter. Python checking covers unannotated bodies but cannot validate embedded Blender and Unreal APIs or optional audio libraries without portable stubs. Revisit those named imports when stubs are available. Blender and Unreal scripts add the local helper directory to the embedded interpreter's search path before importing those helpers. Remove each inline E402 exception when its host can import the helper without this path setup. The optional art downloader compares Poly Haven's MD5 transfer checksums over HTTPS. Switch to a stronger digest when the provider supplies one.
 
 Full Verify includes these portable checks.
 The command checks C++ formatting and Git whitespace, runs Unreal's header and

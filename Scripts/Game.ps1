@@ -4,6 +4,9 @@ param(
     [string]$UE = (& "$PSScriptRoot/Get-UnrealRoot.ps1"),
     [string]$Tests = 'HollowVault',
     [switch]$CaptureHound,
+    [switch]$CaptureRegistry,
+    [switch]$CaptureBelfry,
+    [switch]$CaptureCrab,
     [switch]$CaptureCistern,
     [switch]$HoundRoom,
     [switch]$CombatRoom,
@@ -79,6 +82,15 @@ try {
         Puzzle       = @{ Capture = if ($CapturePuzzle) { '-CapturePuzzle' } }
         Chapel       = @{ Fixture = '-ChapelRoom'; Capture = if ($CaptureChapel) { '-CaptureChapel' } }
         RouteChapel  = @{ Capture = if ($CaptureRoutes) { '-CaptureRoutes' } }
+        Belfry       = @{  }
+        RelicBelfry  = @{ Capture = if ($CaptureBelfry) { '-CaptureBelfry' } }
+        Registry     = @{ Capture = if ($CaptureRegistry) { '-CaptureRegistry' } }
+        Tollhouse    = @{  }
+        TradeBuy     = @{  }
+        TradeSale    = @{  }
+        TradeRetry   = @{  }
+        Crab         = @{ Capture = if ($CaptureCrab) { '-CaptureCrab' } }
+        Ferry        = @{ Capture = if ($CaptureCrab) { '-CaptureCrab' } }
         RouteDirect  = @{ Capture = if ($CaptureRoutes) { '-CaptureRoutes' } }
         Adventure    = @{  }
         Cistern      = @{ Fixture = '-ResourceRoom'; Capture = if ($CaptureCistern) { '-CaptureCistern' } }

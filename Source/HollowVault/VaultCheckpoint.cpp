@@ -1,6 +1,8 @@
 #include "VaultCharacter.h"
 #include "VaultGameMode.h"
 #include "VaultPickup.h"
+#include "VaultBelfry.h"
+#include "VaultFloodedLock.h"
 #include "VaultVitality.h"
 #include "Components/CapsuleComponent.h"
 #include "EngineUtils.h"
@@ -22,6 +24,11 @@ void AVaultCharacter::CheckLanding()
 		if (Offset.X >= -55 && Offset.X <= 260 && FMath::Abs(Offset.Y) <= 260 && Offset.Z >= -12 &&
 		    Offset.Z <= 180)
 		{
+			if (Landing.When == EVaultLandingWhen::ReturnBeforeRite &&
+			    (Checkpoint.Index != Index - 1 || HasDiscovered(VaultBelfry::Rite)))
+				continue;
+			if (Landing.When == EVaultLandingWhen::AfterRite && !HasDiscovered(VaultBelfry::Rite))
+				continue;
 			CaptureCheckpoint(Index, Landing);
 			return;
 		}
@@ -46,8 +53,14 @@ void AVaultCharacter::CaptureCheckpoint(int32 Index, const FVaultLanding& Landin
 	{
 		if (auto* Pickup = Cast<AVaultPickup>(*Actor))
 			Next.Taken.Add(Pickup, Pickup->IsHidden());
+		if (auto* Counter = Cast<AVaultFareCounter>(*Actor))
+			Next.Counters.Add(Counter, Counter->Snapshot());
 		if (auto* Door = Cast<AVaultDoor>(*Actor))
 			Next.Doors.Add(Door, Door->Snapshot());
+		if (auto* Lock = Cast<AVaultFloodedLock>(*Actor))
+			Next.FloodLevels.Add(Lock, Lock->Level());
+		if (auto* Lift = Cast<AVaultRegistryLift>(*Actor))
+			Next.Lifts.Add(Lift, Lift->Snapshot());
 		if (auto* Life = Actor->FindComponentByClass<UVaultVitality>())
 			Next.EnemyHealth.Add(Life, Life->Health);
 	}
@@ -70,15 +83,26 @@ void AVaultCharacter::Retry()
 	for (const auto& Pickup : Checkpoint.Taken)
 		if (Pickup.Key.IsValid())
 			Pickup.Key->SetTaken(Pickup.Value);
+	for (const auto& Counter : Checkpoint.Counters)
+		if (Counter.Key.IsValid())
+			Counter.Key->Restore(Counter.Value);
 	for (const auto& Door : Checkpoint.Doors)
 		if (Door.Key.IsValid())
 			Door.Key->Restore(Door.Value);
+	for (const auto& Lock : Checkpoint.FloodLevels)
+		if (Lock.Key.IsValid())
+			Lock.Key->Restore(Lock.Value);
+	for (const auto& Lift : Checkpoint.Lifts)
+		if (Lift.Key.IsValid())
+			Lift.Key->Restore(Lift.Value);
 	for (const auto& Enemy : Checkpoint.EnemyHealth)
 		if (auto* Life = Enemy.Key.Get())
 		{
 			Life->Health = Enemy.Value;
 			Life->OnCheckpointRestore.Broadcast(Enemy.Value);
 		}
+	for (TActorIterator<AVaultMourningBell> Bell(GetWorld()); Bell; ++Bell)
+		Bell->Restore(HasDiscovered(VaultBelfry::Rite));
 	SetActorLocationAndRotation(Checkpoint.ReturnPoint, FRotator::ZeroRotator, false, nullptr,
 	                            ETeleportType::TeleportPhysics);
 	GetController()->SetControlRotation(FRotator::ZeroRotator);

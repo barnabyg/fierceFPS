@@ -1,5 +1,11 @@
 #include "VaultGameMode.h"
+#include "VaultStonework.h"
+#include "VaultSpeaker.h"
+#include "VaultFareCounter.h"
+#include "Components/TextRenderComponent.h"
 #include "VaultDoor.h"
+#include "VaultBelfry.h"
+#include "VaultFerry.h"
 #include "VaultHound.h"
 #include "VaultSentinel.h"
 #include "VaultChapel.h"
@@ -15,50 +21,8 @@
 namespace
 {
 // Dimensions are centimetres. The causeways meet the mural and burial hall at floor level.
-struct FRouteStonework
+struct FRouteStonework : FVaultStonework
 {
-	AActor& Room;
-	UStaticMesh* Cube;
-	UStaticMesh* Cylinder;
-	UStaticMesh* Cone;
-	UMaterialInterface* Stone = Finish(TEXT("Ashlar"));
-	UMaterialInterface* Floor = Finish(TEXT("Flagstone"));
-	UMaterialInterface* Bronze = Finish(TEXT("Bronze"));
-	UMaterialInterface* Timber = Finish(TEXT("Oak"));
-	UMaterialInterface* Iron = Finish(TEXT("Iron"));
-
-	static UMaterialInterface* Finish(const TCHAR* Name)
-	{
-		return LoadObject<UMaterialInterface>(nullptr,
-		                                      *FString::Printf(TEXT("/Game/Vault/M_%s.M_%s"), Name, Name));
-	}
-
-	void Piece(UStaticMesh* Shape, FVector Centre, FVector Size, UMaterialInterface* Material,
-	           FRotator Rotation = FRotator::ZeroRotator) const
-	{
-		auto* Mesh = NewObject<UStaticMeshComponent>(&Room);
-		Mesh->SetMobility(EComponentMobility::Static);
-		Mesh->SetStaticMesh(Shape);
-		Mesh->SetMaterial(0, Material);
-		Mesh->SetCollisionProfileName(TEXT("BlockAll"));
-		Mesh->SetWorldTransform(FTransform(Rotation, Centre, Size / 100.));
-		Mesh->RegisterComponent();
-	}
-	void Box(FVector Min, FVector Max, UMaterialInterface* Material) const
-	{
-		Piece(Cube, (Min + Max) / 2, Max - Min, Material);
-	}
-	void Light(FVector Position, FLinearColor Tint, float Power, float Radius) const
-	{
-		auto* Lamp = NewObject<UPointLightComponent>(&Room);
-		Lamp->SetMobility(EComponentMobility::Movable);
-		Lamp->SetWorldLocation(Position);
-		Lamp->SetIntensity(Power);
-		Lamp->SetLightColor(Tint);
-		Lamp->SetAttenuationRadius(Radius);
-		Lamp->RegisterComponent();
-	}
-
 	void Cistern() const
 	{
 		const FVector Centre(4000, 0, 0);
@@ -77,7 +41,7 @@ struct FRouteStonework
 		{
 			const double Yaw = Bay * 30.;
 			Place(TEXT("DrumBay"), Centre, Yaw);
-			if (Bay == 0 || Bay == 3 || Bay == 6)
+			if (Bay % 3 == 0)
 				Place(TEXT("Causeway"), Centre, Yaw);
 			else
 				Place(TEXT("BlindWall"), Centre, Yaw);
@@ -95,6 +59,72 @@ struct FRouteStonework
 		Light({3250, -170, 168}, {1, .67f, .33f}, 570, 325);
 	}
 
+	void Tollhouse() const
+	{
+		// The fourth spoke ends in a 10 m fare hall. Two short doorways run south from its far wall.
+		Box({3500, -2310, -34}, {4500, -985, 0}, Floor);
+		Box({3480, -2310, 0}, {3500, -2258, 410}, Stone);
+		Box({3480, -2062, 0}, {3500, -990, 410}, Stone);
+		Box({3480, -2258, 260}, {3500, -2062, 410}, Timber);
+		Box({4500, -2310, 0}, {4520, -1880, 410}, Stone);
+		Box({4500, -1620, 0}, {4520, -990, 410}, Stone);
+		Box({4500, -1880, 260}, {4520, -1620, 410}, Timber);
+		Box({3500, -1015, 0}, {3830, -990, 410}, Stone);
+		Box({4170, -1015, 0}, {4500, -990, 410}, Stone);
+		Box({3830, -1015, 300}, {4170, -990, 410}, Timber);
+		Sign({4000, -987, 317}, TEXT("TOLLHOUSE"), 25);
+		Box({3480, -2310, 410}, {4520, -990, 435}, Timber);
+		Box({3500, -2310, 0}, {3620, -2290, 410}, Stone);
+		Box({3880, -2310, 0}, {4140, -2290, 410}, Stone);
+		Box({3620, -2310, 270}, {3880, -2290, 410}, Timber);
+		Box({4360, -2310, 0}, {4500, -2290, 410}, Stone);
+		Box({3950, -2290, 0}, {4050, -1980, 410}, Stone);
+		Box({3500, -2000, 0}, {3640, -1985, 410}, Stone);
+		Box({3860, -2000, 0}, {4140, -1985, 410}, Stone);
+		Box({4360, -2000, 0}, {4500, -1985, 410}, Stone);
+		Box({3500, -2000, 245}, {4500, -1985, 310}, Timber);
+		Sign({3750, -1979, 262}, TEXT("FLOODED LOCK"), 19);
+		Sign({4250, -1979, 262}, TEXT("REGISTRY"), 19);
+		Inscription({3580, -1980, 150}, {94, 13, 57}, Timber, TEXT("Flooded Lock sign"),
+		            TEXT("Water gate. Beyond the Flooded Lock lies the wreck of the last ferry."));
+		Inscription({4090, -1980, 150}, {91, 13, 57}, Timber, TEXT("Registry sign"),
+		            TEXT("Registry. Take your boarding tally to the tablet keepers for a burial entry."));
+		// Numbered receipt slots face the clerk. Hanging beams follow the old ferry hall bays.
+		auto* Shelves =
+		    Piece(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Belfry/ClerkShelves.ClerkShelves")),
+		          {4482, -1410, 190}, {100, 100, 100}, nullptr);
+		Shelves->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		for (double Y : {-1160., -1600., -1940.})
+		{
+			Box({3500, Y - 12, 381}, {4500, Y + 12, 410}, Timber);
+			for (double X : {3520., 4480.})
+				Box({X - 10, Y - 15, 299}, {X + 10, Y + 15, 390}, Timber);
+		}
+		// An oak fare counter with a bronze rail and the clerk's notched board.
+		Box({4140, -1520, 76}, {4470, -1465, 88}, Timber);
+		for (double X : {4150., 4450.})
+			Box({X, -1514, 0}, {X + 12, -1473, 76}, Timber);
+		Box({4140, -1466, 72}, {4470, -1461, 77}, Bronze);
+		Inscription({4210, -1490, 94}, {80, 39, 10}, Timber, TEXT("boarding tally"),
+		            TEXT("Last ferry. Twelve strokes in Mara's hand, one fare for each passenger. The "
+		                 "strip has no space for names. Those were written on the passenger roll."),
+		            TEXT("Tollhouse.Tally"));
+		for (int Mark = 0; Mark < 12; ++Mark)
+		{
+			const double X = 4178. + Mark * 5. + (Mark / 4) * 3.;
+			Piece(Cube, {X, -1490, 99.1}, {1.7, 17, .25}, Bronze)
+			    ->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		}
+		auto* Lantern = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Camp/Lantern.Lantern"));
+		Piece(Lantern, {4430, -1495, 88}, {85, 85, 85}, nullptr)
+		    ->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Light({4430, -1495, 125}, {1, .64f, .30f}, 350, 260);
+		Light({4000, -930, 221}, {1, .70f, .36f}, 2000, 690);
+		Light({4165, -1390, 267}, {1, .66f, .32f}, 4400, 750);
+		Light({3750, -2040, 199}, {.36f, .68f, .84f}, 1950, 600);
+		Light({4250, -2040, 199}, {.91f, .70f, .42f}, 1750, 600);
+	}
+
 	void Bridge() const
 	{
 		// The 24 m span climbs eight 15 cm risers, crosses the ravine, then descends.
@@ -107,7 +137,9 @@ struct FRouteStonework
 		}
 		Box({5400, -300, 48}, {7000, 300, 120}, Floor);
 		Box({4980, -650, -540}, {7410, 720, -500}, Stone);
-		Box({4985, -660, -540}, {7410, -630, 690}, Stone);
+		Box({4985, -660, -540}, {5010, -630, 690}, Stone);
+		Box({5190, -660, -540}, {7410, -630, 690}, Stone);
+		Box({5010, -660, 310}, {5190, -630, 690}, Stone);
 		Box({4985, 695, -540}, {6125, 720, 690}, Stone);
 		Box({6375, 695, -540}, {7410, 720, 690}, Stone);
 		Box({6125, 695, 610}, {6375, 720, 690}, Stone);
@@ -271,12 +303,21 @@ struct FRouteStonework
 void AVaultGameMode::BuildRoutes()
 {
 	auto* Room = GetWorld()->SpawnActor<AActor>();
-	const FRouteStonework Rooms{*Room, Block, Kit.FindChecked(TEXT("Cylinder")),
-	                            Kit.FindChecked(TEXT("Cone"))};
+	const FRouteStonework Rooms{
+	    {*Room, Block, Kit.FindChecked(TEXT("Cylinder")), Kit.FindChecked(TEXT("Cone"))}};
 	Rooms.Cistern();
+	Rooms.Tollhouse();
+	VaultBelfry::Build(Rooms);
+	BuildFerryRoute(Rooms);
+	BuildRegistry();
+	auto* Clerk = GetWorld()->SpawnActor<AVaultSpeaker>(FVector(4210, -1600, 0), FRotator(0, 90, 0));
+	Clerk->SetUpMara();
+	GetWorld()->SpawnActor<AVaultFareCounter>(FVector(4320, -1490, 94), FRotator::ZeroRotator);
+	Rooms.Sign({4320, -1460, 66}, TEXT("FARES"), 12);
 	auto* Hound = GetWorld()->SpawnActor<AVaultHound>(FVector(4055, 0, 43), FRotator(0, 180, 0));
 	Hound->Life->RewardSource = TEXT("Cistern.Hound");
 	Rooms.Bridge();
+	Rooms.Sign({5500, -250, 224}, TEXT("LAST FERRY"), 13);
 	Rooms.Armoury();
 	Rooms.Rack();
 	auto* Axe = GetWorld()->SpawnActor<AVaultPickup>(FVector(5090, 1940, 82), FRotator::ZeroRotator);
@@ -300,7 +341,15 @@ void AVaultGameMode::BuildRoutes()
 		Pickup->Configure({FName(*FString::Printf(TEXT("Chapel.Phial%d"), Vial)), TEXT("RootDraught"), 1});
 	}
 	Rooms.Overlook();
-	Checkpoints = {{{3100, 0, 0}, TEXT("Bell Cistern")}, {{7500, 0, 0}, TEXT("the keeper approach")}};
+	const FVaultLanding Belfry{{4650, -1750, 0}, TEXT("the Mourning Belfry")};
+	const FVaultLanding Keeper{{7500, 0, 0}, TEXT("the keeper approach")};
+	// A return from the keeper can bank both leads at the Belfry, with or without the relic.
+	// Crossing the keeper threshold after the rite saves the restored story in either order.
+	Checkpoints = {{{3100, 0, 0}, TEXT("Bell Cistern")},
+	               Belfry,
+	               Keeper,
+	               {Belfry.Floor, Belfry.Name, EVaultLandingWhen::ReturnBeforeRite},
+	               {Keeper.Floor, Keeper.Name, EVaultLandingWhen::AfterRite}};
 	auto* Bar = GetWorld()->SpawnActor<AVaultChapelGate>(FVector(6250, 700, 320), FRotator(0, 90, 0));
 	Bar->Configure(Kit.FindChecked(TEXT("Gate")), 290);
 }

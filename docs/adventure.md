@@ -1,12 +1,12 @@
 # The Hollow Vault from camp to daylight
 
-**Spoilers follow.** For a first visit use the [Windows launch command](../README.md) and the in-game controls. The eight-room adventure targets a 25–35 minute first visit. The [expansion playtest](routes.md) tracks the two journeys, fresh-player observations and current packaged frame times.
+**Spoilers follow.** For a first visit use the [Windows launch command](../README.md) and the in-game controls. The original eight-room route targets a 25–35 minute first visit. The Tollhouse adds an optional stop at the Bell Cistern. The [expansion playtest](routes.md) tracks the two journeys, fresh-player observations and current packaged frame times.
 
 ## Walkthrough and recovery
 
 1. Walk towards the fire and look left. Aim the centre dot at Runa. Ask about the passage, leave with Esc and return for her story. Take Sunbrand, the journal and Rowan tonic from the table. Tab opens the pack. Read the journal with E. Esc closes the book, then the pack, then pauses. The pause panel lists movement and combat controls. The pack shows equipment, consumable effects and available level choices.
 2. Use the wooden gate. Stand facing the mural. Turn the drums until the marks below the pointers match **pine, sun, waves** from left to right. A wrong arrangement leaves the seal solid. You can circle the drums and keep trying.
-3. Beyond the seal, cross the Bell Cistern. Take the stair opposite the bell to the Bridge of Names, or follow the lantern through the armoury and chapel to the bridge overlook. Both reach the burial hall. See the [two-route walkthrough](routes.md).
+3. Beyond the seal, cross the Bell Cistern. Take the stair opposite the bell to the Bridge of Names, or follow the lantern through the armoury and chapel to the bridge overlook. Both reach the burial hall. Turn left at the bell for [Mara’s tally and the ferry stone](tollhouse.md). See the [two-route walkthrough](routes.md).
 4. Passing through the mural records the Bell Cistern checkpoint. Crossing the far bridge landing records the keeper approach checkpoint before the encounter. If you missed the sword, return to camp through the open seal. Press R with Sunbrand in the pack. Hold right mouse until the block lands. You can block from any direction. Release it, face the keeper and hold left until the power prompt appears. Release to strike. Retreat from the burial hall onto the bridge to recover stamina. The keeper keeps its wounds. The pack leaves you vulnerable while drinking the tonic.
 5. Try Esc while the keeper advances. The world should freeze and resume on the next Esc. Death takes precedence over menus. Enter restores the checkpoint, including missed supplies back at camp. Defeat the keeper to release the treasury.
 6. Try the outer gate before taking the relic. It should direct you to the shrine on your left. Take the Namesake, return to the gate and leave. The ending names the relic and offers Esc to quit.

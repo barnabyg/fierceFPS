@@ -90,6 +90,7 @@ void AVaultGameMode::InitGame(const FString& MapName, const FString& Options, FS
 		Exposure->Settings.AutoExposureBias = -1.5f;
 		GetWorld()->SpawnActor<AVaultSpeaker>(FVector(160, 0, 0), FRotator(0, 180, 0));
 		auto* Tor = GetWorld()->SpawnActor<AVaultSpeaker>(FVector(0, 150, 0), FRotator(0, -90, 0));
+		Tor->DressFerryman();
 		Tor->Conversation = {
 		    TEXT("Tor"),
 		    {{TEXT("Greeting"),
@@ -291,6 +292,7 @@ void AVaultGameMode::BuildAntechamber()
 		GetWorld()->SpawnActor<AVaultPuzzle>(FVector(3000, 0, 0), FRotator::ZeroRotator)->Build();
 		BuildRoutes();
 		Supply({TEXT("Cistern.Blade"), TEXT("Dagger"), 1}, {3260, -95, 78});
+		Supply({TEXT("Cistern.FerryFitting"), TEXT("FerryFitting"), 1}, {3289, -80, 78});
 		Place(TEXT("Portal"), 7400);
 		Hall(7400, 4);
 		Place(TEXT("Portal"), 8800);
