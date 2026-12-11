@@ -14,6 +14,7 @@ public:
 	void Tick(float Delta) override;
 
 private:
+	static constexpr float WindupDuration = 1.05f, SnapDuration = .23f, MissDuration = 2.3f;
 	enum class EPhase
 	{
 		Guard,

@@ -8,13 +8,6 @@
 #include "Sound/SoundAttenuation.h"
 #include "Sound/SoundWave.h"
 
-namespace
-{
-constexpr float Warning = 1.05f;
-constexpr float Slam = .23f;
-constexpr float MissRecovery = 2.3f;
-} // namespace
-
 AVaultSiltCrab::AVaultSiltCrab()
 {
 	PrimaryActorTick.bCanEverTick = true;
@@ -121,7 +114,7 @@ void AVaultSiltCrab::Tick(float Delta)
 		}
 		break;
 	case EPhase::Raise:
-		if (Age >= Warning)
+		if (Age >= WindupDuration)
 		{
 			Enter(EPhase::Snap);
 			// The pincer closes along the line where the player stood when it rose.
@@ -133,11 +126,11 @@ void AVaultSiltCrab::Tick(float Delta)
 		}
 		break;
 	case EPhase::Snap:
-		if (Age >= Slam)
+		if (Age >= SnapDuration)
 			Enter(EPhase::Recover);
 		break;
 	case EPhase::Recover:
-		if (Age >= (bMissed ? MissRecovery : .75f))
+		if (Age >= (bMissed ? MissDuration : .75f))
 			Enter(EPhase::Guard);
 		break;
 	case EPhase::Fallen:
@@ -151,11 +144,11 @@ void AVaultSiltCrab::Pose()
 {
 	const float Raise = Phase == EPhase::Raise ? FMath::SmoothStep(0.f, .38f, Age) : 0;
 	const float SnapAmount = Phase == EPhase::Snap ? FMath::SmoothStep(0.f, .09f, Age) : 0;
-	const float Recovery =
-	    Phase == EPhase::Recover ? 1 - FMath::SmoothStep(.35f, bMissed ? MissRecovery : .75f, Age) : 0;
+	const float LoweringClaw =
+	    Phase == EPhase::Recover ? 1 - FMath::SmoothStep(.35f, bMissed ? MissDuration : .75f, Age) : 0;
 	const float Fall = Phase == EPhase::Fallen ? FMath::SmoothStep(0.f, .63f, Age) : 0;
-	const float Open = bMissed ? Recovery : 0;
-	Abdomen->SetRelativeLocation({24 * SnapAmount + 22 * Recovery, 0, -9 * Fall});
+	const float Open = bMissed ? LoweringClaw : 0;
+	Abdomen->SetRelativeLocation({24 * SnapAmount + 22 * LoweringClaw, 0, -9 * Fall});
 	Abdomen->SetRelativeRotation(FRotator(-4 * SnapAmount, 0, 104 * Fall));
 	Shell->SetRelativeLocation({-4 * Open, 0, 19 * Open});
 	Shell->SetRelativeRotation(FRotator(9 * Open - 6 * Raise, 0, 0));
@@ -163,7 +156,7 @@ void AVaultSiltCrab::Pose()
 	{
 		const int Side = Index == 0 ? -1 : 1;
 		const bool Lead = Side == 1;
-		const float Extension = Lead ? SnapAmount + Recovery : 0;
+		const float Extension = Lead ? SnapAmount + LoweringClaw : 0;
 		Claws[Index]->SetRelativeLocation({15 + 37 * Extension, Side * 23., -4 + 3 * Raise});
 		Claws[Index]->SetRelativeRotation(FRotator((Lead ? 63 : 12) * Raise - 14 * Extension + 16 * Fall,
 		                                           Side * (-28 + 25 * Raise - 7 * Extension + 28 * Open), 0));
