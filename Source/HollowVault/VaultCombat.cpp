@@ -32,8 +32,10 @@ void AVaultCharacter::CancelCombat()
 }
 void AVaultCharacter::StartCharge()
 {
-	if (!HasMenu() && !IsDefeated() && Inventory->ReadyItem() && Elapsed < 0 && !bBlocking)
+	const auto* Item = Inventory->ReadyItem();
+	if (!HasMenu() && !IsDefeated() && Item && Elapsed < 0 && !bBlocking)
 	{
+		PowerTime = Item->ChargeTime;
 		Charge = 0;
 		NoticeTime = 0;
 	}
@@ -51,6 +53,8 @@ void AVaultCharacter::Strike()
 		NoticeTime = .85f;
 		return;
 	}
+	ImpactTime = bPower ? Item->PowerImpact : Item->QuickImpact;
+	FinishTime = ImpactTime + (bPower ? Item->PowerRecovery : Item->QuickRecovery);
 	Elapsed = 0;
 	bBackhand = !bPower && bNextBackhand;
 	bNextBackhand = !bPower && !bBackhand;
@@ -100,9 +104,9 @@ void AVaultCharacter::AdvanceCombat(float Delta)
 	const float Before = Elapsed;
 	Elapsed += Delta;
 	// Crossing once also handles a frame spanning the entire action.
-	if (Before < ImpactTime() && Elapsed >= ImpactTime())
+	if (Before < ImpactTime && Elapsed >= ImpactTime)
 		Contact();
-	if (Elapsed >= FinishTime())
+	if (Elapsed >= FinishTime)
 	{
 		Elapsed = -1;
 		if (bBlocking)
@@ -134,7 +138,7 @@ void AVaultCharacter::Contact()
 	                                     FCollisionQueryParams(NAME_None, false, this));
 	auto* Target = Result.GetActor() ? Result.GetActor()->FindComponentByClass<UVaultVitality>() : nullptr;
 	NoticeTime = .85f;
-	if (Target && Target->Hit(bPower ? Item->PowerDamage : Item->QuickDamage))
+	if (Target && Target->Hit(bPower ? Item->PowerDamage : Item->QuickDamage, Item->Stagger))
 	{
 		Notice = FString::Printf(TEXT("%s   Hit   %d health"), *Target->Label, Target->Health);
 		Cue(Resound, bPower ? .74f : 1);

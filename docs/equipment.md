@@ -28,12 +28,12 @@ The centre stayed clear at rest and on the walk. The gate prompt remained readab
 
 ## Content and rights
 
-`Config/DefaultGame.ini` separates the pickup mesh from the optional `HeldMesh` on each item. Supply a static mesh under the cooked `/Game/Supplies` directory, with the hand centre at the origin, the decoration facing local -X and the long axis pointing up (+Z). The same camera-relative animation drives any model in this frame. The two gloves use Unreal first-person depth scaling and have no collision.
+`Config/DefaultGame.ini` separates the pickup mesh from the optional `HeldMesh` on each item. Supply a static mesh under the cooked `/Game/Supplies` directory, with the hand centre at the origin, the decoration facing local -X and the long axis pointing up (+Z). Each item selects a camera-relative gesture for meshes in this frame. The two gloves use Unreal first-person depth scaling and have no collision.
 
 The gloves, close-up Sunbrand, alternate study, colour patterns and motion are original project work. They reuse the original traveller grain and dye. No external art, additional attribution or separate redistribution licence applies to these additions. The engine terms in the README still apply. The checked-in assets need no modelling tools to play. To rebuild them, put Blender 5.2 on PATH and run `pwsh -File ./Scripts/Hands/Rebuild.ps1` with the installed UE 5.8 editor.
 
 ### Disposable variant
 
-In a disposable checkout run `pwsh -File ./Scripts/Hands/Rebuild.ps1 -Variant`. Change only Sunbrand’s `HeldMesh` to `/Game/Supplies/HeldFrost.HeldFrost` and repeat the capture command. The same pickup, selection and R controls now show the shorter blue study. Discard the checkout after inspection. Only Sunbrand ships.
+In a disposable checkout run `pwsh -File ./Scripts/Hands/Rebuild.ps1 -Variant`. Change only Sunbrand’s `HeldMesh` to `/Game/Supplies/HeldFrost.HeldFrost` and repeat the capture command. The same pickup, selection and R controls now show the shorter blue study. Discard the checkout after inspection. The Cistern dagger uses its own mesh and thrust gesture in combat practice.
 
 ![Alternate model during the same walk](equipment-variant.jpg)

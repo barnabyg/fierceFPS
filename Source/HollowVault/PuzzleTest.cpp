@@ -53,7 +53,14 @@ enum class EStep
 	GateBlocked,
 	BarBlocked,
 	Turn,
-	EyeHeight
+	EyeHeight,
+	Progress,
+	LevelNotice,
+	HealthChoice,
+	StaminaChoice,
+	Maxima,
+	Healed,
+	FixtureWound
 };
 struct FStep
 {
@@ -193,9 +200,8 @@ const FStep WalkChapel[] = {
 };
 const FStep BackToCamp[] = {
     // Return for missed supplies and cross again without another interaction.
-    {S::X, 2730}, {S::Y, 270}, {S::X, 2270},
-    {S::Y, 0},    {S::Prompt}, {S::X, 590},
-    {S::Y, -90},  {S::Camp},   {S::Prompt, 0, TEXT("[E] Take Field journal")},
+    {S::X, 2730}, {S::Y, 270}, {S::X, 2270}, {S::Y, 0}, {S::Prompt},
+    {S::Use},     {S::X, 590}, {S::Y, -90},  {S::Camp}, {S::Prompt, 0, TEXT("[E] Take Field journal")},
 };
 const FStep ToSeal[] = {{S::View},    {S::Y, 0}, {S::X, 2270}, {S::Y, 270},
                         {S::X, 2730}, {S::Y, 0}, {S::X, 3100}, {S::Across}};
@@ -296,6 +302,7 @@ const FStep Victory[] = {{S::X, 7750},
                          {S::Release},
                          {S::Wait, .35},
                          {S::Hit},
+                         {S::LevelNotice},
                          {S::Capture, 0, TEXT("Fall.png")},
                          {S::Wait, 1.4},
                          {S::Capture, 0, TEXT("Released.png")},
@@ -434,6 +441,34 @@ public:
 		case S::Blade:
 			Player->SetControlRotation((FVector(610, -254, 81) - Eye).Rotation());
 			break;
+		case S::HealthChoice:
+			Tap(EKeys::One);
+			break;
+		case S::StaminaChoice:
+			Tap(EKeys::Two);
+			break;
+		case S::Maxima:
+			Test.TestEqual(TEXT("Maximum health shown in the pack"), HUD->Resources().MaxHealth,
+			               static_cast<int32>(Step.Value));
+			Test.TestEqual(TEXT("Maximum stamina shown in the pack"), HUD->Resources().MaxStamina,
+			               FCString::Atoi(Step.Text));
+			break;
+		case S::FixtureWound:
+			Tap(EKeys::H);
+			break;
+		case S::Healed:
+			Test.TestEqual(TEXT("A tonic can heal above the starting maximum"), HUD->Resources().Health, 110);
+			break;
+		case S::LevelNotice:
+			Test.TestTrue(TEXT("Level notice leaves the player in control"),
+			              HUD->LevelNotice().Contains(TEXT("Level 3")) && HUD->MenuPage().Title.IsEmpty());
+			break;
+		case S::Progress: {
+			const auto Page = HUD->MenuPage();
+			Test.TestEqual(TEXT("Experience shown in the open pack"),
+			               Page.Pack ? Page.Pack->Progress : FString(), FString(Step.Text));
+			break;
+		}
 		case S::Pack:
 			Tap(EKeys::Tab);
 			break;
@@ -645,9 +680,16 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPuzzleTest, "HollowVault.Puzzle",
                                  EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
 bool FPuzzleTest::RunTest(const FString&)
 {
+	static const FStep NewCharacter[] = {
+	    {S::Pack}, {S::Progress, 0, TEXT("Level 1    0 / 100 XP    0 choices")}, {S::Pack}};
+	static const FStep Solved[] = {
+	    {S::Pack}, {S::Progress, 0, TEXT("Level 2    0 / 100 XP    1 choice")}, {S::Pack}};
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, NewCharacter));
 	VaultWalk::QueueApproach(*this);
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, Solved));
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, BackToCamp));
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, ToSeal));
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, Solved));
 	return true;
 }
 void VaultWalk::QueueRetryVictory(FAutomationTestBase& Test)
@@ -664,6 +706,54 @@ void VaultWalk::QueueRetryVictory(FAutomationTestBase& Test)
 		ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(Test, CrossBridge));
 	}
 	QueueVictory(Test);
+}
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FProgressionTest, "HollowVault.Progression",
+                                 EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
+bool FProgressionTest::RunTest(const FString&)
+{
+	static const FStep Deferred[] = {{S::Pack},
+	                                 {S::Progress, 0, TEXT("Level 3    XP capped    2 choices")},
+	                                 {S::Maxima, 100, TEXT("100")},
+	                                 {S::Capture, 0, TEXT("LevelChoices.png")},
+	                                 {S::HealthChoice},
+	                                 {S::Progress, 0, TEXT("Level 3    XP capped    1 choice")},
+	                                 {S::Maxima, 110, TEXT("100")},
+	                                 {S::Use},
+	                                 {S::Healed},
+	                                 {S::Pack},
+	                                 {S::Pack},
+	                                 {S::StaminaChoice},
+	                                 {S::Maxima, 110, TEXT("110")},
+	                                 {S::Pack},
+	                                 {S::Pack},
+	                                 {S::HealthChoice},
+	                                 {S::StaminaChoice},
+	                                 {S::Maxima, 110, TEXT("110")},
+	                                 {S::Progress, 0, TEXT("Level 3    XP capped    0 choices")},
+	                                 {S::Pack}};
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, Supplies));
+	VaultWalk::QueueApproach(*this);
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, CrossBridge));
+	VaultWalk::QueueVictory(*this);
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, Deferred));
+	// The resource fixture's wound key permits defeat after the vault's last enemy has fallen.
+	static const FStep RetryAfterVictory[] = {{S::FixtureWound},
+	                                          {S::FixtureWound},
+	                                          {S::FixtureWound},
+	                                          {S::FixtureWound},
+	                                          {S::Prompt, 0, TEXT("[Enter] Retry from the seal")},
+	                                          {S::Enter},
+	                                          {S::Restored},
+	                                          {S::Pack},
+	                                          {S::Maxima, 100, TEXT("100")},
+	                                          {S::Progress, 0, TEXT("Level 2    0 / 100 XP    1 choice")},
+	                                          {S::Pack}};
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, RetryAfterVictory));
+	VaultWalk::QueueVictory(*this);
+	static const FStep Reclaimed[] = {
+	    {S::Pack}, {S::Progress, 0, TEXT("Level 3    XP capped    2 choices")}, {S::Pack}};
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, Reclaimed));
+	return true;
 }
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRetryTest, "HollowVault.Retry",
                                  EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)

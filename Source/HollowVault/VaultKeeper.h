@@ -39,7 +39,7 @@ public:
 	TObjectPtr<class AVaultDoor> Gate;
 	UPROPERTY(EditAnywhere)
 	float RetreatDistance = 600;
-	// Retry restores the initial encounter while the keeper still lives.
+	// The seal checkpoint precedes this encounter.
 	void ResetEncounter();
 	void BeginPlay() override;
 	void Tick(float Delta) override;
@@ -71,7 +71,8 @@ private:
 	UPROPERTY()
 	TObjectPtr<class USoundAttenuation> Range;
 	void Enter(EPhase Next);
-	void React(int32 Remaining);
+	float RecoilStrength = 1;
+	void React(int32 Remaining, int32 Stagger);
 	void Pose(float Delta);
 	UPROPERTY()
 	TObjectPtr<class USoundWave> WakeSound;

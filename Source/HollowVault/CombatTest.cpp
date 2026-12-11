@@ -41,53 +41,171 @@ public:
 			if (FParse::Param(FCommandLine::Get(), TEXT("CaptureCombat")))
 				FScreenshotRequest::RequestScreenshot(Name, false, false);
 		};
+		FVector Eye;
+		FRotator Look;
+		Player->GetPlayerViewPoint(Eye, Look);
+		auto Aim = [&](FVector Point) { Player->SetControlRotation((Point - Eye).Rotation()); };
 		switch (Stage++)
 		{
 		case 0:
+			Aim({70, -103, 81});
+			break;
+		case 1:
+			if (!Test.TestEqual(TEXT("Practice sword can be taken"), HUD->InteractionPrompt(),
+			                    FString(TEXT("[E] Take Sunbrand"))))
+				return true;
+			Tap(EKeys::E);
+			break;
+		case 2:
+			Aim({70, -137, 81});
+			break;
+		case 3:
+			if (!Test.TestEqual(TEXT("Practice dagger can be taken"), HUD->InteractionPrompt(),
+			                    FString(TEXT("[E] Take Cistern dagger"))))
+				return true;
+			Tap(EKeys::E);
+			break;
+		case 4:
+			Tap(EKeys::Tab);
+			break;
+		case 5: {
+			Test.TestEqual(TEXT("Two weapons in practice pack"), HUD->MenuPage().Rows.Num(), 2);
+			const auto Pack = HUD->MenuPage().Pack;
+			Test.TestTrue(TEXT("Sword has an illustrated study"), Pack && !Pack->Portrait.IsEmpty());
+			if (Pack)
+				SwordPortrait = Pack->Portrait;
+			Tap(EKeys::Enter);
+			break;
+		}
+		case 6:
+			Tap(EKeys::Down);
+			break;
+		case 7: {
+			const auto Page = HUD->MenuPage();
+			Test.TestTrue(TEXT("Dagger portrait and comparison against the main hand"),
+			              Page.Pack && !Page.Pack->Portrait.IsEmpty() &&
+			                  Page.Pack->Portrait != SwordPortrait &&
+			                  Page.Pack->Attribute.Contains(TEXT("1.15 m")) &&
+			                  Page.Pack->Attribute.Contains(TEXT("12 stamina")) &&
+			                  Page.Pack->Attribute.Contains(TEXT("1 stagger")) &&
+			                  Page.Pack->MainHand == TEXT("Sunbrand") &&
+			                  Page.Pack->Comparison.Contains(TEXT("2.15 m")) &&
+			                  Page.Pack->Comparison.Contains(TEXT("20 stamina")) &&
+			                  Page.Pack->Comparison.Contains(TEXT("2 stagger")) &&
+			                  Page.Rows.IsValidIndex(0) && Page.Rows[0].Contains(TEXT("Equipped")));
+			Capture(TEXT("DaggerComparison.png"));
+			break;
+		}
+		case 8:
+			Tap(EKeys::Enter);
+			break;
+		case 9:
+			Test.TestTrue(TEXT("Dagger starts stowed"), HUD->MenuPage().Body.Contains(TEXT("Stowed")));
+			Tap(EKeys::Escape);
+			Player->SetControlRotation(FRotator::ZeroRotator);
+			break;
+		case 10:
+			Tap(EKeys::R);
+			Next += .65;
+			break;
+		case 11:
+			Tap(EKeys::LeftMouseButton);
+			Next += .06;
+			break;
+		case 12:
+			Test.TestTrue(TEXT("Dagger misses at Sunbrand distance but still costs 12 stamina"),
+			              HUD->CombatPrompt() == TEXT("Miss") && Bars.Stamina == 88);
+			Key(EKeys::W, true);
+			Next += .07;
+			break;
+		case 13:
+			Key(EKeys::W, false);
+			Next += 2;
+			break;
+		case 14:
+			Tap(EKeys::LeftMouseButton);
+			Next += .16;
+			break;
+		case 15:
+			Test.TestTrue(TEXT("First close thrust lands"), HUD->CombatPrompt().Contains(TEXT("Hit   86")));
+			Tap(EKeys::LeftMouseButton);
+			Next += .04;
+			break;
+		case 16:
+			Capture(TEXT("DaggerThrust.png"));
+			Test.TestTrue(TEXT("Dagger recovers in time for a second thrust"),
+			              Bars.Stamina == 76 && HUD->CombatPrompt().Contains(TEXT("Hit   72")));
+			Key(EKeys::RightMouseButton, true);
+			Next += .7;
+			break;
+		case 17:
+			Test.TestTrue(TEXT("Dagger blocks the echo"),
+			              Bars.Health == 100 && HUD->CombatPrompt() == TEXT("Blocked"));
+			Key(EKeys::RightMouseButton, false);
+			Tap(EKeys::R);
+			Key(EKeys::S, true);
+			Next += .07;
+			break;
+		case 18:
+			Key(EKeys::S, false);
+			Next += 2.5;
+			break;
+		case 19:
+			Tap(EKeys::Tab);
+			break;
+		case 20:
+			Test.TestTrue(TEXT("Dagger can be stowed"), HUD->MenuPage().Body.Contains(TEXT("Stowed")));
+			Tap(EKeys::Up);
+			break;
+		case 21:
+			Tap(EKeys::Enter);
+			Tap(EKeys::Escape);
+			break;
+		case 22:
 			if (FParse::Param(FCommandLine::Get(), TEXT("CaptureCombat")))
 				UAudioMixerBlueprintLibrary::StartRecordingOutput(World, 10);
 			Tap(EKeys::R);
 			Next += .8;
 			break;
-		case 1:
+		case 23:
 			Tap(EKeys::LeftMouseButton);
 			Next += .045;
 			break;
-		case 2:
+		case 24:
 			Capture(TEXT("Quick.png"));
 			Test.TestTrue(TEXT("Quick hit costs stamina and lands once"),
-			              Bars.Stamina == 80 && HUD->CombatPrompt().Contains(TEXT("Hit   80")));
+			              Bars.Stamina == 80 && HUD->CombatPrompt().Contains(TEXT("Hit   52")));
 			Next += .06;
 			break;
-		case 3:
+		case 25:
 			Key(EKeys::RightMouseButton, true);
 			Next += .88;
 			break;
-		case 4:
+		case 26:
 			Test.TestTrue(TEXT("Block absorbs the echo for stamina"),
 			              Bars.Health == 100 && Bars.Stamina < 90 &&
 			                  HUD->CombatPrompt().Contains(TEXT("Blocked")));
 			Capture(TEXT("Block.png"));
 			break;
-		case 5:
+		case 27:
 			Key(EKeys::RightMouseButton, false);
 			Key(EKeys::LeftMouseButton, true);
 			Next += .52;
 			break;
-		case 6:
+		case 28:
 			Test.TestTrue(TEXT("Hold signals power"), HUD->CombatPrompt().Contains(TEXT("Power")));
 			Capture(TEXT("Power.png"));
 			break;
-		case 7:
+		case 29:
 			Key(EKeys::LeftMouseButton, false);
 			Next += .19;
 			break;
-		case 8:
-			Test.TestTrue(TEXT("Power lands once"), HUD->CombatPrompt().Contains(TEXT("Hit   35")));
+		case 30:
+			Test.TestTrue(TEXT("Power lands once"), HUD->CombatPrompt().Contains(TEXT("Hit   7")));
 			Capture(TEXT("PowerStrike.png"));
 			Next += 1;
 			break;
-		case 9:
+		case 31:
 			Test.TestEqual(TEXT("Unblocked echo hurts"), Bars.Health, 80);
 			Capture(TEXT("Wound.png"));
 			if (FParse::Param(FCommandLine::Get(), TEXT("CaptureCombat")))
@@ -95,55 +213,55 @@ public:
 				                                                 TEXT("EchoStone"), TEXT(""));
 			Next += 5;
 			break;
-		case 10:
+		case 32:
 			Key(EKeys::LeftMouseButton, true);
 			break;
-		case 11:
+		case 33:
 			Tap(EKeys::Tab);
 			break;
-		case 12:
+		case 34:
 			Tap(EKeys::RightMouseButton);
 			Tap(EKeys::Escape);
 			break;
-		case 13:
+		case 35:
 			Key(EKeys::LeftMouseButton, false);
 			Next += .2;
 			break;
-		case 14:
+		case 36:
 			Test.TestTrue(TEXT("Menu cancels held input"),
 			              Bars.Stamina == 100 && HUD->CombatPrompt().IsEmpty());
 			Tap(EKeys::R);
 			break;
-		case 15:
+		case 37:
 			Tap(EKeys::LeftMouseButton);
 			Key(EKeys::S, true);
 			Next += .55;
 			break;
-		case 16:
+		case 38:
 			Test.TestEqual(TEXT("Stowing prevents action"), Bars.Stamina, 100.f);
 			Key(EKeys::S, false);
 			Tap(EKeys::R);
 			Next += .65;
 			break;
-		case 17:
-		case 18:
-		case 19:
-		case 20:
-		case 21:
+		case 39:
+		case 40:
+		case 41:
+		case 42:
+		case 43:
 			Tap(EKeys::LeftMouseButton);
 			Next += .33;
 			break;
-		case 22:
+		case 44:
 			Test.TestTrue(TEXT("Out of range misses spend down to exhaustion"),
 			              Bars.bExhausted && Bars.Stamina == 0 && HUD->CombatPrompt().Contains(TEXT("Miss")));
 			Tap(EKeys::LeftMouseButton);
 			break;
-		case 23:
+		case 45:
 			Test.TestTrue(TEXT("Exhaustion rejects another action"),
 			              HUD->CombatPrompt().Contains(TEXT("Recover stamina")));
 			Next += 5;
 			break;
-		case 24:
+		case 46:
 			Test.TestTrue(TEXT("Rest restores stamina"), !Bars.bExhausted && Bars.Stamina == 100);
 			Tap(EKeys::LeftMouseButton);
 			Next += .18;
@@ -158,6 +276,7 @@ public:
 
 private:
 	FAutomationTestBase& Test;
+	FString SwordPortrait;
 	int Stage = 0;
 	double Next = 0;
 };

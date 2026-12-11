@@ -7,7 +7,12 @@ import unreal
 root = Path(
     unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_saved_dir())
 )
-for name in ("FieldBook", "Flask", "Sunbrand", "Namesake"):
+names = (
+    ("Dagger",)
+    if "-DaggerAssets" in unreal.SystemLibrary.get_command_line()
+    else ("FieldBook", "Flask", "Sunbrand", "Namesake")
+)
+for name in names:
     task = unreal.AssetImportTask()
     task.filename = str(root / f"Portrait{name}.png")
     task.destination_path = "/Game/Supplies"

@@ -198,25 +198,35 @@ void AVaultGameMode::BuildAntechamber()
 	Place(TEXT("EndWall"), -150);
 	Place(TEXT("Portal"), 200);
 	Hall(200, 4);
+	auto PlaceTable = [Room](FVector Position) {
+		auto* Table = NewObject<UStaticMeshComponent>(Room);
+		Table->SetMobility(EComponentMobility::Static);
+		Table->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Supplies/Trestle.Trestle")));
+		Table->SetCollisionProfileName(TEXT("BlockAll"));
+		Table->SetWorldLocation(Position);
+		Table->RegisterComponent();
+	};
 	const FVector CampTable(610, -235, 0);
-	auto* Table = NewObject<UStaticMeshComponent>(Room);
-	Table->SetMobility(EComponentMobility::Static);
-	Table->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Supplies/Trestle.Trestle")));
-	Table->SetCollisionProfileName(TEXT("BlockAll"));
-	Table->SetWorldLocation(CampTable);
-	Table->RegisterComponent();
-	auto Supply = [this, CampTable](FVaultStack Stack, FVector Offset) {
-		auto* Pickup = GetWorld()->SpawnActor<AVaultPickup>(CampTable + Offset, FRotator::ZeroRotator);
+	PlaceTable(CampTable);
+	auto Supply = [this](FVaultStack Stack, FVector Position) {
+		auto* Pickup = GetWorld()->SpawnActor<AVaultPickup>(Position, FRotator::ZeroRotator);
 		Pickup->Configure(Stack);
 	};
-	Supply({TEXT("Camp.Book"), TEXT("Journal"), 1}, {-38, 15, 78});
-	Supply({TEXT("Camp.Flask"), TEXT("Potion"), 1}, {19, 15, 78});
-	Supply({TEXT("Camp.Blade"), TEXT("Sword"), 1}, {0, -19, 78});
+	if (FParse::Param(FCommandLine::Get(), TEXT("CombatRoom")))
+	{
+		const FVector PracticeTable(70, -120, 0);
+		PlaceTable(PracticeTable);
+		Supply({TEXT("Practice.Sun"), TEXT("Sword"), 1}, PracticeTable + FVector(0, 17, 78));
+		Supply({TEXT("Practice.Dagger"), TEXT("Dagger"), 1}, PracticeTable + FVector(0, -17, 78));
+	}
+	Supply({TEXT("Camp.Book"), TEXT("Journal"), 1}, CampTable + FVector(-38, 15, 78));
+	Supply({TEXT("Camp.Flask"), TEXT("Potion"), 1}, CampTable + FVector(19, 15, 78));
+	Supply({TEXT("Camp.Blade"), TEXT("Sword"), 1}, CampTable + FVector(0, -19, 78));
 
 	GetWorld()->SpawnActor<AVaultSpeaker>(FVector(795, -345, 0), FRotator(0, 112, 0));
 
 	if (FParse::Param(FCommandLine::Get(), TEXT("SampleBook")))
-		Supply({TEXT("Camp.Ledger"), TEXT("Ledger"), 1}, {55, 15, 78});
+		Supply({TEXT("Camp.Ledger"), TEXT("Ledger"), 1}, CampTable + FVector(55, 15, 78));
 	Place(TEXT("Portal"), 1600);
 	const bool bGalleryFixture = FParse::Param(FCommandLine::Get(), TEXT("OpenVault"));
 	if (!bGalleryFixture)

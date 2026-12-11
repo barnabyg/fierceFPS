@@ -137,7 +137,13 @@ FVaultPage UVaultInventory::Page() const
 	View.Title = TEXT("Inventory");
 	View.Help = TEXT("Tab / Esc   Close");
 	auto& Details = View.Pack.Emplace();
+	const auto* MainHand = FindItem(Equipped);
+	Details.MainHand = MainHand ? MainHand->Label : TEXT("Empty");
 	Details.TotalStacks = Owned.Num();
+	const auto* Hero = CastChecked<AVaultCharacter>(GetOwner());
+	Details.Progress = Hero->Experience().Description();
+	if (Hero->Experience().Pending)
+		Details.ChoiceHelp = TEXT("1   +10 max health       2   +10 max stamina");
 	Details.Filter = CategoryFilter.IsEmpty() ? TEXT("All items") : CategoryFilter;
 	if (Owned.IsEmpty())
 	{
@@ -177,15 +183,22 @@ FVaultPage UVaultInventory::Page() const
 	{
 		Details.Attribute = FString::Printf(TEXT("+%d health per dose"), Item.Healing);
 		View.Body += FString::Printf(TEXT(" Restores up to %d health."), Item.Healing);
-		if (CastChecked<AVaultCharacter>(GetOwner())->Health() == 100)
+		if (Hero->Health() >= Hero->Experience().MaxHealth)
 			View.Body += TEXT(" Your health is full.");
 		else
 			Details.Action = TEXT("Drink");
 	}
 	else if (!Item.HeldMesh.IsEmpty())
 	{
-		Details.Attribute = FString::Printf(TEXT("%d quick damage     /     %d power damage"),
-		                                    Item.QuickDamage, Item.PowerDamage);
+		auto Handling = [](const FVaultItem& Weapon) {
+			return FString::Printf(TEXT("%.2f m reach    /    %.0f stamina    /    %d stagger"),
+			                       Weapon.ActionReach / 100.f, Weapon.QuickCost, Weapon.Stagger);
+		};
+		Details.Attribute = Handling(Item);
+		if (MainHand && Equipped != Item.Id)
+			Details.Comparison = MainHand->Label + TEXT("    ") + Handling(*MainHand);
+		View.Body +=
+		    FString::Printf(TEXT(" %d quick damage, %d power damage."), Item.QuickDamage, Item.PowerDamage);
 		if (Equipped == Item.Id)
 		{
 			const TCHAR* State = bDraw ? (Progress == 1 ? TEXT("Drawn") : TEXT("Drawing"))
