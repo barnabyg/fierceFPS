@@ -73,6 +73,7 @@ enum class EStep
 	HealthAtCover,
 	Exposed,
 	WispFallen,
+	TonicDoses,
 	Doses,
 	DrinkDraught,
 	DrankDraught,
@@ -515,6 +516,16 @@ public:
 			DeadlineDamage = 0;
 			Next = 0;
 			break;
+		case S::TonicDoses: {
+			const auto Page = HUD->MenuPage();
+			Test.TestTrue(TEXT("The healed player sees one stack of banked Rowan tonic doses"),
+			              HUD->Resources().Health == 100 && Page.Pack &&
+			                  Page.Pack->Item == TEXT("Rowan tonic") &&
+			                  Page.Rows.IsValidIndex(Page.Selected) &&
+			                  Page.Rows[Page.Selected] ==
+			                      FString::Printf(TEXT("Rowan tonic   x%d"), static_cast<int>(Step.Value)));
+			break;
+		}
 		case S::Doses: {
 			const auto Page = HUD->MenuPage();
 			Test.TestTrue(TEXT("Both vials share one stack and full stamina preserves it"),
@@ -1156,6 +1167,9 @@ bool FCisternTest::RunTest(const FString&)
 {
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, Supplies));
 	VaultWalk::QueueApproach(*this);
+	static const FStep DrinkTonic[] = {{S::Pack}, {S::Use}, {S::TonicDoses, 3}, {S::Pack}, {S::FixtureWound},
+	                                   {S::Pack}, {S::Use}, {S::TonicDoses, 2}, {S::Pack}};
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, DrinkTonic));
 	static const FStep Dagger[] = {{S::View},
 	                               {S::X, 3200},
 	                               {S::AimAt, 0, TEXT(""), {3990, -195, 300}},
@@ -1167,9 +1181,8 @@ bool FCisternTest::RunTest(const FString&)
 	                               {S::Pack},
 	                               {S::NextItem},
 	                               {S::NextItem},
-	                               {S::NextItem},
 	                               {S::Enter},
-	                               {S::Hand, 4, TEXT("Cistern dagger")},
+	                               {S::Hand, 3, TEXT("Cistern dagger")},
 	                               {S::Pack},
 	                               {S::Draw},
 	                               {S::View}};
@@ -1187,7 +1200,8 @@ bool FCisternTest::RunTest(const FString&)
 	                             {S::Enter},
 	                             {S::Restored, 3100},
 	                             {S::Pack},
-	                             {S::Hand, 3, TEXT("Sunbrand")},
+	                             {S::TonicDoses, 3},
+	                             {S::Hand, 2, TEXT("Sunbrand")},
 	                             {S::Progress, 0, TEXT("Level 2    0 / 100 XP    1 choice")},
 	                             {S::Maxima, 100, TEXT("100")},
 	                             {S::Pack}};
