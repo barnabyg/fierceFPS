@@ -48,6 +48,8 @@ void AVaultCharacter::CaptureCheckpoint(int32 Index, const FVaultLanding& Landin
 			Next.Taken.Add(Pickup, Pickup->IsHidden());
 		if (auto* Door = Cast<AVaultDoor>(*Actor))
 			Next.Doors.Add(Door, Door->Snapshot());
+		if (auto* Lift = Cast<AVaultRegistryLift>(*Actor))
+			Next.Lifts.Add(Lift, Lift->Snapshot());
 		if (auto* Life = Actor->FindComponentByClass<UVaultVitality>())
 			Next.EnemyHealth.Add(Life, Life->Health);
 	}
@@ -73,6 +75,9 @@ void AVaultCharacter::Retry()
 	for (const auto& Door : Checkpoint.Doors)
 		if (Door.Key.IsValid())
 			Door.Key->Restore(Door.Value);
+	for (const auto& Lift : Checkpoint.Lifts)
+		if (Lift.Key.IsValid())
+			Lift.Key->Restore(Lift.Value);
 	for (const auto& Enemy : Checkpoint.EnemyHealth)
 		if (auto* Life = Enemy.Key.Get())
 		{
