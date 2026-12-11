@@ -8,11 +8,12 @@
 #include "Engine/Font.h"
 #include "VaultMenu.h"
 
-// Colours and measurements for the vault's engraved menu panels, in design units.
+// Colours and measurements for the vault's engraved interface, in design units.
 namespace VaultInk
 {
 inline const FLinearColor Panel(.014f, .029f, .033f), Inset(.008f, .018f, .021f), Paper(.94f, .88f, .72f),
-    Gold(.86f, .56f, .23f), Muted(.62f, .70f, .65f), Rule(.19f, .22f, .19f), Etching(.08f, .13f, .12f);
+    Gold(.86f, .56f, .23f), Muted(.62f, .70f, .65f), Rule(.19f, .22f, .19f), Etching(.08f, .13f, .12f),
+    Garnet(.71f, .24f, .18f), Sage(.43f, .64f, .41f);
 }
 
 struct FVaultMenuCanvas
@@ -85,6 +86,23 @@ struct FVaultMenuCanvas
 			Line(Edge, H - 2, Edge + 12 * Inward, H - 14, Gold);
 		}
 	}
+	// A lighter binding for small overlays that sit directly over the scene.
+	void Plate(float L, float T, float W, float H) const
+	{
+		using namespace VaultInk;
+		Box(L, T, W, H, Panel.CopyWithNewOpacity(.94f));
+		Box(L, T, W, 1, Rule);
+		Box(L, T + H - 1, W, 1, Rule);
+		for (float Edge : {L, L + W - 9})
+			Box(Edge, T, 9, 1, Gold);
+	}
+	void Gauge(float L, float T, float W, float Value, int32 Maximum, FLinearColor Fill) const
+	{
+		Box(L, T, W, 5, VaultInk::Rule);
+		const float Fraction = Maximum > 0 ? FMath::Clamp(Value / Maximum, 0.f, 1.f) : 0.f;
+		Box(L, T, W * Fraction, 5, Fill);
+		Box(L, T, W * Fraction, 1, FLinearColor::LerpUsingHSV(Fill, VaultInk::Paper, .35f));
+	}
 	// The pointed gate and keystone echo the silhouette of the vault entrance.
 	void Seal(float CX, float CY, float R) const
 	{
@@ -105,6 +123,10 @@ struct FVaultMenuCanvas
 		Box(L, T, 3, H, Gold);
 		Line(L + 10, T + H / 2 - 3, L + 13, T + H / 2, Gold);
 		Line(L + 13, T + H / 2, L + 10, T + H / 2 + 3, Gold);
+	}
+	float BindingWidth(const FVaultBinding& Hint) const
+	{
+		return Width(Hint.Key, .94f) + 21 + Width(Hint.Action, 1.f);
 	}
 	float Binding(float L, float T, const FVaultBinding& Hint, FLinearColor Tint, float Available) const
 	{

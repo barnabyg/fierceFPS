@@ -30,6 +30,14 @@ Allow time for the first build and shaders. Click the game window to capture the
 | Foe health | Aim the centre dot at a foe within 20 m to see its name, health bar and current / maximum health at the top of the screen. |
 | Pause and retry | Esc in the world pauses and shows controls. Esc resumes. Q opens the quit prompt. Press Q again to end the run or Esc to return to pause. After defeat press Enter to retry. The checkpoint lasts only for this session. |
 
+The [combat HUD screenshot](docs/hud.png) shows a blocked strike, the keeper's remaining health and the stamina cost. To check the HUD in camp, run this from the repository root.
+
+```powershell
+pwsh -File ./Scripts/Game.ps1 Play
+```
+
+Walk up to Runa and aim at her. A framed **E** should appear beside **Talk to Runa** below the centre dot. Look away to dismiss it. Sprint with Shift and W to see the stamina gauge at the lower right. Stop and let it refill to clear the gauge. Press Esc to compare the lettering and key hints with the pause menu.
+
 See the [menu screenshots, including the ending](docs/menus.jpg). To try the menus from camp with the journal and multi-page watch ledger available, run this from the repository root.
 
 ```powershell

@@ -25,9 +25,7 @@ public:
 	void DrawHUD() override;
 
 private:
-	void DrawPrompt(const FString& Prompt, float HeightFraction);
-	void DrawMeters();
-	void DrawFoeHealth(const UVaultVitality& Foe);
+	FVaultBinding InteractionHint() const;
 	void DrawPack(const FVaultPage& Page);
 	FString PortraitPath;
 	UPROPERTY()
