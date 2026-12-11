@@ -11,9 +11,8 @@ public:
 	AVaultHound();
 	void BeginPlay() override;
 	void Tick(float Delta) override;
-	UPROPERTY(EditInstanceOnly, Category = "Encounter")
-	FName AwardId;
-	int32 RewardXP = 50;
+	UPROPERTY(VisibleAnywhere, Category = "Encounter")
+	TObjectPtr<class UVaultVitality> Life;
 
 private:
 	enum class EPhase
@@ -30,8 +29,6 @@ private:
 	FTransform Home;
 	float Age = 0, Stride = 0, Flinch = 0;
 	bool bConnected = false;
-	UPROPERTY()
-	TObjectPtr<class UVaultVitality> Life;
 	UPROPERTY()
 	TObjectPtr<UStaticMeshComponent> Body;
 	UPROPERTY()

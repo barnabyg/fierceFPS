@@ -5,6 +5,7 @@
 #include "VaultChapel.h"
 #include "VaultPickup.h"
 #include "VaultWisp.h"
+#include "VaultVitality.h"
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -274,7 +275,7 @@ void AVaultGameMode::BuildRoutes()
 	                            Kit.FindChecked(TEXT("Cone"))};
 	Rooms.Cistern();
 	auto* Hound = GetWorld()->SpawnActor<AVaultHound>(FVector(4055, 0, 43), FRotator(0, 180, 0));
-	Hound->AwardId = TEXT("Cistern.Hound");
+	Hound->Life->RewardSource = TEXT("Cistern.Hound");
 	Rooms.Bridge();
 	Rooms.Armoury();
 	Rooms.Rack();
@@ -287,10 +288,10 @@ void AVaultGameMode::BuildRoutes()
 	                  TEXT("Bound to the sentinel"));
 	auto* Sentinel = GetWorld()->SpawnActor<AVaultSentinel>(FVector(4770, 1620, 96), FRotator(0, 180, 0));
 	Sentinel->RackGate = Grille;
-	Sentinel->RewardId = TEXT("Armoury.Sentinel");
+	Sentinel->Life->RewardSource = TEXT("Armoury.Sentinel");
 	Rooms.Chapel();
 	auto* Wisp = GetWorld()->SpawnActor<AVaultWisp>(FVector(6150, 1100, 400), FRotator::ZeroRotator);
-	Wisp->RewardSource = TEXT("Chapel.Wisp");
+	Wisp->Life->RewardSource = TEXT("Chapel.Wisp");
 	GetWorld()->SpawnActor<AVaultRootShrine>(FVector(6830, 850, 320), FRotator::ZeroRotator);
 	for (int Vial = 0; Vial < 2; ++Vial)
 	{
@@ -315,21 +316,21 @@ void AVaultGameMode::EnterBridge(FVector Position, const TSet<UClass*>& Introduc
 	if (Sentinel)
 	{
 		auto* Guard = GetWorld()->SpawnActor<AVaultSentinel>(FVector(6730, -108, 218), FRotator(0, 180, 0));
-		Guard->RewardId = TEXT("Bridge.Sentinel");
+		Guard->Life->RewardSource = TEXT("Bridge.Sentinel");
 		BridgeEnemies.Add(Guard);
 	}
 	if (Wisp)
 	{
 		auto* Calyx = GetWorld()->SpawnActor<AVaultWisp>(FVector(6510, -181, 277), FRotator::ZeroRotator);
-		Calyx->RewardSource = TEXT("Bridge.Wisp");
+		Calyx->Life->RewardSource = TEXT("Bridge.Wisp");
 		BridgeEnemies.Add(Calyx);
 	}
 	// A first-time hound is always alone. A returning hound can join one familiar optional foe.
 	if ((!Sentinel && !Wisp) || (Sentinel != Wisp && Introductions.Contains(AVaultHound::StaticClass())))
 	{
 		auto* Hound = GetWorld()->SpawnActor<AVaultHound>(FVector(6610, -120, 165), FRotator(0, 180, 0));
-		Hound->AwardId = TEXT("Bridge.Hound");
-		Hound->RewardXP = 25;
+		Hound->Life->RewardSource = TEXT("Bridge.Hound");
+		Hound->Life->RewardXP = 25;
 		BridgeEnemies.Add(Hound);
 	}
 }

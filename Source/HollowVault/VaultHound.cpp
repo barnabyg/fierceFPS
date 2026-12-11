@@ -27,6 +27,7 @@ AVaultHound::AVaultHound()
 	Hull->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
 	SetRootComponent(Hull);
 	Life = CreateDefaultSubobject<UVaultVitality>(TEXT("Life"));
+	Life->RewardXP = 50;
 	Life->Label = TEXT("Vault hound");
 	Life->Health = 55;
 	auto Part = [this](const TCHAR* Name, USceneComponent* Parent, const TCHAR* MeshName, FVector Pivot) {
@@ -75,8 +76,6 @@ void AVaultHound::React(int32 Remaining, int32 Stagger)
 		return;
 	Enter(EPhase::Fallen);
 	SetActorEnableCollision(false);
-	if (auto* Hero = Cast<AVaultCharacter>(UGameplayStatics::GetPlayerCharacter(this, 0)))
-		Hero->AwardExperience(AwardId, RewardXP);
 }
 void AVaultHound::RestoreEncounter(int32 Health)
 {

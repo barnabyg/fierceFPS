@@ -240,6 +240,7 @@ public:
 		case 38:
 			Test.TestEqual(TEXT("Stowing prevents action"), Bars.Stamina, 100.f);
 			Key(EKeys::S, false);
+			Player->SetControlRotation(FRotator(0, 180, 0));
 			Tap(EKeys::R);
 			Next += .65;
 			break;
@@ -252,7 +253,7 @@ public:
 			Next += .33;
 			break;
 		case 44:
-			Test.TestTrue(TEXT("Out of range misses spend down to exhaustion"),
+			Test.TestTrue(TEXT("Misses spend down to exhaustion"),
 			              Bars.bExhausted && Bars.Stamina == 0 && HUD->CombatPrompt().Contains(TEXT("Miss")));
 			Tap(EKeys::LeftMouseButton);
 			break;
@@ -266,10 +267,33 @@ public:
 			Tap(EKeys::LeftMouseButton);
 			Next += .18;
 			break;
-		default:
+		case 47:
 			Test.TestTrue(TEXT("Can act again"),
 			              Bars.Stamina == 80 && HUD->CombatPrompt().Contains(TEXT("Miss")));
+			Player->SetControlRotation(FRotator::ZeroRotator);
+			Key(EKeys::W, true);
+			Next += .12;
+			break;
+		case 48:
+			Key(EKeys::W, false);
+			Aim({168, 0, 130});
+			break;
+		case 49:
+			Tap(EKeys::LeftMouseButton);
+			Next += .18;
+			break;
+		case 50:
+			Test.TestEqual(
+			    *FString::Printf(TEXT("Sunbrand breaks the practice effigy from %s"), *Eye.ToString()),
+			    HUD->CombatPrompt(), FString(TEXT("Echo stone   Hit   0 health")));
+			Tap(EKeys::Tab);
+			break;
+		default: {
+			const auto Pack = HUD->MenuPage().Pack;
+			Test.TestTrue(TEXT("The practice effigy grants no XP"),
+			              Pack && Pack->Progress == TEXT("Level 1    0 / 100 XP    0 choices"));
 			return true;
+		}
 		}
 		return false;
 	}

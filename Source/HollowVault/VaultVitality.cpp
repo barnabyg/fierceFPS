@@ -7,6 +7,17 @@
 #include "Materials/MaterialInterface.h"
 #include "UObject/ConstructorHelpers.h"
 
+bool UVaultVitality::Hit(int32 Amount, int32 Stagger, AVaultCharacter& Attacker)
+{
+	if (Health <= 0 || Amount <= 0)
+		return false;
+	Health = FMath::Max(0, Health - Amount);
+	if (Health == 0)
+		Attacker.AwardExperience(RewardSource, RewardXP);
+	OnHit.Broadcast(Health, Stagger);
+	return true;
+}
+
 AVaultEffigy::AVaultEffigy()
 {
 	CreateDefaultSubobject<UVaultVitality>(TEXT("Life"))->Label = TEXT("Echo stone");

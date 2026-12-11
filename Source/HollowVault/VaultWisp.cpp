@@ -15,6 +15,7 @@ AVaultWisp::AVaultWisp()
 {
 	PrimaryActorTick.bCanEverTick = true;
 	Life = CreateDefaultSubobject<UVaultVitality>(TEXT("Life"));
+	Life->RewardXP = 25;
 	Life->Health = 40;
 	Life->Label = TEXT("Root wisp");
 	auto* Heart = CreateDefaultSubobject<USphereComponent>(TEXT("Heart"));
@@ -64,11 +65,7 @@ void AVaultWisp::BeginPlay()
 void AVaultWisp::Hit(int32 Remaining, int32 Stagger)
 {
 	if (!Remaining)
-	{
-		if (auto* Hero = Cast<AVaultCharacter>(UGameplayStatics::GetPlayerPawn(this, 0)))
-			Hero->AwardExperience(RewardSource, 25);
 		Restore(0);
-	}
 	else
 	{
 		Windup = 0;

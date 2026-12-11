@@ -145,7 +145,7 @@ void AVaultCharacter::Contact()
 		Notice = FString::Printf(TEXT("%s   Shield held"), *Target->Label);
 		Cue(Chime, .78f);
 	}
-	else if (Target && Target->Hit(bPower ? Item->PowerDamage : Item->QuickDamage, Item->Stagger))
+	else if (Target && Target->Hit(bPower ? Item->PowerDamage : Item->QuickDamage, Item->Stagger, *this))
 	{
 		Notice = FString::Printf(TEXT("%s   Hit   %d health"), *Target->Label, Target->Health);
 		Cue(Resound, bPower ? .74f : 1);

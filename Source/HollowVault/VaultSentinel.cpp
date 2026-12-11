@@ -19,6 +19,7 @@ AVaultSentinel::AVaultSentinel()
 	Hull->CanCharacterStepUpOn = ECB_No;
 	SetRootComponent(Hull);
 	Life = CreateDefaultSubobject<UVaultVitality>(TEXT("Life"));
+	Life->RewardXP = 40;
 	Life->Label = TEXT("Oathbound sentinel");
 	Life->Health = 60;
 	auto Part = [this](const TCHAR* Name, USceneComponent* Parent, const TCHAR* Asset, FVector Position) {
@@ -85,8 +86,6 @@ void AVaultSentinel::React(int32 Remaining, int32 Stagger)
 	Age = 0;
 	SetActorEnableCollision(false);
 	Sound(Draw, .47f);
-	if (auto* Hero = Cast<AVaultCharacter>(UGameplayStatics::GetPlayerCharacter(this, 0)))
-		Hero->AwardExperience(RewardId, RewardXP);
 	if (RackGate)
 	{
 		RackGate->Unlock();

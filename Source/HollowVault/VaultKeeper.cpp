@@ -20,6 +20,8 @@ AVaultKeeper::AVaultKeeper()
 	Hull->CanCharacterStepUpOn = ECB_No;
 	SetRootComponent(Hull);
 	Life = CreateDefaultSubobject<UVaultVitality>(TEXT("Life"));
+	Life->RewardSource = TEXT("Keeper");
+	Life->RewardXP = 100;
 	auto Part = [this](const TCHAR* Name, USceneComponent* Parent, const TCHAR* Asset) {
 		auto* Mesh = CreateDefaultSubobject<UStaticMeshComponent>(Name);
 		Mesh->SetupAttachment(Parent);
@@ -94,8 +96,6 @@ void AVaultKeeper::React(int32 Remaining, int32 Stagger)
 	if (Remaining)
 		return;
 	Enter(EPhase::Fallen);
-	if (auto* Hero = Cast<AVaultCharacter>(UGameplayStatics::GetPlayerCharacter(this, 0)))
-		Hero->AwardExperience(TEXT("Keeper"), 100);
 	SetActorEnableCollision(false);
 	Call(FallSound);
 	if (Gate)

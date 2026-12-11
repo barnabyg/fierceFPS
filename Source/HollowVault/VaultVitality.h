@@ -18,17 +18,14 @@ public:
 	FString Label;
 	UPROPERTY(EditAnywhere)
 	int32 Health = 100;
+	UPROPERTY(EditAnywhere, Category = "Experience")
+	FName RewardSource;
+	UPROPERTY(EditAnywhere, Category = "Experience")
+	int32 RewardXP = 0;
 	FVaultHit OnHit;
 	FVaultCheckpointRestore OnCheckpointRestore;
 	FVaultDeflect Deflect;
-	bool Hit(int32 Amount, int32 Stagger)
-	{
-		if (Health <= 0 || Amount <= 0)
-			return false;
-		Health = FMath::Max(0, Health - Amount);
-		OnHit.Broadcast(Health, Stagger);
-		return true;
-	}
+	bool Hit(int32 Amount, int32 Stagger, class AVaultCharacter& Attacker);
 };
 
 UCLASS()

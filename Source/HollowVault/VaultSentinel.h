@@ -14,14 +14,10 @@ public:
 	void Tick(float Delta) override;
 	UPROPERTY(EditInstanceOnly)
 	TObjectPtr<class AVaultDoor> RackGate;
-	UPROPERTY(EditAnywhere)
-	FName RewardId;
-	UPROPERTY(EditAnywhere)
-	int32 RewardXP = 40;
+	UPROPERTY(VisibleAnywhere, Category = "Encounter")
+	TObjectPtr<class UVaultVitality> Life;
 
 private:
-	UPROPERTY()
-	TObjectPtr<class UVaultVitality> Life;
 	UPROPERTY()
 	TObjectPtr<class UStaticMeshComponent> Body;
 	UPROPERTY()

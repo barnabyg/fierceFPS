@@ -11,11 +11,10 @@ public:
 	AVaultWisp();
 	void BeginPlay() override;
 	void Tick(float Delta) override;
-	FName RewardSource;
+	UPROPERTY(VisibleAnywhere, Category = "Encounter")
+	TObjectPtr<class UVaultVitality> Life;
 
 private:
-	UPROPERTY()
-	TObjectPtr<class UVaultVitality> Life;
 	UPROPERTY()
 	TObjectPtr<class USceneComponent> Crown;
 	UPROPERTY()

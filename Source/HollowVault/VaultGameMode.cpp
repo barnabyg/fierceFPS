@@ -61,7 +61,7 @@ void AVaultGameMode::InitGame(const FString& MapName, const FString& Options, FS
 		               {{5505, 1760, 0}, TEXT("the sparring floor")}};
 		auto* SparringPartner =
 		    GetWorld()->SpawnActor<AVaultSentinel>(FVector(5640, 1760, 96), FRotator(0, 180, 0));
-		SparringPartner->RewardXP = 0;
+		SparringPartner->Life->RewardXP = 0;
 		// Raking light picks out the axe bevel and the shield as it drops.
 		auto* PracticeLight = NewObject<UPointLightComponent>(SparringPartner);
 		PracticeLight->SetMobility(EComponentMobility::Movable);
