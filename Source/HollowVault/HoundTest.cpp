@@ -1,9 +1,11 @@
 #if WITH_DEV_AUTOMATION_TESTS
 #include "VaultHUD.h"
+#include "VaultFrameTimes.h"
 #include "VaultHound.h"
 #include "VaultWalk.h"
 #include "VaultTestInput.h"
 #include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Misc/AutomationTest.h"
@@ -16,7 +18,8 @@ namespace
 class FHunt final : public IAutomationLatentCommand
 {
 public:
-	FHunt(FAutomationTestBase& InTest, bool bArmed) : Test(InTest), bArrivedArmed(bArmed)
+	FHunt(FAutomationTestBase& InTest, bool bArmed, bool bDagger = false)
+	    : Test(InTest), bArrivedArmed(bArmed), bShortBlade(bDagger)
 	{
 	}
 	bool Update() override
@@ -29,6 +32,7 @@ public:
 			Test.AddError(TEXT("No playable HUD"));
 			return true;
 		}
+		FrameTimes.Sample(Step);
 		const double Now = World->GetTimeSeconds();
 		if (Start < 0)
 			Start = Now;
@@ -38,6 +42,9 @@ public:
 		{
 			Test.AddError(FString::Printf(TEXT("Hound encounter timed out in step %d. Last contact: %s"),
 			                              Step, *HUD->CombatPrompt()));
+			Test.AddInfo(
+			    FString::Printf(TEXT("Pawn %s, hound %s"), *Player->GetPawn()->GetActorLocation().ToString(),
+			                    Hound.IsValid() ? *Hound->GetActorLocation().ToString() : TEXT("missing")));
 			return true;
 		}
 		auto Key = [Player](FKey Button, bool Down) { SendVaultKey(Player, Button, Down); };
@@ -60,9 +67,11 @@ public:
 			if (!Test.TestTrue(TEXT("A lone hound waits beyond the cistern entrance"), Hound.IsValid()))
 				return true;
 		}
-		auto Capture = [](const TCHAR* Name) {
-			if (FParse::Param(FCommandLine::Get(), TEXT("CaptureHound")))
-				FScreenshotRequest::RequestScreenshot(Name, false, false);
+		auto Capture = [this](const TCHAR* Name) {
+			if (FParse::Param(FCommandLine::Get(), TEXT("CaptureHound")) ||
+			    FParse::Param(FCommandLine::Get(), TEXT("CaptureCistern")))
+				FScreenshotRequest::RequestScreenshot(
+				    (bShortBlade ? FString(TEXT("Dagger")) : FString()) + Name, false, false);
 		};
 		const FVector Enemy = Hound->GetActorLocation();
 		switch (Step)
@@ -75,7 +84,7 @@ public:
 				Step = 2;
 				return false;
 			}
-			Aim({3320, 0, 3});
+			Aim({3200, 0, 3});
 			Next = Now + .15;
 			break;
 		case 1:
@@ -107,18 +116,25 @@ public:
 			Next = Now + .95;
 			break;
 		case 5:
+			if (bShortBlade && FVector::Dist2D(Eye, Enemy) > 48)
+			{
+				Aim(Enemy);
+				Key(EKeys::W, true);
+				return false;
+			}
+			Key(EKeys::W, false);
 			Test.AddInfo(FString::Printf(TEXT("After sidestep, eye %s, hound %s, health %d"), *Eye.ToString(),
 			                             *Enemy.ToString(), HUD->Resources().Health));
 			if (!Test.TestTrue(TEXT("Lunge passed the player without a wound"),
-			                   Enemy.X < Eye.X && HUD->Resources().Health == 100))
+			                   (bShortBlade || Enemy.X < Eye.X) && HUD->Resources().Health == 100))
 				return true;
 			Aim(Enemy);
 			Tap(EKeys::LeftMouseButton);
-			Next = Now + .32;
+			Next = Now + (bShortBlade ? .15 : .32);
 			break;
 		case 6:
 			Capture(TEXT("HoundRecovery.png"));
-			if (!Test.TestTrue(TEXT("Sunbrand catches the recovering hound"),
+			if (!Test.TestTrue(TEXT("The drawn weapon catches the recovering hound"),
 			                   HUD->CombatPrompt().Contains(TEXT("Vault hound   Hit"))))
 				return true;
 			break;
@@ -139,6 +155,12 @@ public:
 			                   Page.Pack && Page.Pack->Progress.Contains(TEXT("50 / 100 XP"))))
 				return true;
 			Tap(EKeys::Escape);
+			if (bShortBlade)
+			{
+				Player->SetControlRotation(FRotator::ZeroRotator);
+				FrameTimes.Report(Test);
+				return true;
+			}
 			Aim(Enemy);
 			Key(EKeys::S, true);
 			Next = Now + .9;
@@ -153,6 +175,7 @@ public:
 			Key(EKeys::W, true);
 			break;
 		case 10:
+			Aim(Enemy);
 			if (FVector::Dist2D(Eye, Enemy) > 140)
 				return false;
 			Key(EKeys::W, false);
@@ -170,6 +193,7 @@ public:
 			              Page.Pack && Page.Pack->Progress.Contains(TEXT("50 / 100 XP")));
 			Tap(EKeys::Escape);
 			Player->SetControlRotation(FRotator::ZeroRotator);
+			FrameTimes.Report(Test);
 			return true;
 		}
 		}
@@ -179,7 +203,9 @@ public:
 
 private:
 	FAutomationTestBase& Test;
+	FVaultFrameTimes FrameTimes;
 	bool bArrivedArmed;
+	bool bShortBlade;
 	TWeakObjectPtr<AActor> Hound;
 	double Start = -1, Next = 0;
 	int Step = 0;
@@ -189,11 +215,19 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FHoundTest, "HollowVault.Hound",
                                  EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
 bool FHoundTest::RunTest(const FString&)
 {
+	if (FParse::Param(FCommandLine::Get(), TEXT("ProfileVault")) &&
+	    !TestEqual(TEXT("Profile viewport is native 2560 by 1440"),
+	               GEngine->GameViewport->Viewport->GetSizeXY(), FIntPoint(2560, 1440)))
+		return false;
 	ADD_LATENT_AUTOMATION_COMMAND(FHunt(*this, false));
 	return true;
 }
 void VaultWalk::QueueHound(FAutomationTestBase& Test)
 {
 	ADD_LATENT_AUTOMATION_COMMAND(FHunt(Test, true));
+}
+void VaultWalk::QueueDaggerHound(FAutomationTestBase& Test)
+{
+	ADD_LATENT_AUTOMATION_COMMAND(FHunt(Test, true, true));
 }
 #endif

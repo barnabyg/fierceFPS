@@ -61,36 +61,37 @@ struct FRouteStonework
 	void Cistern() const
 	{
 		const FVector Centre(4000, 0, 0);
-		// A lower basin and stepped rim under the suspended bell. The crosswalks join
-		// the perimeter, so players can circle the bell and climb out of the basin.
-		Piece(Cylinder, Centre - FVector(0, 0, 101), {2064, 2064, 52}, Floor);
-		Piece(Cylinder, Centre + FVector(0, 0, 704), {2150, 2150, 48}, Stone);
-		for (int Side = 0; Side < 12; ++Side)
+		auto Place = [this](const TCHAR* Name, FVector Location, double Yaw = 0.) {
+			auto* Mesh = NewObject<UStaticMeshComponent>(&Room);
+			Mesh->SetMobility(EComponentMobility::Static);
+			Mesh->SetStaticMesh(
+			    LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Cistern/%s.%s"), Name, Name)));
+			Mesh->SetWorldRotation(FRotator(0, Yaw, 0));
+			Mesh->SetWorldLocation(Location);
+			Mesh->SetCollisionProfileName(TEXT("BlockAll"));
+			Mesh->RegisterComponent();
+			return Mesh;
+		};
+		for (int Bay = 0; Bay < 12; ++Bay)
 		{
-			const FRotator Facing(0, 30. * Side, 0);
-			auto Ring = [&](double Radius, double Z, FVector Size, UMaterialInterface* Mat) {
-				Piece(Cube, Centre + Facing.RotateVector({Radius, 0, Z}), Size, Mat, Facing);
-			};
-			Ring(829, -50, {138, 548, 50}, Stone);
-			Ring(902, -21, {240, 555, 42}, Floor);
-			if (Side != 0 && Side != 6 && Side != 3)
-				Ring(1015, 325, {30, 553, 710}, Stone);
+			const double Yaw = Bay * 30.;
+			Place(TEXT("DrumBay"), Centre, Yaw);
+			if (Bay == 0 || Bay == 3 || Bay == 6)
+				Place(TEXT("Causeway"), Centre, Yaw);
+			else
+				Place(TEXT("BlindWall"), Centre, Yaw);
 		}
-		Box({3000, -105, -80}, {5000, 105, 0}, Floor);
-		Box({3880, 0, -80}, {4120, 1020, 0}, Floor);
-		// Narrow worn steps beside each causeway allow a return from the basin.
-		Box({3100, -145, -75}, {4900, -105, -30}, Floor);
-		Box({3100, 105, -75}, {4900, 145, -30}, Floor);
-		Piece(Cylinder, {3990, -195, 520}, {18, 18, 350}, Iron);
-		Piece(Cylinder, {3990, -195, 404}, {69, 69, 23}, Bronze);
-		Piece(Cone, {3990, -195, 390}, {131, 131, 68}, Bronze);
-		Piece(Cylinder, {3990, -195, 342}, {121, 121, 91}, Bronze);
-		Piece(Cone, {3990, -195, 328}, {206, 206, 125}, Bronze);
-		Piece(Cylinder, {3990, -195, 267}, {224, 224, 22}, Bronze);
-		Piece(Cylinder, {3990, -195, 238}, {28, 28, 52}, Iron);
-		Light({3830, -260, 315}, {1, .63f, .24f}, 6400, 990);
-		Light({4450, 140, 460}, {.35f, .65f, 1}, 8100, 1250);
-		Light({3940, 910, 180}, {1, .41f, .13f}, 2900, 720);
+		auto* Water = Place(TEXT("BasinWater"), Centre);
+		Water->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Water->SetCastShadow(false);
+		Place(TEXT("Crossing"), Centre);
+		Place(TEXT("FoundersBell"), {3990, -195, 0});
+		Place(TEXT("BladeRest"), {3260, -95, 0});
+		Light({3670, -310, 320}, {1, .65f, .32f}, 3800, 930);
+		Light({4100, -420, 481}, {.47f, .72f, .82f}, 6300, 1070);
+		Light({4390, 245, 355}, {.52f, .68f, 1}, 3800, 870);
+		Light({4740, -160, 240}, {.50f, .71f, .88f}, 1850, 575);
+		Light({3250, -170, 168}, {1, .67f, .33f}, 570, 325);
 	}
 
 	void Bridge() const

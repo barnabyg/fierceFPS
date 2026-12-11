@@ -11,6 +11,7 @@ void QueueRetryVictory(FAutomationTestBase& Test);
 void QueueApproach(FAutomationTestBase& Test);
 // From the cistern landing with Sunbrand drawn. Evade, counterattack and inspect the award.
 void QueueHound(FAutomationTestBase& Test);
+void QueueDaggerHound(FAutomationTestBase& Test);
 // From the seal with an empty pack. Tests the lock and retrieves Sunbrand before victory.
 void QueueEncounter(FAutomationTestBase& Test);
 // From the keeper landing with Sunbrand drawn. Ends inside the treasury facing +X.

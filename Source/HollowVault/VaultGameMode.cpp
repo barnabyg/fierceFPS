@@ -102,9 +102,9 @@ void AVaultGameMode::InitGame(const FString& MapName, const FString& Options, FS
 	FVector StartPosition(0, 0, 100);
 	if (FParse::Param(FCommandLine::Get(), TEXT("HoundRoom")))
 	{
-		auto* Blade = GetWorld()->SpawnActor<AVaultPickup>(FVector(3320, 0, 1), FRotator::ZeroRotator);
+		auto* Blade = GetWorld()->SpawnActor<AVaultPickup>(FVector(3200, 0, 1), FRotator::ZeroRotator);
 		Blade->Configure({TEXT("Practice.HoundBlade"), TEXT("Sword"), 1});
-		StartPosition.X = 3220;
+		StartPosition.X = 3100;
 	}
 	else if (FParse::Param(FCommandLine::Get(), TEXT("ChapelRoom")))
 		StartPosition = {5500, 1750, 100};
@@ -281,6 +281,7 @@ void AVaultGameMode::BuildAntechamber()
 		Place(TEXT("Portal"), 3000);
 		GetWorld()->SpawnActor<AVaultPuzzle>(FVector(3000, 0, 0), FRotator::ZeroRotator)->Build();
 		BuildRoutes();
+		Supply({TEXT("Cistern.Blade"), TEXT("Dagger"), 1}, {3260, -95, 78});
 		Place(TEXT("Portal"), 7400);
 		Hall(7400, 4);
 		Place(TEXT("Portal"), 8800);

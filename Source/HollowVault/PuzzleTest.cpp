@@ -21,6 +21,7 @@ enum class EStep
 	Prompt,
 	View,
 	AimRight,
+	Hand,
 	WatchSeal,
 	Capture,
 	Blocked,
@@ -447,6 +448,13 @@ public:
 			Test.TestEqual(TEXT("Sunbrand reaches the hovering wisp from the steps"), HUD->CombatPrompt(),
 			               FString(TEXT("Root wisp   Hit   0 health")));
 			break;
+		case S::Hand: {
+			const auto Page = HUD->MenuPage();
+			Test.TestTrue(TEXT("Pack shows the selected main hand"),
+			              Page.Pack && Page.Pack->MainHand == Step.Text);
+			Test.TestEqual(TEXT("Checkpoint stack count"), Page.Rows.Num(), static_cast<int32>(Step.Value));
+			break;
+		}
 		case S::AimRight:
 			Player->SetControlRotation((FVector(2430, 150, 148) - Eye).Rotation());
 			break;
@@ -477,6 +485,8 @@ public:
 			break;
 		case S::Capture:
 			if (FParse::Param(FCommandLine::Get(), TEXT("CaptureChapel")) ||
+			    (FParse::Param(FCommandLine::Get(), TEXT("CaptureCistern")) &&
+			     FStringView(Step.Text).StartsWith(TEXT("Cistern"))) ||
 			    FParse::Param(FCommandLine::Get(), TEXT("CaptureRoutes")) ||
 			    FParse::Param(FCommandLine::Get(), TEXT("CapturePuzzle")) ||
 			    FParse::Param(FCommandLine::Get(), TEXT("CaptureGuardian")))
@@ -947,6 +957,86 @@ bool FProgressionTest::RunTest(const FString&)
 	static const FStep Reclaimed[] = {
 	    {S::Pack}, {S::Progress, 0, TEXT("Level 3    XP capped    2 choices")}, {S::Pack}};
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, Reclaimed));
+	return true;
+}
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCisternTest, "HollowVault.Cistern",
+                                 EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
+bool FCisternTest::RunTest(const FString&)
+{
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, Supplies));
+	VaultWalk::QueueApproach(*this);
+	static const FStep Dagger[] = {{S::View},
+	                               {S::X, 3200},
+	                               {S::AimAt, 0, TEXT(""), {3990, -195, 300}},
+	                               {S::Capture, 0, TEXT("CisternArrival.png")},
+	                               {S::AimAt, 0, TEXT(""), {3260, -95, 79}},
+	                               {S::Prompt, 0, TEXT("[E] Take Cistern dagger")},
+	                               {S::Capture, 0, TEXT("CisternDagger.png")},
+	                               {S::Use},
+	                               {S::Pack},
+	                               {S::NextItem},
+	                               {S::NextItem},
+	                               {S::NextItem},
+	                               {S::Enter},
+	                               {S::Hand, 4, TEXT("Cistern dagger")},
+	                               {S::Pack},
+	                               {S::Draw},
+	                               {S::View}};
+	static const FStep Spend[] = {{S::Pack},
+	                              {S::Progress, 0, TEXT("Level 2    50 / 100 XP    1 choice")},
+	                              {S::StaminaChoice},
+	                              {S::Progress, 0, TEXT("Level 2    50 / 100 XP    0 choices")},
+	                              {S::Maxima, 100, TEXT("110")},
+	                              {S::Pack}};
+	static const FStep Fall[] = {{S::FixtureWound},
+	                             {S::FixtureWound},
+	                             {S::FixtureWound},
+	                             {S::FixtureWound},
+	                             {S::Prompt, 0, TEXT("[Enter] Retry from Bell Cistern")},
+	                             {S::Enter},
+	                             {S::Restored, 3100},
+	                             {S::Pack},
+	                             {S::Hand, 3, TEXT("Sunbrand")},
+	                             {S::Progress, 0, TEXT("Level 2    0 / 100 XP    1 choice")},
+	                             {S::Maxima, 100, TEXT("100")},
+	                             {S::Pack}};
+	static const FStep WalkAround[] = {{S::View},
+	                                   {S::Y, 0},
+	                                   {S::X, 4600},
+	                                   {S::AimAt, 0, TEXT(""), {3990, -195, 300}},
+	                                   {S::Capture, 0, TEXT("CisternReturn.png")},
+	                                   {S::View},
+	                                   {S::X, 4450},
+	                                   {S::Y, -350},
+	                                   {S::EyeHeight, 76},
+	                                   {S::Y, -780},
+	                                   {S::EyeHeight, 154},
+	                                   {S::Y, 0},
+	                                   {S::EyeHeight, 154},
+	                                   {S::View},
+	                                   {S::X, 4000},
+	                                   {S::Y, 400},
+	                                   {S::AimAt, 0, TEXT(""), {3990, 970, 213}},
+	                                   {S::Capture, 0, TEXT("CisternFork.png")},
+	                                   {S::Wait, .4}};
+	for (int Attempt = 0; Attempt < 2; ++Attempt)
+	{
+		ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, Dagger));
+		VaultWalk::QueueDaggerHound(*this);
+		const TConstArrayView<FStep> BeforeFall =
+		    Attempt == 0 ? MakeArrayView(WalkAround) : MakeArrayView(Spend);
+		ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, BeforeFall));
+		ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, Fall));
+	}
+	static const FStep ReturnedBlade[] = {{S::View},
+	                                      {S::X, 3200},
+	                                      {S::AimAt, 0, TEXT(""), {3260, -95, 79}},
+	                                      {S::Prompt, 0, TEXT("[E] Take Cistern dagger")},
+	                                      {S::View}};
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, ReturnedBlade));
+	// The checkpoint's drawn Sunbrand must work immediately after the second retry.
+	VaultWalk::QueueHound(*this);
+
 	return true;
 }
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCheckpointTest, "HollowVault.Checkpoints",
