@@ -82,7 +82,7 @@ try {
         RouteDirect  = @{ Capture = if ($CaptureRoutes) { '-CaptureRoutes' } }
         Adventure    = @{  }
         Cistern      = @{ Fixture = '-ResourceRoom'; Capture = if ($CaptureCistern) { '-CaptureCistern' } }
-        Checkpoints  = @{ Fixture = '-ResourceRoom' }
+        Checkpoints  = @{  }
         Retry        = @{ Capture = if ($CaptureGuardian) { '-CaptureGuardian' } }
         Hound        = @{ Fixture = '-HoundRoom'; Capture = if ($CaptureHound) { '-CaptureHound' } }
         Guardian     = @{ Capture = if ($CaptureGuardian) { '-CaptureGuardian' } }

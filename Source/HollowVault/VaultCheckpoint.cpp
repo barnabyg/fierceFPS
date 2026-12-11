@@ -8,7 +8,9 @@
 
 void AVaultCharacter::CheckLanding()
 {
-	const auto* Mode = GetWorld()->GetAuthGameMode<AVaultGameMode>();
+	auto* Mode = GetWorld()->GetAuthGameMode<AVaultGameMode>();
+	if (Mode)
+		Mode->EnterBridge(GetActorLocation(), Introductions);
 	if (!Mode || Checkpoint.Index + 1 >= Mode->Checkpoints.Num() ||
 	    !GetCharacterMovement()->IsMovingOnGround())
 		return;
@@ -33,6 +35,8 @@ void AVaultCharacter::CaptureCheckpoint(int32 Index, const FVaultLanding& Landin
 	Next.ReturnPoint = Landing.Floor + FVector(0, 0, Standing->GetScaledCapsuleHalfHeight() + 2);
 	Next.Pack = Inventory->Snapshot();
 	Next.Experience = Progression;
+	Next.Introductions = Introductions;
+	Next.bBridgePopulated = GetWorld()->GetAuthGameMode<AVaultGameMode>()->HasBridgeEncounter();
 	Next.Health = HitPoints;
 	Next.Energy = Energy;
 	Next.RecoveryDelay = RecoveryDelay;
@@ -54,6 +58,9 @@ void AVaultCharacter::Retry()
 {
 	Inventory->Restore(Checkpoint.Pack);
 	Progression = Checkpoint.Experience;
+	Introductions = Checkpoint.Introductions;
+	if (!Checkpoint.bBridgePopulated)
+		GetWorld()->GetAuthGameMode<AVaultGameMode>()->ResetBridge();
 	HitPoints = Checkpoint.Health;
 	Energy = Checkpoint.Energy;
 	RecoveryDelay = Checkpoint.RecoveryDelay;

@@ -8,6 +8,10 @@
 #include "Misc/Parse.h"
 #include "UnrealClient.h"
 #include "VaultHUD.h"
+#include "VaultHound.h"
+#include "VaultWisp.h"
+#include "VaultSentinel.h"
+#include "EngineUtils.h"
 #include "VaultWalk.h"
 
 namespace
@@ -57,6 +61,7 @@ enum class EStep
 	Turn,
 	EyeHeight,
 	Progress,
+	RememberLevel,
 	LevelNotice,
 	HealthChoice,
 	StaminaChoice,
@@ -74,7 +79,10 @@ enum class EStep
 	RememberHealth,
 	StillSafe,
 	Sidestep,
-	StopSidestep
+	StopSidestep,
+	Fight,
+	BridgeParty,
+	AwaitRetry
 };
 struct FStep
 {
@@ -284,7 +292,10 @@ const FStep Failure[] = {{S::X, 7750},
 const FStep CollectJournal[] = {{S::Use},     {S::Pack},      {S::NextItem}, {S::Use},    {S::ReadJournal},
                                 {S::Dismiss}, {S::FirstItem}, {S::Dismiss},  {S::Prompt}, {S::Tonic},
                                 {S::Prompt},  {S::Blade},     {S::Prompt}};
-const FStep Victory[] = {{S::X, 7750},
+const FStep Victory[] = {{S::Pack},
+                         {S::RememberLevel},
+                         {S::Pack},
+                         {S::X, 7750},
                          {S::Guard},
                          {S::Wait, .65},
                          {S::Capture, 0, TEXT("Awake.png")},
@@ -378,6 +389,95 @@ public:
 			Moving = FKey();
 			break;
 		}
+		case S::AwaitRetry:
+			if (HUD->InteractionPrompt() != Step.Text)
+			{
+				if (!DeadlineDamage)
+					DeadlineDamage = World->TimeSeconds + 90;
+				if (World->TimeSeconds < DeadlineDamage)
+				{
+					Next = 0;
+					return false;
+				}
+				Test.AddError(FString::Printf(TEXT("Expected defeat at %s, health %d"), *Eye.ToString(),
+				                              HUD->Resources().Health));
+				return true;
+			}
+			DeadlineDamage = 0;
+			break;
+		case S::BridgeParty: {
+			int Hounds = 0, Sentinels = 0, Wisps = 0;
+			for (TActorIterator<AActor> It(World); It; ++It)
+			{
+				const FVector Position = It->GetActorLocation();
+				if (Position.X < 5000 || Position.X > 7400 || FMath::Abs(Position.Y) > 300 || It->IsHidden())
+					continue;
+				Hounds += It->IsA<AVaultHound>();
+				Sentinels += It->IsA<AVaultSentinel>();
+				Wisps += It->IsA<AVaultWisp>();
+			}
+			Test.TestEqual(TEXT("Hound on the direct crossing"), Hounds, Step.Value ? 0 : 1);
+			Test.TestEqual(TEXT("A familiar sentinel can guard the bridge"), Sentinels, Step.Value ? 1 : 0);
+			Test.TestEqual(TEXT("A familiar wisp can guard the bridge"), Wisps, Step.Value ? 1 : 0);
+			break;
+		}
+		case S::Fight: {
+			const FString Enemy(Step.Text);
+			if (HUD->CombatPrompt() == Enemy + TEXT("   Hit   0 health"))
+			{
+				Key(EKeys::W, false);
+				Key(EKeys::RightMouseButton, false);
+				Player->SetControlRotation(FRotator::ZeroRotator);
+				bGuarding = false;
+				Opponent.Reset();
+				FightDeadline = 0;
+				break;
+			}
+			if (!FightDeadline)
+			{
+				FightDeadline = World->TimeSeconds + 35;
+				const UClass* Species = Enemy == TEXT("Vault hound") ? AVaultHound::StaticClass()
+				                        : Enemy == TEXT("Root wisp") ? AVaultWisp::StaticClass()
+				                                                     : AVaultSentinel::StaticClass();
+				double Nearest = 700;
+				for (TActorIterator<AActor> It(World); It; ++It)
+				{
+					const double Distance = FVector::Dist2D(It->GetActorLocation(), Eye);
+					if (It->IsA(Species) && !It->IsHidden() && Distance < Nearest)
+					{
+						Opponent = *It;
+						Nearest = Distance;
+					}
+				}
+			}
+			if (!Opponent.IsValid() || World->TimeSeconds > FightDeadline)
+			{
+				Key(EKeys::W, false);
+				Key(EKeys::RightMouseButton, false);
+				Test.AddError(FString::Printf(TEXT("Unable to defeat %s at %s: %s"), *Enemy, *Eye.ToString(),
+				                              *HUD->CombatPrompt()));
+				return true;
+			}
+			Player->SetControlRotation((Opponent->GetActorLocation() - Eye).Rotation());
+			const double Distance = FVector::Dist2D(Opponent->GetActorLocation(), Eye);
+			Key(EKeys::W, Distance > 130);
+			const bool Parry = Opponent->IsA<AVaultSentinel>();
+			const bool Opening = !Parry || HUD->CombatPrompt() == TEXT("Blocked");
+			if (Parry && !bGuarding && World->TimeSeconds >= SwingAt)
+			{
+				Key(EKeys::RightMouseButton, true);
+				bGuarding = true;
+			}
+			if (Opening && Distance < 170 && World->TimeSeconds >= SwingAt)
+			{
+				Key(EKeys::RightMouseButton, false);
+				bGuarding = false;
+				Tap(EKeys::LeftMouseButton);
+				SwingAt = World->TimeSeconds + .51;
+			}
+			Next = 0;
+			return false;
+		}
 		case S::Wait:
 			Next = World->TimeSeconds + Step.Value;
 			break;
@@ -441,8 +541,8 @@ public:
 			Key(EKeys::D, false);
 			break;
 		case S::StillSafe:
-			Test.TestEqual(TEXT("The wisp stays defeated on returning after retry"), HUD->Resources().Health,
-			               Health);
+			Test.TestEqual(TEXT("Banked enemies stay defeated on returning after retry"),
+			               HUD->Resources().Health, Health);
 			break;
 		case S::WispFallen:
 			Test.TestEqual(TEXT("Sunbrand reaches the hovering wisp from the steps"), HUD->CombatPrompt(),
@@ -536,9 +636,17 @@ public:
 		case S::Healed:
 			Test.TestEqual(TEXT("A tonic can heal above the starting maximum"), HUD->Resources().Health, 110);
 			break;
+		case S::RememberLevel: {
+			const auto Pack = HUD->MenuPage().Pack;
+			Test.TestTrue(TEXT("The pack shows the character level before the keeper"), Pack.IsSet());
+			bCanLevel = Pack && !Pack->Progress.Contains(TEXT("XP capped"));
+			break;
+		}
 		case S::LevelNotice:
-			Test.TestTrue(TEXT("Level notice leaves the player in control"),
-			              HUD->LevelNotice().Contains(TEXT("Level 3")) && HUD->MenuPage().Title.IsEmpty());
+			Test.TestTrue(
+			    TEXT("Level notice leaves the player in control"),
+			    (bCanLevel ? HUD->LevelNotice().Contains(TEXT("Level 3")) : HUD->LevelNotice().IsEmpty()) &&
+			        HUD->MenuPage().Title.IsEmpty());
 			break;
 		case S::Progress: {
 			const auto Page = HUD->MenuPage();
@@ -703,12 +811,16 @@ public:
 private:
 	double PauseUntil = 0;
 	bool bTriedInput = false;
+	bool bCanLevel = false;
+	bool bGuarding = false;
 	int32 Health = 0;
 	float Energy = 0;
 	const bool Frost = FParse::Param(FCommandLine::Get(), TEXT("FrostKeeper"));
 	TConstArrayView<FStep> Walk;
 	FKey Moving;
 	int32 LandingHealth = 100;
+	TWeakObjectPtr<AActor> Opponent;
+	double FightDeadline = 0, SwingAt = 0;
 	double DeadlineDamage = 0;
 	double Deadline = 0;
 	FAutomationTestBase& Test;
@@ -743,6 +855,15 @@ bool FDirectRouteTest::RunTest(const FString&)
 	VaultWalk::QueueApproach(*this);
 	VaultWalk::QueueHound(*this);
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, CentreAisle));
+	static const FStep Span[] = {{S::X, 6080},
+	                             {S::BridgeParty},
+	                             {S::Fight, 0, TEXT("Vault hound")},
+	                             {S::Y, 0},
+	                             {S::Pack},
+	                             {S::Hand, 2, TEXT("Sunbrand")},
+	                             {S::Progress, 0, TEXT("Level 2    75 / 100 XP    1 choice")},
+	                             {S::Pack}};
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, Span));
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, CheckBridgeBar));
 	// Return from the barred overlook across the bridge, then finish on the direct route.
 	static const FStep ReturnToBell[] = {{S::X, 3100}};
@@ -870,7 +991,53 @@ bool FChapelRouteTest::RunTest(const FString&)
 	VaultWalk::QueueApproach(*this);
 	VaultWalk::QueueHound(*this);
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, CentreAisle));
-	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, OpenOverlook));
+	static const FStep Wing[] = {{S::X, 4000},
+	                             {S::Y, 1730},
+	                             {S::X, 4520},
+	                             {S::Fight, 0, TEXT("Oathbound sentinel")},
+	                             {S::Y, 1730},
+	                             {S::X, 5150},
+	                             {S::Y, 1855},
+	                             {S::AimAt, 0, TEXT(""), {5090, 1940, 90}},
+	                             {S::Prompt, 0, TEXT("[E] Take Hand axe")},
+	                             {S::Use},
+	                             {S::View},
+	                             {S::Y, 1750},
+	                             {S::X, 6150},
+	                             {S::Y, 1260},
+	                             {S::Fight, 0, TEXT("Root wisp")},
+	                             {S::X, 6450},
+	                             {S::Y, 850},
+	                             {S::X, 6650},
+	                             {S::Prompt, 0, TEXT("[E] Discover the root shrine")},
+	                             {S::Use},
+	                             {S::Prompt, 0, TEXT("Root shrine remembered")},
+	                             {S::Use},
+	                             {S::AimAt, 0, TEXT(""), {6756, 795, 398}},
+	                             {S::Prompt, 0, TEXT("[E] Take Stamina draught")},
+	                             {S::Use},
+	                             {S::View},
+	                             {S::X, 6250},
+	                             {S::Turn, -90},
+	                             {S::Prompt, 0, TEXT("[E] Lift chapel bar")},
+	                             {S::Use},
+	                             {S::Wait, 1.15},
+	                             {S::View},
+	                             {S::Y, 540},
+	                             {S::EyeHeight, 480},
+	                             {S::Turn, -33},
+	                             {S::Capture, 0, TEXT("Overlook.png")},
+	                             {S::View},
+	                             {S::Y, 0},
+	                             {S::BridgeParty, 1},
+	                             {S::Fight, 0, TEXT("Root wisp")},
+	                             {S::Fight, 0, TEXT("Oathbound sentinel")},
+	                             {S::Y, 0},
+	                             {S::X, 6250},
+	                             {S::Pack},
+	                             {S::Progress, 0, TEXT("Level 3    XP capped    2 choices")},
+	                             {S::Pack}};
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, Wing));
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, BacktrackChapel));
 	VaultWalk::QueueVictory(*this);
 	VaultWalk::QueueDeparture(*this);
@@ -1043,25 +1210,39 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCheckpointTest, "HollowVault.Checkpoints",
                                  EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
 bool FCheckpointTest::RunTest(const FString&)
 {
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, Supplies));
 	VaultWalk::QueueApproach(*this);
-	static const FStep FallAtCistern[] = {
-	    {S::X, 3260},      {S::FixtureWound},  {S::FixtureWound},
-	    {S::FixtureWound}, {S::FixtureWound},  {S::Prompt, 0, TEXT("[Enter] Retry from Bell Cistern")},
-	    {S::Enter},        {S::Restored, 3100}};
+	// Evade the original creatures, lift the bar, kill the bridge wisp, then fall to its guard.
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, OpenOverlook));
-	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, FallAtCistern));
+	static const FStep FallOnSpan[] = {{S::BridgeParty, 1},
+	                                   {S::Fight, 0, TEXT("Root wisp")},
+	                                   {S::Y, -108},
+	                                   {S::X, 6590},
+	                                   {S::AwaitRetry, 0, TEXT("[Enter] Retry from Bell Cistern")},
+	                                   {S::Enter},
+	                                   {S::Restored, 3100},
+	                                   {S::Pack},
+	                                   {S::Progress, 0, TEXT("Level 2    0 / 100 XP    1 choice")},
+	                                   {S::Pack}};
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, FallOnSpan));
+	VaultWalk::QueueHound(*this);
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, CentreAisle));
+	static const FStep DirectAgain[] = {
+	    {S::X, 6080}, {S::BridgeParty}, {S::Fight, 0, TEXT("Vault hound")}, {S::Y, 0}};
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, DirectAgain));
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, CheckBridgeBar));
 	static const FStep BackToBell[] = {{S::X, 3100}};
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, BackToBell));
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, OpenOverlook));
 	static const FStep BankAndBacktrack[] = {
-	    {S::X, 7500},       {S::RecordLandingHealth},
-	    {S::X, 3100},       {S::FixtureWound},
-	    {S::FixtureWound},  {S::FixtureWound},
-	    {S::FixtureWound},  {S::Prompt, 0, TEXT("[Enter] Retry from the keeper approach")},
-	    {S::Enter},         {S::Restored, 7500},
-	    {S::X, 6250},       {S::Y, 845},
-	    {S::EyeHeight, 480}};
+	    {S::X, 7500},        {S::RecordLandingHealth},
+	    {S::X, 7750},        {S::AwaitRetry, 0, TEXT("[Enter] Retry from the keeper approach")},
+	    {S::Enter},          {S::Restored, 7500},
+	    {S::Pack},           {S::Progress, 0, TEXT("Level 2    75 / 100 XP    1 choice")},
+	    {S::Pack},           {S::X, 6560},
+	    {S::RememberHealth}, {S::Wait, 8},
+	    {S::StillSafe},      {S::X, 6250},
+	    {S::Y, 845},         {S::EyeHeight, 480}};
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, BankAndBacktrack));
 	return true;
 }

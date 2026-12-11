@@ -138,6 +138,8 @@ void AVaultCharacter::Contact()
 	                                     FCollisionQueryParams(NAME_None, false, this));
 	auto* Target = Result.GetActor() ? Result.GetActor()->FindComponentByClass<UVaultVitality>() : nullptr;
 	NoticeTime = .85f;
+	if (Target)
+		MeetEnemy(*Result.GetActor());
 	if (Target && Target->Deflect.IsBound() && Target->Deflect.Execute(Item->Stagger, GetActorLocation()))
 	{
 		Notice = FString::Printf(TEXT("%s   Shield held"), *Target->Label);

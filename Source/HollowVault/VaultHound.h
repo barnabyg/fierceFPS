@@ -13,6 +13,7 @@ public:
 	void Tick(float Delta) override;
 	UPROPERTY(EditInstanceOnly, Category = "Encounter")
 	FName AwardId;
+	int32 RewardXP = 50;
 
 private:
 	enum class EPhase

@@ -158,6 +158,7 @@ void AVaultSentinel::Tick(float Delta)
 			SetActorRotation(FRotator(0, Offset.Rotation().Yaw, 0));
 			if (Distance < 186)
 			{
+				Hero->MeetEnemy(*this);
 				Posture = EPosture::Raise;
 				Age = 0;
 				Sound(Draw, 1);

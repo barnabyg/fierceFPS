@@ -117,18 +117,13 @@ struct FRouteStonework
 			Box({X, 270, -530}, {X + 20, 715, 680}, Stone);
 			Box({X, -275, -530}, {X + 20, 275, -10}, Stone);
 		}
-		for (int Side : {-1, 1})
-		{
-			const double Y = Side * 289.;
-			for (int Bay = 0; Bay < 12; ++Bay)
-			{
-				const double X = 5000. + Bay * 200;
-				if ((Side < 0 && Bay == 0) || (Side > 0 && Bay >= 5 && Bay <= 7))
-					continue;
-				const double Ground = FMath::Min(120., FMath::Min((Bay + 1) * 60., (12 - Bay) * 60.));
-				Box({X, Y - 12, -110}, {X + 182, Y + 12, Ground + (Bay % 3 == 1 ? 62 : 103)}, Stone);
-			}
-		}
+		auto* Masonry = NewObject<UStaticMeshComponent>(&Room);
+		Masonry->SetMobility(EComponentMobility::Static);
+		Masonry->SetStaticMesh(
+		    LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Supplies/NamesBridge.NamesBridge")));
+		Masonry->SetWorldLocation({6200, 0, 0});
+		Masonry->SetCollisionProfileName(TEXT("BlockAll"));
+		Masonry->RegisterComponent();
 		// A narrow stair returns anyone who jumps into the ravine to the west landing.
 		for (int Tread = 0; Tread < 25; ++Tread)
 		{
@@ -136,10 +131,7 @@ struct FRouteStonework
 			Box({X, -490, -525}, {X + 30, -292, 20. - Tread * 21}, Floor);
 		}
 		for (double X : {5500., 6000., 6500., 7000.})
-		{
-			Box({X - 40, -275, -510}, {X + 40, 275, 52}, Stone);
 			Light({X, -390, 240}, {.38f, .59f, .83f}, 1950, 800);
-		}
 		Light({5580, 50, 430}, {.48f, .61f, .77f}, 4100, 850);
 		Light({7200, 125, 390}, {1, .57f, .24f}, 3400, 880);
 	}
@@ -308,4 +300,42 @@ void AVaultGameMode::BuildRoutes()
 	Checkpoints = {{{3100, 0, 0}, TEXT("Bell Cistern")}, {{7500, 0, 0}, TEXT("the keeper approach")}};
 	auto* Bar = GetWorld()->SpawnActor<AVaultChapelGate>(FVector(6250, 700, 320), FRotator(0, 90, 0));
 	Bar->Configure(Kit.FindChecked(TEXT("Gate")), 290);
+}
+
+void AVaultGameMode::EnterBridge(FVector Position, const TSet<UClass*>& Introductions)
+{
+	// At either threshold the crossing comes into view. Fix the party on this first approach.
+	if (!bAdventure || HasBridgeEncounter() || Position.X < 5040 || Position.X > 7400 || Position.Y < -315 ||
+	    Position.Y > 696 || Position.Z < 0)
+		return;
+	const bool Sentinel = Introductions.Contains(AVaultSentinel::StaticClass());
+	const bool Wisp = Introductions.Contains(AVaultWisp::StaticClass());
+	if (Sentinel)
+	{
+		auto* Guard = GetWorld()->SpawnActor<AVaultSentinel>(FVector(6730, -108, 218), FRotator(0, 180, 0));
+		Guard->RewardId = TEXT("Bridge.Sentinel");
+		BridgeEnemies.Add(Guard);
+	}
+	if (Wisp)
+	{
+		auto* Calyx = GetWorld()->SpawnActor<AVaultWisp>(FVector(6510, -181, 277), FRotator::ZeroRotator);
+		Calyx->RewardSource = TEXT("Bridge.Wisp");
+		BridgeEnemies.Add(Calyx);
+	}
+	// A first-time hound is always alone. A returning hound can join one familiar optional foe.
+	if ((!Sentinel && !Wisp) || (Sentinel != Wisp && Introductions.Contains(AVaultHound::StaticClass())))
+	{
+		auto* Hound = GetWorld()->SpawnActor<AVaultHound>(FVector(6610, -120, 165), FRotator(0, 180, 0));
+		Hound->AwardId = TEXT("Bridge.Hound");
+		Hound->RewardXP = 25;
+		BridgeEnemies.Add(Hound);
+	}
+}
+
+void AVaultGameMode::ResetBridge()
+{
+	for (const auto Enemy : BridgeEnemies)
+		if (Enemy.IsValid())
+			Enemy->Destroy();
+	BridgeEnemies.Reset();
 }

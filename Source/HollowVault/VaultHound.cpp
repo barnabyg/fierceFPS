@@ -76,7 +76,7 @@ void AVaultHound::React(int32 Remaining, int32 Stagger)
 	Enter(EPhase::Fallen);
 	SetActorEnableCollision(false);
 	if (auto* Hero = Cast<AVaultCharacter>(UGameplayStatics::GetPlayerCharacter(this, 0)))
-		Hero->AwardExperience(AwardId, 50);
+		Hero->AwardExperience(AwardId, RewardXP);
 }
 void AVaultHound::RestoreEncounter(int32 Health)
 {
@@ -133,7 +133,10 @@ void AVaultHound::Tick(float Delta)
 		                                           FCollisionQueryParams(NAME_None, false, this)) ||
 		     Sight.GetActor() == Hero);
 		if (Seen)
+		{
+			Hero->MeetEnemy(*this);
 			Enter(EPhase::Close);
+		}
 		else if (Phase == EPhase::Return)
 		{
 			const FVector ToHome = Home.GetLocation() - Position;

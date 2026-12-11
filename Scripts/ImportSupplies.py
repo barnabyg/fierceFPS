@@ -67,6 +67,10 @@ for name, colour, metallic, roughness in (
     lib.save_loaded_asset(mat)
 
 names: tuple[str, ...] = ("Trestle", "FieldBook", "Flask", "Sunbrand")
+if "-BridgeAssets" in u.SystemLibrary.get_command_line():
+    names = ("NamesBridge",)
+    for stone in ("Ashlar", "Flagstone", "Granite", "Moss"):
+        mats[stone] = lib.load_asset("/Game/Vault/M_" + stone)
 if "-ChapelAssets" in u.SystemLibrary.get_command_line():
     names = ("RootPhial", "ApseRoots", "WispCalyx")
     mats["Ivory"] = lib.load_asset("/Game/Puzzle/M_Ivory")

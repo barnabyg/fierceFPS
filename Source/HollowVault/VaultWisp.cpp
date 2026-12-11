@@ -135,6 +135,7 @@ void AVaultWisp::Tick(float Delta)
 		Sight.AddIgnoredActor(Hero);
 		if (GetWorld()->LineTraceTestByChannel(Origin, Target, ECC_Visibility, Sight))
 			return;
+		Hero->MeetEnemy(*this);
 		UGameplayStatics::PlaySoundAtLocation(this, Chime, Origin, .85f, 1.f);
 	}
 	if (Windup < 1.f)
