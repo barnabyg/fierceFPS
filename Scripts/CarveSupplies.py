@@ -143,6 +143,16 @@ turn([(19, 2.1), (22, 2.35)], "Oak")
 box(0, 7.1, 7.5, 3, 0.4, 3, "Bronze", 0.1, 0)
 export("Flask")
 
+# Chapel pilgrims wore their narrow, hexagonal phials on a cord.
+turn([(0, 4.2), (2, 6.1), (14, 6.1), (18, 3.2), (22, 2.7)], "Glaze", sides=6)
+for h, radius in [(0.3, 5.0), (3, 6.35), (13, 6.35), (20.5, 3.1)]:
+    turn([(h, radius), (h + 1.15, radius)], "Silver", sides=6)
+turn([(22, 2.3), (24.5, 3.1)], "Oak", sides=6)
+for angle in range(0, 360, 60):
+    theta = math.radians(angle)
+    box(6.1 * math.cos(theta), 6.1 * math.sin(theta), 8.6, 0.9, 0.9, 9, "Silver")
+export("RootPhial")
+
 # A stylised inventory silhouette with a pale ridge and a sun disc.
 box(-30, 0, 2.7, 3, 19, 3, "Bronze", 0.65)
 for y in (-9, 9):

@@ -8,7 +8,7 @@ FString ItemCategory(const FVaultItem& Item)
 {
 	if (!Item.Pages.IsEmpty())
 		return TEXT("Writings");
-	if (Item.Healing > 0)
+	if (Item.IsProvision())
 		return TEXT("Provisions");
 	if (!Item.HeldMesh.IsEmpty())
 		return TEXT("Equipment");
@@ -70,9 +70,24 @@ const FVaultItem* UVaultInventory::FindItem(FName Id)
 }
 bool UVaultInventory::Collect(const FVaultStack& Stack)
 {
-	if (Stack.Instance.IsNone() || Stack.Quantity <= 0 || !FindItem(Stack.Item) ||
-	    Owned.ContainsByPredicate([&](const FVaultStack& Entry) { return Entry.Instance == Stack.Instance; }))
+	const auto* Item = FindItem(Stack.Item);
+	if (Stack.Instance.IsNone() || Stack.Quantity <= 0 || !Item ||
+	    Owned.ContainsByPredicate([&](const FVaultStack& Entry) {
+		    return Entry.Instance == Stack.Instance || Entry.AdditionalInstances.Contains(Stack.Instance);
+	    }))
 		return false;
+	if (Item->bStackable)
+	{
+		if (auto* Existing =
+		        Owned.FindByPredicate([&](const FVaultStack& Entry) { return Entry.Item == Stack.Item; }))
+		{
+			if (Stack.Quantity > MAX_int32 - Existing->Quantity)
+				return false;
+			Existing->AdditionalInstances.Add(Stack.Instance);
+			Existing->Quantity += Stack.Quantity;
+			return true;
+		}
+	}
 	Owned.Add(Stack);
 	return true;
 }
@@ -179,12 +194,16 @@ FVaultPage UVaultInventory::Page() const
 		                                    Item.Pages.Num() == 1 ? TEXT("page") : TEXT("pages"));
 		Details.Action = TEXT("Read");
 	}
-	else if (Item.Healing > 0)
+	else if (Item.IsProvision())
 	{
-		Details.Attribute = FString::Printf(TEXT("+%d health per dose"), Item.Healing);
-		View.Body += FString::Printf(TEXT(" Restores up to %d health."), Item.Healing);
-		if (Hero->Health() >= Hero->Experience().MaxHealth)
-			View.Body += TEXT(" Your health is full.");
+		const bool Healing = Item.Healing > 0;
+		const TCHAR* Resource = Healing ? TEXT("health") : TEXT("stamina");
+		const int32 Amount = Healing ? Item.Healing : Item.StaminaRestore;
+		Details.Attribute = FString::Printf(TEXT("+%d %s per dose"), Amount, Resource);
+		View.Body += FString::Printf(TEXT(" Restores up to %d %s."), Amount, Resource);
+		if (Healing ? Hero->Health() >= Hero->Experience().MaxHealth
+		            : Hero->Stamina() >= Hero->Experience().MaxStamina)
+			View.Body += FString::Printf(TEXT(" Your %s is full."), Resource);
 		else
 			Details.Action = TEXT("Drink");
 	}
@@ -235,9 +254,10 @@ void UVaultInventory::Confirm()
 		Leaf = 0;
 		return;
 	}
-	if (Item.Healing > 0)
+	if (Item.IsProvision())
 	{
-		if (CastChecked<AVaultCharacter>(GetOwner())->Heal(Item.Healing))
+		auto* Hero = CastChecked<AVaultCharacter>(GetOwner());
+		if (Item.Healing > 0 ? Hero->Heal(Item.Healing) : Hero->RestoreStamina(Item.StaminaRestore))
 			ConsumeAt(Selected);
 	}
 	else if (!Item.HeldMesh.IsEmpty())

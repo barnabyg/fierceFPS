@@ -7,6 +7,8 @@ param(
     [switch]$HoundRoom,
     [switch]$CombatRoom,
     [switch]$ArmouryRoom,
+    [switch]$ChapelRoom,
+    [switch]$CaptureChapel,
     [switch]$CaptureArmoury,
     [switch]$CaptureCombat,
     [switch]$TreasuryRoom,
@@ -59,8 +61,8 @@ try {
         Invoke-Step Analysis "$batch/Build.bat" @('HollowVaultEditor', 'Win64', 'Development', $project,
             '-WaitMutex', '-StaticAnalyzer=Default', '-StaticAnalyzerProjectOnly')
     }
-    if (@($HoundRoom, $ArmouryRoom, $CombatRoom, $TreasuryRoom, $ResourceRoom, $TraversalRoom, $InteractionRoom, $OpenVault, $DialogueRoom | Where-Object { $_ }).Count -gt 1) { throw "Choose one room" }
-    $room = if ($HoundRoom) { '-HoundRoom' } elseif ($ArmouryRoom) { '-ArmouryRoom' } elseif ($CombatRoom) { '-CombatRoom' } elseif ($TreasuryRoom) { '-TreasuryRoom' } elseif ($ResourceRoom) { '-ResourceRoom' } elseif ($DialogueRoom) { '-DialogueRoom' } elseif ($InteractionRoom) { '-InteractionRoom' } elseif ($TraversalRoom) { '-TraversalRoom' } elseif ($OpenVault) { '-OpenVault' }
+    if (@($HoundRoom, $ArmouryRoom, $ChapelRoom, $CombatRoom, $TreasuryRoom, $ResourceRoom, $TraversalRoom, $InteractionRoom, $OpenVault, $DialogueRoom | Where-Object { $_ }).Count -gt 1) { throw "Choose one room" }
+    $room = if ($HoundRoom) { '-HoundRoom' } elseif ($ArmouryRoom) { '-ArmouryRoom' } elseif ($ChapelRoom) { '-ChapelRoom' } elseif ($CombatRoom) { '-CombatRoom' } elseif ($TreasuryRoom) { '-TreasuryRoom' } elseif ($ResourceRoom) { '-ResourceRoom' } elseif ($DialogueRoom) { '-DialogueRoom' } elseif ($InteractionRoom) { '-InteractionRoom' } elseif ($TraversalRoom) { '-TraversalRoom' } elseif ($OpenVault) { '-OpenVault' }
     if ($Action -eq 'Play') {
         if ($FrostKeeper) { $room += " -FrostKeeper" }
         if ($SampleBook) { $room += " -SampleBook" }
@@ -74,6 +76,7 @@ try {
         Gate         = @{  }
         Progression  = @{ Fixture = '-ResourceRoom'; Capture = if ($CaptureGuardian) { '-CaptureGuardian' } }
         Puzzle       = @{ Capture = if ($CapturePuzzle) { '-CapturePuzzle' } }
+        Chapel       = @{ Fixture = '-ChapelRoom'; Capture = if ($CaptureChapel) { '-CaptureChapel' } }
         RouteChapel  = @{ Capture = if ($CaptureRoutes) { '-CaptureRoutes' } }
         RouteDirect  = @{ Capture = if ($CaptureRoutes) { '-CaptureRoutes' } }
         Adventure    = @{  }

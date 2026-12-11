@@ -66,6 +66,7 @@ public:
 		return bExhausted;
 	}
 	bool Heal(int32 Amount);
+	bool RestoreStamina(int32 Amount);
 	void BeginPlay() override;
 	void CalcCamera(float Delta, FMinimalViewInfo& View) override;
 	void SetupPlayerInputComponent(UInputComponent* Input) override;

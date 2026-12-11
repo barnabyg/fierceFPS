@@ -74,7 +74,10 @@ def portrait(name, view, roll):
     bpy.ops.render.render(write_still=True)
 
 
-if "--dagger" in sys.argv:
+if "--chapel" in sys.argv:
+    palette["Glaze"] = (0.015, 0.27, 0.26)
+    portrait("RootPhial", (0.4, -1, 0.32), -8)
+elif "--dagger" in sys.argv:
     portrait("Dagger", (0, -0.45, 1), -38)
 else:
     portrait("FieldBook", (0.45, -0.68, 1), -16)

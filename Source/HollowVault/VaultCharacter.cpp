@@ -56,6 +56,8 @@ void AVaultCharacter::SetupPlayerInputComponent(UInputComponent* Input)
 void AVaultCharacter::BeginPlay()
 {
 	Super::BeginPlay();
+	if (FParse::Param(FCommandLine::Get(), TEXT("ChapelRoom")))
+		Inventory->Collect({TEXT("Fixture.Sunbrand"), TEXT("Sword"), 1});
 	if (FParse::Param(FCommandLine::Get(), TEXT("ResourceRoom")))
 		Inventory->Collect({TEXT("Fixture.Tonics"), TEXT("Potion"), 2});
 }
@@ -92,6 +94,15 @@ bool AVaultCharacter::Heal(int32 Amount)
 	if (Amount <= 0 || IsDefeated() || HitPoints >= Progression.MaxHealth)
 		return false;
 	HitPoints += FMath::Min(Amount, Progression.MaxHealth - HitPoints);
+	return true;
+}
+bool AVaultCharacter::RestoreStamina(int32 Amount)
+{
+	if (Amount <= 0 || IsDefeated() || Energy >= Progression.MaxStamina)
+		return false;
+	Energy = FMath::Min(Energy + Amount, static_cast<float>(Progression.MaxStamina));
+	if (Energy >= 30)
+		bExhausted = false;
 	return true;
 }
 void AVaultCharacter::FixtureDamage()

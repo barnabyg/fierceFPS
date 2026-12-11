@@ -67,6 +67,11 @@ for name, colour, metallic, roughness in (
     lib.save_loaded_asset(mat)
 
 names: tuple[str, ...] = ("Trestle", "FieldBook", "Flask", "Sunbrand")
+if "-ChapelAssets" in u.SystemLibrary.get_command_line():
+    names = ("RootPhial", "ApseRoots", "WispCalyx")
+    mats["Ivory"] = lib.load_asset("/Game/Puzzle/M_Ivory")
+    lib.save_loaded_asset(load("RootCall.wav"), False)
+    mats["Glaze"] = lib.load_asset("/Game/Puzzle/M_Glaze")
 if "-DaggerAssets" in u.SystemLibrary.get_command_line():
     names = ("Dagger", "HeldDagger")
 if "-TreasuryAssets" in u.SystemLibrary.get_command_line():

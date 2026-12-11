@@ -10,7 +10,7 @@ Press Tab at the entrance. The pack should be empty. Close it with Escape, walk 
 
 Close the pack, take the journal with E and press E again without moving. Collect the red flask and the silver sword. Each should vanish as you take it. Tab should show one of each. Use Up and Down to inspect the descriptions and revisit the journal clue. Escape or Tab should restore walking, looking and interaction. Inventory inspection does not pause the simulation.
 
-When wounded, select Rowan tonic and press E or Enter. One dose leaves the selected stack only when health increases. See the [damage fixture](resources.md) for a repeatable check. To make another healing item, set `Healing` to the number of points per dose and leave `Pages` empty. Readable pages take priority.
+When wounded, select Rowan tonic and press E or Enter. One dose leaves the selected stack only when health increases. See the [damage fixture](resources.md) for a repeatable check. To make another healing item, set `Healing` to the number of points per dose and leave `Pages` empty. For a stamina provision, set `StaminaRestore` to the amount per dose. Set `bStackable=True` to combine separate pickups of that definition in one pack row. Readable pages take priority.
 
 ## Level increases
 
@@ -37,7 +37,7 @@ For a new portrait, set the item's optional `Portrait` to a transparent texture 
 1. Put a static mesh under `Content/Supplies`. Use centimetres and a pivot at the base. The packaging settings cook this directory because the catalogue resolves meshes by path.
 2. Add a unique `+Items` line in the VaultInventory section of `Config/DefaultGame.ini`. Set the definition ID, player-facing label, description and mesh object path. Keep descriptions short enough to read alongside six rows. To try a variant, copy the tonic definition with a new ID and label.
 3. In `AVaultGameMode::BuildAntechamber`, place a stack with the Supply helper. For example, `Supply({TEXT("Camp.Reserve"), TEXT("Potion"), 2}, {55, 15, 78});` puts two doses in one stack at the right end of the table. The offset is relative to the table base. Replace Potion with the variant ID to use the new definition. Keep the first ID unique and stable across edits. Separate placements retain distinct identities even if they share a definition.
-4. Relaunch and collect the new pickup. Expect its own row and quantity. The pickup transfers its instance, definition ID and quantity to the character's inventory. The catalogue remains unchanged.
+4. Relaunch and collect the new pickup. Expect its own row and quantity unless the definition is stackable. A stackable pickup increases the existing row’s quantity. The pickup transfers its instance, definition ID and quantity to the character's inventory. The catalogue remains unchanged.
 
 For equipment, set the optional [held model](equipment.md) on the definition.
 

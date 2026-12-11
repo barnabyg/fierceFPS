@@ -2,6 +2,9 @@
 #include "VaultDoor.h"
 #include "VaultHound.h"
 #include "VaultSentinel.h"
+#include "VaultChapel.h"
+#include "VaultPickup.h"
+#include "VaultWisp.h"
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -222,16 +225,34 @@ struct FRouteStonework
 				const double Z = Y < 1000 ? 320 : 0;
 				Piece(Cylinder, {X, Y, (680 + Z) / 2}, {74, 74, 680 - Z}, Stone);
 				Piece(Cylinder, {X, Y, Z + 15}, {110, 110, 30}, Floor);
+				Piece(Cylinder, {X, Y, Z + 35}, {89, 89, 14}, Stone);
+				Piece(Cylinder, {X, Y, 632}, {92, 92, 20}, Bronze);
+				Piece(Cylinder, {X, Y, 658}, {124, 124, 38}, Stone);
 			}
-		// Pale roots fan down into the raised apse between the columns.
-		auto* Ivory = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Puzzle/M_Ivory.M_Ivory"));
-		for (int Limb = -2; Limb <= 2; ++Limb)
+		// The shallow transverse ribs crown the stairs and stop above the standing eye line.
+		for (double X : {5550., 6030., 6520., 6930.})
 		{
-			Piece(Cylinder, {6925, 1000. + 60 * Limb, 486}, {29, 26, 410}, Ivory,
-			      FRotator(-11, 0, 13. * Limb));
-			Piece(Cylinder, {6860, 1000. + 110 * Limb, 335}, {19, 18, 155}, Ivory,
-			      FRotator(73, 7. * Limb, 0));
+			FVector Previous(X, 1985, 523);
+			for (int Joint = 1; Joint <= 14; ++Joint)
+			{
+				const double Angle = UE_DOUBLE_PI * Joint / 14;
+				const FVector End(X, 1355 + 630 * FMath::Cos(Angle), 523 + 143 * FMath::Sin(Angle));
+				const FVector Span = End - Previous;
+				Piece(Cube, (Previous + End) / 2, {32, Span.Size() + 3, 24}, Joint == 7 ? Bronze : Floor,
+				      FRotationMatrix::MakeFromYX(Span, FVector::ForwardVector).Rotator());
+				Previous = End;
+			}
 		}
+		auto* Roots = NewObject<UStaticMeshComponent>(&Room);
+		Roots->SetMobility(EComponentMobility::Static);
+		Roots->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Supplies/ApseRoots.ApseRoots")));
+		Roots->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Roots->SetWorldLocation({6960, 980, 320});
+		Roots->RegisterComponent();
+		// A small offering shelf stands at the foot of the shrine.
+		Box({6734, 775, 320}, {6780, 847, 381}, Stone);
+		Box({6730, 771, 381}, {6784, 851, 387}, Bronze);
+		Light({6662, 813, 459}, {.72f, .86f, .91f}, 650, 280);
 		Light({6100, 1570, 285}, {.54f, .69f, .64f}, 3900, 750);
 		Light({5550, 1730, 330}, {.39f, .64f, .71f}, 3600, 850);
 		Light({6700, 1120, 500}, {.58f, .83f, .54f}, 5600, 970);
@@ -271,6 +292,15 @@ void AVaultGameMode::BuildRoutes()
 	Sentinel->RackGate = Grille;
 	Sentinel->RewardId = TEXT("Armoury.Sentinel");
 	Rooms.Chapel();
+	auto* Wisp = GetWorld()->SpawnActor<AVaultWisp>(FVector(6150, 1100, 400), FRotator::ZeroRotator);
+	Wisp->RewardSource = TEXT("Chapel.Wisp");
+	GetWorld()->SpawnActor<AVaultRootShrine>(FVector(6830, 850, 320), FRotator::ZeroRotator);
+	for (int Vial = 0; Vial < 2; ++Vial)
+	{
+		auto* Pickup =
+		    GetWorld()->SpawnActor<AVaultPickup>(FVector(6756, 795 + 35 * Vial, 387), FRotator::ZeroRotator);
+		Pickup->Configure({FName(*FString::Printf(TEXT("Chapel.Phial%d"), Vial)), TEXT("RootDraught"), 1});
+	}
 	Rooms.Overlook();
 	Checkpoints = {{{3100, 0, 0}, TEXT("Bell Cistern")}, {{7500, 0, 0}, TEXT("the keeper approach")}};
 	auto* Bar = GetWorld()->SpawnActor<AVaultChapelGate>(FVector(6250, 700, 320), FRotator(0, 90, 0));

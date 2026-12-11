@@ -61,6 +61,14 @@ struct FVaultItem
 	TArray<FString> Pages;
 	UPROPERTY()
 	int32 Healing = 0;
+	UPROPERTY()
+	int32 StaminaRestore = 0;
+	UPROPERTY()
+	bool bStackable = false;
+	bool IsProvision() const
+	{
+		return Healing > 0 || StaminaRestore > 0;
+	}
 };
 
 USTRUCT()
@@ -73,6 +81,9 @@ struct FVaultStack
 	FName Item;
 	UPROPERTY()
 	int32 Quantity = 1;
+	// Keep pickup identities when provisions from different shelves share a row.
+	UPROPERTY()
+	TArray<FName> AdditionalInstances;
 };
 
 struct FVaultPackSnapshot

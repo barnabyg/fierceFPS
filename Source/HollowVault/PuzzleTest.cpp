@@ -61,13 +61,26 @@ enum class EStep
 	StaminaChoice,
 	Maxima,
 	Healed,
-	FixtureWound
+	FixtureWound,
+	AimAt,
+	HealthAtCover,
+	Exposed,
+	WispFallen,
+	Doses,
+	DrinkDraught,
+	DrankDraught,
+	BankedDraught,
+	RememberHealth,
+	StillSafe,
+	Sidestep,
+	StopSidestep
 };
 struct FStep
 {
 	EStep Action;
 	double Value = 0;
 	const TCHAR* Text = TEXT("");
+	FVector Target = FVector::ZeroVector;
 };
 using S = EStep;
 const FStep MeetRuna[] = {{S::Wait, 1}, {S::Capture, 0, TEXT("Arrival.png")},
@@ -375,6 +388,65 @@ public:
 			Test.TestEqual(*FString::Printf(TEXT("Prompt at step %d, eye %s"), Stage, *Eye.ToString()),
 			               HUD->InteractionPrompt(), FString(Step.Text));
 			break;
+		case S::AimAt:
+			Player->SetControlRotation((Step.Target - Eye).Rotation());
+			break;
+		case S::HealthAtCover:
+			Test.TestEqual(TEXT("The chapel pillar shields the player"), HUD->Resources().Health, 100);
+			break;
+		case S::Exposed:
+			if (!DeadlineDamage)
+				DeadlineDamage = World->TimeSeconds + 12;
+			if (HUD->Resources().Health == Health && World->TimeSeconds < DeadlineDamage)
+			{
+				Next = 0;
+				return false;
+			}
+			Test.TestTrue(TEXT("A wisp projectile reaches the exposed player"),
+			              HUD->Resources().Health < Health);
+			DeadlineDamage = 0;
+			Next = 0;
+			break;
+		case S::Doses: {
+			const auto Page = HUD->MenuPage();
+			Test.TestTrue(TEXT("Both vials share one stack and full stamina preserves it"),
+			              Page.Pack && Page.Pack->Item == TEXT("Stamina draught") &&
+			                  Page.Pack->Attribute == TEXT("+40 stamina per dose") &&
+			                  Page.Body.Contains(TEXT("full")) && Page.Rows.IsValidIndex(Page.Selected) &&
+			                  Page.Rows[Page.Selected] == TEXT("Stamina draught   x2"));
+			break;
+		}
+		case S::DrinkDraught:
+			Energy = HUD->Resources().Stamina;
+			Health = HUD->Resources().Health;
+			Use();
+			break;
+		case S::DrankDraught:
+			Test.TestTrue(TEXT("One dose restores depleted stamina and preserves health"),
+			              HUD->Resources().Stamina > Energy + 15 && HUD->Resources().Health == Health &&
+			                  HUD->MenuPage().Rows.Contains(TEXT("Stamina draught   x1")));
+			break;
+		case S::BankedDraught:
+			Test.TestTrue(TEXT("Retry restores the last banked dose"),
+			              HUD->MenuPage().Rows.Contains(TEXT("Stamina draught   x1")));
+			break;
+		case S::RememberHealth:
+			Health = HUD->Resources().Health;
+			break;
+		case S::Sidestep:
+			Key(EKeys::D, true);
+			break;
+		case S::StopSidestep:
+			Key(EKeys::D, false);
+			break;
+		case S::StillSafe:
+			Test.TestEqual(TEXT("The wisp stays defeated on returning after retry"), HUD->Resources().Health,
+			               Health);
+			break;
+		case S::WispFallen:
+			Test.TestEqual(TEXT("Sunbrand reaches the hovering wisp from the steps"), HUD->CombatPrompt(),
+			               FString(TEXT("Root wisp   Hit   0 health")));
+			break;
 		case S::AimRight:
 			Player->SetControlRotation((FVector(2430, 150, 148) - Eye).Rotation());
 			break;
@@ -404,7 +476,8 @@ public:
 			Next += .5;
 			break;
 		case S::Capture:
-			if (FParse::Param(FCommandLine::Get(), TEXT("CaptureRoutes")) ||
+			if (FParse::Param(FCommandLine::Get(), TEXT("CaptureChapel")) ||
+			    FParse::Param(FCommandLine::Get(), TEXT("CaptureRoutes")) ||
 			    FParse::Param(FCommandLine::Get(), TEXT("CapturePuzzle")) ||
 			    FParse::Param(FCommandLine::Get(), TEXT("CaptureGuardian")))
 				FScreenshotRequest::RequestScreenshot(Step.Text, false, false);
@@ -621,6 +694,7 @@ private:
 	double PauseUntil = 0;
 	bool bTriedInput = false;
 	int32 Health = 0;
+	float Energy = 0;
 	const bool Frost = FParse::Param(FCommandLine::Get(), TEXT("FrostKeeper"));
 	TConstArrayView<FStep> Walk;
 	FKey Moving;
@@ -666,6 +740,115 @@ bool FDirectRouteTest::RunTest(const FString&)
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, CrossBridge));
 	VaultWalk::QueueVictory(*this);
 	VaultWalk::QueueDeparture(*this);
+	return true;
+}
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FChapelEncounterTest, "HollowVault.Chapel",
+                                 EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
+bool FChapelEncounterTest::RunTest(const FString&)
+{
+	static const FStep Visit[] = {
+	    {S::Wait, .5},
+	    {S::Draw},
+	    {S::X, 5630},
+	    {S::Y, 1625},
+	    {S::Wait, 5},
+	    {S::HealthAtCover},
+	    {S::X, 6150},
+	    {S::AimAt, 0, TEXT(""), {6150, 1100, 400}},
+	    {S::RememberHealth},
+	    {S::Exposed},
+	    {S::Wait, 2.78},
+	    {S::Capture, 0, TEXT("WispLight.png")},
+	    {S::Wait, .20},
+	    {S::Sidestep},
+	    {S::Capture, 0, TEXT("WispFlight.png")},
+	    {S::StopSidestep},
+	    {S::View},
+	    {S::X, 6150},
+	    {S::Y, 1220},
+	    {S::AimAt, 0, TEXT(""), {6150, 1100, 400}},
+	    {S::Power},
+	    {S::Wait, .6},
+	    {S::Release},
+	    {S::Wait, .32},
+	    {S::WispFallen},
+	    {S::Pack},
+	    {S::Progress, 0, TEXT("Level 1    25 / 100 XP    0 choices")},
+	    {S::Pack},
+	    {S::View},
+	    {S::X, 6450},
+	    {S::Y, 850},
+	    {S::AimAt, 0, TEXT(""), {6830, 850, 480}},
+	    {S::Capture, 0, TEXT("RootApse.png")},
+	    {S::View},
+	    {S::X, 6650},
+	    {S::Prompt, 0, TEXT("[E] Discover the root shrine")},
+	    {S::Use},
+	    {S::Prompt, 0, TEXT("Root shrine remembered")},
+	    {S::Use},
+	    {S::Pack},
+	    {S::Progress, 0, TEXT("Level 1    50 / 100 XP    0 choices")},
+	    {S::Pack},
+	    {S::AimAt, 0, TEXT(""), {6756, 795, 398}},
+	    {S::Prompt, 0, TEXT("[E] Take Stamina draught")},
+	    {S::Use},
+	    {S::AimAt, 0, TEXT(""), {6756, 830, 398}},
+	    {S::Prompt, 0, TEXT("[E] Take Stamina draught")},
+	    {S::Use},
+	    {S::Pack},
+	    {S::NextItem},
+	    {S::Use},
+	    {S::Doses},
+	    {S::Pack},
+	    {S::View},
+	    {S::Sprint},
+	    {S::X, 6250},
+	    {S::Walk},
+	    {S::Pack},
+	    {S::DrinkDraught},
+	    {S::DrankDraught},
+	    {S::Pack},
+	    {S::Turn, -90},
+	    {S::Prompt, 0, TEXT("[E] Lift chapel bar")},
+	    {S::Use},
+	    {S::Wait, 1.2},
+	    {S::View},
+	    {S::Y, 530},
+	    {S::EyeHeight, 480},
+	    {S::Y, 0},
+	    {S::EyeHeight, 280},
+	};
+	static const FStep BankAndReturn[] = {
+	    {S::X, 7500},
+	    {S::Sprint},
+	    {S::X, 7750},
+	    {S::Walk},
+	    {S::Pack},
+	    {S::Use},
+	    {S::Pack},
+	    {S::Wait, 24},
+	    {S::Prompt, 0, TEXT("[Enter] Retry from the keeper approach")},
+	    {S::Enter},
+	    {S::Pack},
+	    {S::Progress, 0, TEXT("Level 1    50 / 100 XP    0 choices")},
+	    {S::BankedDraught},
+	    {S::Pack},
+	    {S::X, 6250},
+	    {S::Y, 850},
+	    {S::EyeHeight, 480},
+	    {S::X, 6450},
+	    {S::RememberHealth},
+	    {S::Wait, 8},
+	    {S::StillSafe},
+	    {S::X, 6650},
+	    {S::Prompt, 0, TEXT("Root shrine remembered")},
+	    {S::AimAt, 0, TEXT(""), {6756, 795, 398}},
+	    {S::Prompt},
+	    {S::AimAt, 0, TEXT(""), {6756, 830, 398}},
+	    {S::Prompt},
+	};
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, Visit));
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, BankAndReturn));
 	return true;
 }
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FChapelRouteTest, "HollowVault.RouteChapel",
