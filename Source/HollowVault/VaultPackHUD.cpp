@@ -28,12 +28,11 @@ void AVaultHUD::DrawPack(const FVaultPage& Page)
 		PageCanvas.Label(Name, L, 27, .95f, Muted, 93);
 		const FString Number = FString::Printf(TEXT("%d/%d"), FMath::CeilToInt(Value), Maximum);
 		PageCanvas.Label(Number, L + 150 - PageCanvas.Width(Number, 1), 25, 1, Paper, 75);
-		PageCanvas.Box(L, 52, 150, 4, Rule);
-		PageCanvas.Box(L, 52, 150 * Value / Maximum, 4, Fill);
+		PageCanvas.Gauge(L, 52, 150, Value, Maximum, Fill);
 	};
-	Meter(TEXT("HEALTH"), Vitals.Health, Vitals.MaxHealth, 535, FLinearColor(.71f, .24f, .18f));
+	Meter(TEXT("HEALTH"), Vitals.Health, Vitals.MaxHealth, 535, Garnet);
 	Meter(Vitals.bExhausted ? TEXT("EXHAUSTED") : TEXT("STAMINA"), Vitals.Stamina, Vitals.MaxStamina, 720,
-	      FLinearColor(.43f, .64f, .41f));
+	      Sage);
 
 	PageCanvas.Label(Pack.Filter.ToUpper(), 32, 108, 1.12f, Gold, 245);
 	const FString Count = FString::Printf(TEXT("%d / %d"), Page.Rows.Num(), Pack.TotalStacks);

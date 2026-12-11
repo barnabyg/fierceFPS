@@ -84,8 +84,7 @@ void AVaultCharacter::AwardExperience(FName Source, int32 Amount)
 FString AVaultCharacter::LevelNotice() const
 {
 	return GetWorld()->GetTimeSeconds() < NoticeLevelUntil
-	           ? FString::Printf(TEXT("Level %d reached    /    Tab to choose an increase"),
-	                             Progression.Level())
+	           ? FString::Printf(TEXT("Level %d reached"), Progression.Level())
 	           : FString();
 }
 bool AVaultCharacter::Heal(int32 Amount)

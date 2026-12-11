@@ -21,22 +21,27 @@ FVaultMeters AVaultHUD::Resources() const
 		        Hero->Experience().MaxStamina};
 	return {};
 }
-FString AVaultHUD::InteractionPrompt() const
+FVaultBinding AVaultHUD::InteractionHint() const
 {
 	if (auto* Hero = Cast<AVaultCharacter>(PlayerOwner->GetPawn()); Hero && Hero->CanRetry())
-		return TEXT("[Enter] Retry from ") + Hero->CheckpointName();
+		return {TEXT("Enter"), TEXT("Retry from ") + Hero->CheckpointName()};
 	if (Resources().Health == 0)
-		return TEXT("You have fallen");
+		return {{}, TEXT("You have fallen")};
 	if (auto* Hero = Cast<AVaultCharacter>(PlayerOwner->GetPawn()); Hero && Hero->HasMenu())
 		return {};
 	if (auto* Target = IVaultInteraction::Focus(*PlayerOwner))
 	{
 		const auto Offer = Target->Offer();
-		return Offer.bAvailable ? TEXT("[E] ") + Offer.Label : Offer.Label;
+		return {Offer.bAvailable ? TEXT("E") : TEXT(""), Offer.Label};
 	}
 	return {};
 }
 
+FString AVaultHUD::InteractionPrompt() const
+{
+	const auto Hint = InteractionHint();
+	return Hint.Key.IsEmpty() ? Hint.Action : TEXT("[") + Hint.Key + TEXT("] ") + Hint.Action;
+}
 FString AVaultHUD::LevelNotice() const
 {
 	const auto* Hero = Cast<AVaultCharacter>(PlayerOwner->GetPawn());
@@ -63,9 +68,91 @@ const UVaultVitality* AVaultHUD::FocusedFoe() const
 	const auto* Life = Actor && !Actor->IsHidden() ? Actor->FindComponentByClass<UVaultVitality>() : nullptr;
 	return Life && Life->Health > 0 && Life->MaxHealth() > 0 ? Life : nullptr;
 }
+namespace
+{
+void DrawMeters(const FVaultMenuCanvas& Draw, const FVaultMeters& Bars, float VW, float VH)
+{
+	const int32 Count = int32(Bars.Health < Bars.MaxHealth) + int32(Bars.Stamina < Bars.MaxStamina);
+	if (!Count)
+		return;
+	const float L = VW - 190, T = VH - 18 - Count * 34 - 8;
+	Draw.Plate(L, T, 172, Count * 34 + 8);
+	float Y = T + 5;
+	auto Meter = [&](const FString& Label, float Value, int32 Max, FLinearColor Fill) {
+		if (Value >= Max)
+			return;
+		const FString Amount = FString::Printf(TEXT("%d / %d"), FMath::CeilToInt(Value), Max);
+		const float NumberW = Draw.Width(Amount, 1.f);
+		Draw.Label(Label, L + 12, Y, 1.f, VaultInk::Paper, 142 - NumberW);
+		Draw.Label(Amount, L + 160 - NumberW, Y, 1.f, VaultInk::Muted, NumberW);
+		Draw.Gauge(L + 12, Y + 22, 148, Value, Max, Fill);
+		Y += 34;
+	};
+	Meter(TEXT("Health"), Bars.Health, Bars.MaxHealth, VaultInk::Garnet);
+	Meter(Bars.bExhausted ? TEXT("Exhausted") : TEXT("Stamina"), Bars.Stamina, Bars.MaxStamina,
+	      Bars.bExhausted ? VaultInk::Gold : VaultInk::Sage);
+}
+
+void DrawFoeHealth(const FVaultMenuCanvas& Draw, const UVaultVitality& Foe, float VW)
+{
+	const float W = 296, L = (VW - W) / 2;
+	Draw.Plate(L, 14, W, 44);
+	const FString Amount = FString::Printf(TEXT("%d / %d"), Foe.Health, Foe.MaxHealth());
+	const float NumberW = Draw.Width(Amount, 1.f);
+	Draw.Label(Foe.Label, L + 14, 18, 1.4f, VaultInk::Paper, W - 40 - NumberW);
+	Draw.Label(Amount, L + W - 14 - NumberW, 22, 1.f, VaultInk::Muted, NumberW);
+	Draw.Gauge(L + 14, 48, W - 28, Foe.Health, Foe.MaxHealth(), VaultInk::Garnet);
+}
+
+void DrawArrival(const FVaultMenuCanvas& Draw, float Top)
+{
+	const float L = 18, W = 344;
+	Draw.Plate(L, Top, W, 106);
+	Draw.Seal(L + 24, Top + 24, 12);
+	Draw.Label(TEXT("The Hollow Vault"), L + 47, Top + 6, 1.72f, VaultInk::Paper, W - 60);
+	Draw.Label(TEXT("Find Runa by the fire. Bring the Namesake home."), L + 14, Top + 42, 1.f,
+	           VaultInk::Paper, W - 28);
+	Draw.Box(L + 14, Top + 66, W - 28, 1, VaultInk::Rule);
+	float X = L + 14;
+	for (const FVaultBinding& Hint : {FVaultBinding{TEXT("WASD"), TEXT("Walk")},
+	                                  {TEXT("Mouse"), TEXT("Look")},
+	                                  {TEXT("E"), TEXT("Interact")}})
+		X += Draw.Binding(X, Top + 73, Hint, VaultInk::Gold, L + W - X - 12) + 14;
+}
+
+void DrawPrompt(const FVaultMenuCanvas& Draw, const FVaultBinding& Hint, float VW, float Top)
+{
+	if (Hint.Action.IsEmpty())
+		return;
+	const float ContentW = Hint.Key.IsEmpty() ? Draw.Width(Hint.Action, 1.f) : Draw.BindingWidth(Hint);
+	const float W = FMath::Min(VW - 36, ContentW + 28);
+	const float L = (VW - W) / 2;
+	Draw.Plate(L, Top, W, 35);
+	if (Hint.Key.IsEmpty())
+		Draw.Label(Hint.Action, L + 14, Top + 8, 1.f, VaultInk::Paper, W - 28);
+	else
+		Draw.Binding(L + 14, Top + 5, Hint, VaultInk::Gold, W - 28);
+}
+
+void DrawLevelNotice(const FVaultMenuCanvas& Draw, const FString& Notice, float VW, float Top)
+{
+	if (Notice.IsEmpty())
+		return;
+	const float W = 226;
+	const float L = (VW - W) / 2;
+	Draw.Plate(L, Top, W, 67);
+	Draw.Seal(L + 22, Top + 20, 11);
+	Draw.Label(Notice, L + 42, Top + 6, 1.45f, VaultInk::Paper, W - 56);
+	Draw.Binding(L + 42, Top + 34, {TEXT("Tab"), TEXT("Choose an increase")}, VaultInk::Gold, W - 52);
+}
+} // namespace
+
 void AVaultHUD::DrawHUD()
 {
 	Super::DrawHUD();
+	const float S = FMath::Min(Canvas->ClipX / 720.f, Canvas->ClipY / 540.f);
+	if (S <= 0)
+		return;
 	if (auto* Hero = Cast<AVaultCharacter>(PlayerOwner->GetPawn()); Hero && Hero->CanRetry())
 	{
 		FVaultPage Fall;
@@ -82,92 +169,42 @@ void AVaultHUD::DrawHUD()
 		DrawPack(Page);
 		return;
 	}
+	const float VW = Canvas->ClipX / S, VH = Canvas->ClipY / S;
+	const FVaultMenuCanvas Draw{*this, *Canvas, 0, 0, S};
 	if (Page.Title.IsEmpty() || Page.Kind == EVaultPage::Dialogue)
-		DrawMeters();
+		DrawMeters(Draw, Resources(), VW, VH);
 	if (!Page.Title.IsEmpty())
 	{
 		DrawPage(Page);
 		return;
 	}
-	const float S = FMath::Min(Canvas->ClipX / 720.f, Canvas->ClipY / 540.f);
-	const FLinearColor Ivory(1, .92f, .76f), Ink(.012f, .016f, .019f, .82f), Gold(.9f, .58f, .21f);
-	// The interaction ray and the centre of the view coincide.
-	DrawRect(Ink, Canvas->ClipX * .5f - 1.7f * S, Canvas->ClipY * .5f - 1.7f * S, 3.4f * S, 3.4f * S);
-	DrawRect(Ivory, Canvas->ClipX * .5f - S, Canvas->ClipY * .5f - S, 2 * S, 2 * S);
-	auto* Font = GEngine->GetMediumFont();
+	using namespace VaultInk;
+	// Keep the centre of the interaction ray visible against both firelight and stone.
+	Draw.Box(VW / 2 - 2, VH / 2 - 2, 4, 4, Inset);
+	Draw.Box(VW / 2 - 1, VH / 2 - 1, 2, 2, Paper);
+
+	const auto* Foe = FocusedFoe();
+	if (Foe)
+		DrawFoeHealth(Draw, *Foe, VW);
 	const auto* Mode = GetWorld()->GetAuthGameMode<AVaultGameMode>();
 	const APawn* Pawn = PlayerOwner->GetPawn();
+	float NoticeTop = Foe ? 68 : 18;
 	if (Mode && Mode->bAdventure && Pawn && Pawn->GetActorLocation().X < 350)
 	{
-		DrawRect(Ink, 28 * S, 31 * S, 370 * S, 105 * S);
-		DrawRect(Gold, 28 * S, 31 * S, 2 * S, 105 * S);
-		DrawText(TEXT("The Hollow Vault"), Gold, 44 * S, 41 * S, Font, 1.65f * S);
-		DrawText(TEXT("Find Runa by the fire. Bring the Namesake home."), Ivory, 44 * S, 82 * S, Font, S);
-		DrawText(TEXT("WASD   Walk       Mouse   Look       E   Interact"), Gold, 44 * S, 108 * S, Font, S);
+		const float ArrivalTop = Foe && (VW - 296) / 2 < 374 ? 68 : 18;
+		DrawArrival(Draw, ArrivalTop);
+		NoticeTop = ArrivalTop + 116;
 	}
-	DrawRect(Ink, 28 * S, Canvas->ClipY - 43 * S, 216 * S, 27 * S);
-	DrawText(TEXT("Tab   Pack       Esc   Pause / controls"), Ivory, 36 * S, Canvas->ClipY - 38 * S, Font,
-	         .9f * S);
-	DrawPrompt(InteractionPrompt(), .59f);
-	DrawPrompt(CombatPrompt(), .69f);
-	DrawPrompt(LevelNotice(), .22f);
-	if (const auto* Foe = FocusedFoe())
-		DrawFoeHealth(*Foe);
-}
-void AVaultHUD::DrawFoeHealth(const UVaultVitality& Foe)
-{
-	const float S = FMath::Min(Canvas->ClipX / 720.f, Canvas->ClipY / 540.f);
-	const float W = 272 * S, X = (Canvas->ClipX - W) * .5f, Y = 18 * S;
-	const FLinearColor Gold(.84f, .62f, .34f), Paper(.94f, .89f, .77f);
-	auto* Font = GEngine->GetMediumFont();
-	const FString Amount = FString::Printf(TEXT("%d / %d"), Foe.Health, Foe.MaxHealth());
-	float ValueWidth, TextHeight, NameWidth;
-	GetTextSize(Amount, ValueWidth, TextHeight, Font, S);
-	GetTextSize(Foe.Label, NameWidth, TextHeight, Font, S);
-	const float NameScale = S * FMath::Min(1.f, (W - ValueWidth - 12 * S) / FMath::Max(1.f, NameWidth));
-	DrawRect(FLinearColor(.012f, .016f, .019f, .9f), X - 10 * S, Y - 4 * S, W + 20 * S, 37 * S);
-	DrawText(Foe.Label, Paper, X, Y, Font, NameScale);
-	DrawText(Amount, Gold, X + W - ValueWidth, Y, Font, S);
-	DrawRect(Gold, X - S, Y + 21 * S, W + 2 * S, 8 * S);
-	DrawRect(FLinearColor(.12f, .065f, .06f), X, Y + 22 * S, W, 6 * S);
-	DrawRect(FLinearColor(.68f, .10f, .065f), X, Y + 22 * S, W * Foe.Health / Foe.MaxHealth(), 6 * S);
-}
-void AVaultHUD::DrawPrompt(const FString& Prompt, float HeightFraction)
-{
-	if (Prompt.IsEmpty())
-		return;
-	UFont* Font = GEngine->GetMediumFont();
-	const float Scale = FMath::Max(1.f, Canvas->ClipY / 540.f);
-	float Width, Height;
-	GetTextSize(Prompt, Width, Height, Font, Scale);
-	const float X = (Canvas->ClipX - Width) * .5f, Y = Canvas->ClipY * HeightFraction;
-	DrawRect(FLinearColor(0.015f, .012f, .01f, .76f), X - 10, Y - 5, Width + 20, Height + 10);
-	DrawText(Prompt, FLinearColor(1, .89f, .69f), X, Y, Font, Scale);
-}
-void AVaultHUD::DrawMeters()
-{
-	const auto Bars = Resources();
-	const float S = FMath::Min(Canvas->ClipX / 720.f, Canvas->ClipY / 540.f);
-	const float X = Canvas->ClipX - 178 * S;
-	float Y = Canvas->ClipY - 53 * S;
-	auto Meter = [&](const TCHAR* Label, float Value, int32 Maximum, FLinearColor Color) {
-		if (Value >= Maximum)
-			return;
-		const FLinearColor Gold(.86f, .62f, .32f), Ink(.009f, .012f, .016f, .86f);
-		DrawRect(Ink, X - 8 * S, Y - 5 * S, 160 * S, 34 * S);
-		DrawText(Label, Gold, X, Y, GEngine->GetMediumFont(), S);
-		DrawText(FString::FromInt(FMath::CeilToInt(Value)), FLinearColor::White, X + 117 * S, Y,
-		         GEngine->GetMediumFont(), S);
-		DrawRect(FLinearColor(.12f, .1f, .085f), X, Y + 18 * S, 144 * S, 6 * S);
-		DrawRect(Color, X, Y + 18 * S, 144 * S * Value / Maximum, 6 * S);
-		DrawRect(Color * 1.45f, X, Y + 18 * S, 144 * S * Value / Maximum, S);
-		for (float End : {X - 2 * S, X + 145 * S})
-			DrawRect(Gold, End, Y + 16 * S, S, 10 * S);
-		Y -= 37 * S;
-	};
-	Meter(TEXT("Health"), Bars.Health, Bars.MaxHealth, FLinearColor(.69f, .055f, .043f));
-	Meter(Bars.bExhausted ? TEXT("Exhausted") : TEXT("Stamina"), Bars.Stamina, Bars.MaxStamina,
-	      FLinearColor(.12f, .49f, .27f));
+	DrawLevelNotice(Draw, LevelNotice(), VW, NoticeTop);
+
+	const FVaultBinding Pack{TEXT("Tab"), TEXT("Pack")}, Pause{TEXT("Esc"), TEXT("Pause")};
+	const float PackW = Draw.BindingWidth(Pack), PauseW = Draw.BindingWidth(Pause);
+	Draw.Plate(18, VH - 53, 11 + PackW + 16 + PauseW + 11, 35);
+	Draw.Binding(29, VH - 48, Pack, Gold, PackW);
+	Draw.Binding(29 + PackW + 16, VH - 48, Pause, Gold, PauseW);
+
+	DrawPrompt(Draw, InteractionHint(), VW, VH * .57f);
+	DrawPrompt(Draw, {{}, CombatPrompt()}, VW, VH * .69f);
 }
 void AVaultHUD::DrawPage(const FVaultPage& Page)
 {
