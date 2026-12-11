@@ -434,8 +434,9 @@ public:
 			Next = World->TimeSeconds + .03;
 			break;
 		case S::Prompt:
-			Test.TestEqual(*FString::Printf(TEXT("Prompt at step %d, eye %s"), Stage, *Eye.ToString()),
-			               HUD->InteractionPrompt(), FString(Step.Text));
+			if (!Test.TestEqual(*FString::Printf(TEXT("Prompt at step %d, eye %s"), Stage, *Eye.ToString()),
+			                    HUD->InteractionPrompt(), FString(Step.Text)))
+				return true;
 			break;
 		case S::AimAt:
 			Player->SetControlRotation((Step.Target - Eye).Rotation());

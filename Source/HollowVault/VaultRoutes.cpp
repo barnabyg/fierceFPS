@@ -71,8 +71,9 @@ struct FRouteStonework : FVaultStonework
 		Sign({4000, -987, 317}, TEXT("TOLLHOUSE"), 25);
 		Box({3480, -2310, 410}, {4520, -990, 435}, Timber);
 		Box({3500, -2310, 0}, {3620, -2290, 410}, Stone);
-		Box({3880, -2310, 0}, {4500, -2290, 410}, Stone);
+		Box({3880, -2310, 0}, {4140, -2290, 410}, Stone);
 		Box({3620, -2310, 270}, {3880, -2290, 410}, Timber);
+		Box({4360, -2310, 0}, {4500, -2290, 410}, Stone);
 		Box({3950, -2290, 0}, {4050, -1980, 410}, Stone);
 		Box({3500, -2000, 0}, {3640, -1985, 410}, Stone);
 		Box({3860, -2000, 0}, {4140, -1985, 410}, Stone);
@@ -288,6 +289,7 @@ void AVaultGameMode::BuildRoutes()
 	Rooms.Cistern();
 	Rooms.Tollhouse();
 	BuildFerryRoute(Rooms);
+	BuildRegistry();
 	auto* Clerk = GetWorld()->SpawnActor<AVaultSpeaker>(FVector(4210, -1600, 0), FRotator(0, 90, 0));
 	Clerk->SetUpMara();
 	auto* Hound = GetWorld()->SpawnActor<AVaultHound>(FVector(4055, 0, 43), FRotator(0, 180, 0));
