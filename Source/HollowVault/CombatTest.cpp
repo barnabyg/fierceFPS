@@ -1,5 +1,6 @@
 #if WITH_DEV_AUTOMATION_TESTS
 #include "VaultHUD.h"
+#include "VaultVitality.h"
 #include "AudioMixerBlueprintLibrary.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
@@ -104,10 +105,15 @@ public:
 			Tap(EKeys::Escape);
 			Player->SetControlRotation(FRotator::ZeroRotator);
 			break;
-		case 10:
+		case 10: {
+			const auto* Foe = HUD->FocusedFoe();
+			Test.TestTrue(TEXT("Aiming at the effigy shows its name and full health"),
+			              Foe && Foe->Label == TEXT("Echo stone") && Foe->Health == 100 &&
+			                  Foe->MaxHealth() == 100);
 			Tap(EKeys::R);
 			Next += .65;
 			break;
+		}
 		case 11:
 			Tap(EKeys::LeftMouseButton);
 			Next += .06;
@@ -131,13 +137,17 @@ public:
 			Tap(EKeys::LeftMouseButton);
 			Next += .04;
 			break;
-		case 16:
+		case 16: {
+			const auto* Foe = HUD->FocusedFoe();
+			Test.TestTrue(TEXT("The foe meter tracks both thrusts against the original maximum"),
+			              Foe && Foe->Health == 72 && Foe->MaxHealth() == 100);
 			Capture(TEXT("DaggerThrust.png"));
 			Test.TestTrue(TEXT("Dagger recovers in time for a second thrust"),
 			              Bars.Stamina == 76 && HUD->CombatPrompt().Contains(TEXT("Hit   72")));
 			Key(EKeys::RightMouseButton, true);
 			Next += .7;
 			break;
+		}
 		case 17:
 			Test.TestTrue(TEXT("Dagger blocks the echo"),
 			              Bars.Health == 100 && HUD->CombatPrompt() == TEXT("Blocked"));
@@ -154,6 +164,7 @@ public:
 			Tap(EKeys::Tab);
 			break;
 		case 20:
+			Test.TestNull(TEXT("The pack hides the foe meter"), HUD->FocusedFoe());
 			Test.TestTrue(TEXT("Dagger can be stowed"), HUD->MenuPage().Body.Contains(TEXT("Stowed")));
 			Tap(EKeys::Up);
 			break;
@@ -253,6 +264,7 @@ public:
 			Next += .33;
 			break;
 		case 44:
+			Test.TestNull(TEXT("Looking away clears the foe meter"), HUD->FocusedFoe());
 			Test.TestTrue(TEXT("Misses spend down to exhaustion"),
 			              Bars.bExhausted && Bars.Stamina == 0 && HUD->CombatPrompt().Contains(TEXT("Miss")));
 			Tap(EKeys::LeftMouseButton);
@@ -283,6 +295,7 @@ public:
 			Next += .18;
 			break;
 		case 50:
+			Test.TestNull(TEXT("Defeating the target clears the foe meter"), HUD->FocusedFoe());
 			Test.TestEqual(
 			    *FString::Printf(TEXT("Sunbrand breaks the practice effigy from %s"), *Eye.ToString()),
 			    HUD->CombatPrompt(), FString(TEXT("Echo stone   Hit   0 health")));

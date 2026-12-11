@@ -1,6 +1,7 @@
 #include "VaultHUD.h"
 #include "VaultInteraction.h"
 #include "VaultGameMode.h"
+#include "VaultVitality.h"
 #include "Engine/World.h"
 #include "VaultCharacter.h"
 #include "Engine/Canvas.h"
@@ -44,6 +45,22 @@ FString AVaultHUD::CombatPrompt() const
 {
 	auto* Hero = Cast<AVaultCharacter>(PlayerOwner->GetPawn());
 	return Hero && !Hero->HasMenu() && !Hero->IsDefeated() ? Hero->CombatPrompt() : FString();
+}
+const UVaultVitality* AVaultHUD::FocusedFoe() const
+{
+	const auto* Hero = Cast<AVaultCharacter>(PlayerOwner->GetPawn());
+	if (!Hero || Hero->HasMenu() || Hero->IsDefeated())
+		return nullptr;
+	FVector Eye;
+	FRotator Look;
+	PlayerOwner->GetPlayerViewPoint(Eye, Look);
+	FHitResult Hit;
+	GetWorld()->LineTraceSingleByChannel(
+	    Hit, Eye, Eye + Look.Vector() * 2000., ECC_Visibility,
+	    FCollisionQueryParams(SCENE_QUERY_STAT(VaultFoeHealth), false, Hero));
+	const auto* Actor = Hit.GetActor();
+	const auto* Life = Actor && !Actor->IsHidden() ? Actor->FindComponentByClass<UVaultVitality>() : nullptr;
+	return Life && Life->Health > 0 && Life->MaxHealth() > 0 ? Life : nullptr;
 }
 void AVaultHUD::DrawHUD()
 {
@@ -102,6 +119,26 @@ void AVaultHUD::DrawHUD()
 	DrawPrompt(InteractionPrompt(), .59f);
 	DrawPrompt(CombatPrompt(), .69f);
 	DrawPrompt(LevelNotice(), .22f);
+	if (const auto* Foe = FocusedFoe())
+		DrawFoeHealth(*Foe);
+}
+void AVaultHUD::DrawFoeHealth(const UVaultVitality& Foe)
+{
+	const float S = FMath::Min(Canvas->ClipX / 720.f, Canvas->ClipY / 540.f);
+	const float W = 272 * S, X = (Canvas->ClipX - W) * .5f, Y = 18 * S;
+	const FLinearColor Gold(.84f, .62f, .34f), Paper(.94f, .89f, .77f);
+	auto* Font = GEngine->GetMediumFont();
+	const FString Amount = FString::Printf(TEXT("%d / %d"), Foe.Health, Foe.MaxHealth());
+	float ValueWidth, TextHeight, NameWidth;
+	GetTextSize(Amount, ValueWidth, TextHeight, Font, S);
+	GetTextSize(Foe.Label, NameWidth, TextHeight, Font, S);
+	const float NameScale = S * FMath::Min(1.f, (W - ValueWidth - 12 * S) / FMath::Max(1.f, NameWidth));
+	DrawRect(FLinearColor(.012f, .016f, .019f, .9f), X - 10 * S, Y - 4 * S, W + 20 * S, 37 * S);
+	DrawText(Foe.Label, Paper, X, Y, Font, NameScale);
+	DrawText(Amount, Gold, X + W - ValueWidth, Y, Font, S);
+	DrawRect(Gold, X - S, Y + 21 * S, W + 2 * S, 8 * S);
+	DrawRect(FLinearColor(.12f, .065f, .06f), X, Y + 22 * S, W, 6 * S);
+	DrawRect(FLinearColor(.68f, .10f, .065f), X, Y + 22 * S, W * Foe.Health / Foe.MaxHealth(), 6 * S);
 }
 void AVaultHUD::DrawPrompt(const FString& Prompt, float HeightFraction)
 {
