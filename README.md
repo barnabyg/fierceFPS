@@ -1,0 +1,136 @@
+# The Hollow Vault
+
+Runa came to recover a silver relic engraved with the names of the valley’s lost. She made it as far as the fire. Take her supplies, find a way through the sealed barrow and bring the Namesake home.
+
+![Inside the vault](docs/adventure-Arrival.jpg)
+
+## Play on Windows
+
+Use Windows 11 x64, a DX12 graphics card, Git, PowerShell 7.2 or later, Epic's Unreal Engine 5.8.3 with Windows support, and Visual Studio Community 2026 with **Game development with C++**, x64 MSVC and Windows SDK 10.0.22621.0. These tools are free for eligible individual developers. Install Unreal in its default location or set UE_ROOT to the directory containing Engine. The art is checked in.
+
+From the repository root, build, cook, test and launch the Windows adventure with
+
+```powershell
+pwsh -File ./Scripts/Game.ps1 Package -Tests HollowVault.Adventure -Launch
+```
+
+Allow time for the first build and shaders. Click the game window to capture the mouse. To play again, open `Saved/Package/Windows/HollowVault.exe` with its sibling directories intact. For quicker development runs use `pwsh -File ./Scripts/Game.ps1 Play`. Neither command requires opening the editor yourself.
+
+| Action | Controls |
+| --- | --- |
+| Walk and look | WASD and mouse. Hold left Shift to sprint or left Ctrl to crouch. Space jumps. |
+| Talk, take or operate | Aim the centre dot at something nearby and press E. |
+| Pack and conversation | Tab opens the pack. Up and Down select. E or Enter confirms. Esc backs out one screen. The pack leaves the world running. |
+| Sunbrand | Take it, then press R to draw or stow. Click left to strike, hold and release for a stronger strike, or hold right to block from any direction. |
+| Pause and retry | Esc in the world pauses and shows controls. Esc resumes. Q while paused quits. After defeat press Enter to retry. The checkpoint lasts only for this session. |
+
+For a first visit, try finishing with just the in-game clues. For a short pause check, speak to Runa and press Esc twice. The first press should return to the camp and the second should pause. Resume, look around and walk to the table. Repeat during the encounter and check that you take no damage until you resume. Leaving with the relic should show **Adventure complete**.
+
+See the [full route review, timings and authoring examples](docs/adventure.md) for spoilers and the [original room review](docs/review.md) for the owner’s visual decision.
+
+## Development rooms and systems
+
+Normal play connects the [camp](docs/camp.md), [mural](docs/puzzle.md), [keeper](docs/guardian.md) and [treasury](docs/treasury.md). The [explorer](docs/dialogue.md), [pack](docs/inventory.md), [equipment](docs/equipment.md), [combat](docs/combat.md), [resources](docs/resources.md) and [retry](docs/retry.md) guides include focused checks. Use `Play -OpenVault` for the [open gallery](docs/architecture.md).
+
+### Play the traversal room
+
+From the repository root run
+
+```powershell
+pwsh -File ./Scripts/Game.ps1 Play -TraversalRoom
+```
+
+Allow time for the first build and shader compilation. Click the game window to
+capture the mouse. Look around, walk with WASD, hold left Shift to sprint and
+press Space to jump. Walk up the steps on the left and down the other side.
+Walk into the central passage standing. Its lintel should stop you. Hold left
+Ctrl to enter, release halfway through and keep walking. You should stay low
+until clear, stand automatically and stop at the far wall. Use Alt+F4 to quit.
+
+See the [door interaction check](docs/interactions.md) for a separate playable
+fixture with E prompts, a locked door and a wall switch.
+
+## Verification and packaging
+
+From the repository root, the canonical check is
+
+```powershell
+pwsh -File ./Scripts/Game.ps1 Verify
+```
+
+For Verify, install Python 3.12 and the pinned check tools once from PowerShell 7.4 or newer (or install clang-format 22.1.3 through Visual Studio).
+
+```powershell
+python -m pip install clang-format==22.1.3 ruff==0.14.10 mypy==1.19.1
+Install-PSResource PSScriptAnalyzer -Version 1.24.0 -Scope CurrentUser -TrustRepository
+```
+
+Hosted Windows CI runs `pwsh -File ./Scripts/Portable.ps1` on pushes and pull requests. It checks tracked C++ formatting, Git whitespace, Python formatting, lint and types, PowerShell formatting and static diagnostics, runner failure handling and credential patterns. Fix PowerShell formatting with the pinned module's default Invoke-Formatter. Python checking covers unannotated bodies but cannot validate embedded Blender and Unreal APIs or optional audio libraries without portable stubs. Revisit those named imports when stubs are available. Blender scripts defer local imports until the host path is set. Their inline E402 exceptions can go when the helpers are installed modules. The optional art downloader compares Poly Haven's MD5 transfer checksums over HTTPS. Switch to a stronger digest when the provider supplies one.
+
+Full Verify includes these portable checks.
+The command checks C++ formatting and Git whitespace, runs Unreal's header and
+compiler checks and MSVC static analysis, drives the running game, scans tracked
+text for common private keys and token patterns, builds a Windows Development
+package and repeats the scenarios in the packaged game. Logs and fresh automation
+reports go under Saved/Checks. Build, analysis and cook share Unreal intermediates
+and run in sequence. Scenarios also run serially because each executable writes
+to the same Unreal Saved directory, including logs, screenshots and audio. Local
+runs collect failures across the suite. Setting CI stops at the first failure.
+Both build targets wait for UnrealBuildTool. Packaging waits for AutomationTool
+because worktrees share the installed engine. Unreal parallelises compilation. No project package manager
+dependencies exist to audit. The credential check has limited pattern coverage.
+The hosted runner has no licensed Unreal installation. Run Verify locally on the exact handoff commit for the Unreal compiler, MSVC analysis, gameplay, cook and packaged checks. Keep GPU reviews local too.
+
+For quicker checks substitute Test to build and run headless gameplay automation,
+or Package to build, cook, archive and smoke-test Windows. Launch
+`Saved/Package/Windows/HollowVault.exe` and keep its sibling directories intact.
+Use `-Tests HollowVault.Gate` to check the closed gate, the E prompt and passage
+into the gallery. Use `HollowVault.Puzzle` for the mural, passage and return to camp. Other filters are `HollowVault.Architecture` (clear passage),
+`HollowVault.Traversal`, `HollowVault.Interaction`, `HollowVault.Inventory`, `HollowVault.Dialogue` (two-speaker room), `HollowVault.Explorer` (camp conversation) and `HollowVault.Camp`. Close running game instances before
+rebuilding. The automation injects controller key and mouse events at a fixed
+simulation rate and checks the resulting eye position and orientation. It does
+not exercise physical mouse capture or judge rendering quality.
+
+### Traversal evidence
+
+![Eye-level view of the traversal room](docs/traversal.png)
+
+Reproduce the capture with `pwsh -File ./Scripts/Game.ps1 Test -CaptureTraversal`
+on a graphics-capable machine. Look under Saved/Screenshots/WindowsEditor.
+
+On UE 5.8.3 the running game stopped at x = 3.16 m before the lintel. Eye height
+was 1.54 m standing, 0.74 m after releasing crouch under cover, 1.54 m again at
+the far wall and 2.36 m during the jump. The view rose to 2.33 m on the steps.
+The room is a collision fixture. Its plain surfaces are temporary.
+
+### Engine diagnostics
+
+Game.ps1 retains raw logs and fails on unexpected warning diagnostics. Revisit
+these exceptions whenever upgrading UE or MSVC.
+
+- AutomationTool reports waiting for another instance as a warning. Only its
+  exact mutex wait notice is allowed. Recheck if Epic changes the mutex or its
+  diagnostic. A timeout or failed package still fails verification.
+- UE 5.8.3 prefers MSVC 14.50. The installed 14.51.36260 emits the specific
+  non-preferred version advisory and C4996 on deprecated overrides inside Epic's
+  shipped headers. `Scripts/EngineOverrides.txt` lists the exact relative header,
+  source position and symbol allowed under the selected engine root. Those headers belong to the binary engine.
+  Project diagnostics remain enabled. Remove the exceptions when using the
+  preferred compiler or when Epic updates the headers.
+- In standalone headless play, LogEditorDataStorageUI reports widget factories
+  whose purpose 0 is unregistered. These are editor outliner and asset widgets
+  absent from gameplay. Recheck when the editor widget registration changes.
+
+## Assets and rights
+
+See the [asset audit](docs/adventure.md#asset-audit) for the complete game, including CC0 sources and individual credits.
+
+The traversal layout and lighting are original project work. The project grants
+no separate redistribution licence for original work. The empty Entry map,
+BasicShapes Cube and its default material come from Epic Games' installed engine.
+The repository references them by path. Use and distribution are subject to the
+[Unreal Engine EULA](https://www.unrealengine.com/eula/unreal). Distribute engine
+content only as permitted within the cooked product, retain proprietary notices,
+and include Epic's required Unreal Engine credits when the product has credits.
+Do not redistribute standalone engine assets with the source. No paid packs
+or third-party art are needed for this room.

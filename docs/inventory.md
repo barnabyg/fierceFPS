@@ -1,0 +1,67 @@
+# Camp supplies
+
+Use the [Windows prerequisites](../README.md) and run this from the repository root in PowerShell 7.
+
+```powershell
+pwsh -File ./Scripts/Game.ps1 Play
+```
+
+Press Tab at the entrance. The pack should be empty. Close it with Escape, walk through the arch and turn left towards the wooden table before the fire. Look down at the journal until its name appears. Open the pack and try E, W and mouse look. The view should stay still and the journal should remain on the table.
+
+Close the pack, take the journal with E and press E again without moving. Collect the red flask and the silver sword. Each should vanish as you take it. Tab should show one of each. Use Up and Down to inspect the descriptions and revisit the journal clue. Escape or Tab should restore walking, looking and interaction. Inventory inspection does not pause the simulation.
+
+When wounded, select Rowan tonic and press E or Enter. One dose leaves the selected stack only when health increases. See the [damage fixture](resources.md) for a repeatable check. To make another healing item, set `Healing` to the number of points per dose and leave `Pages` empty. Readable pages take priority.
+
+## Add an item
+
+1. Put a static mesh under `Content/Supplies`. Use centimetres and a pivot at the base. The packaging settings cook this directory because the catalogue resolves meshes by path.
+2. Add a unique `+Items` line in the VaultInventory section of `Config/DefaultGame.ini`. Set the definition ID, player-facing label, description and mesh object path. Keep descriptions short enough to read alongside six rows. To try a variant, copy the tonic definition with a new ID and label.
+3. In `AVaultGameMode::BuildAntechamber`, place a stack with the Supply helper. For example, `Supply({TEXT("Camp.Reserve"), TEXT("Potion"), 2}, {55, 15, 78});` puts two doses in one stack at the right end of the table. The offset is relative to the table base. Replace Potion with the variant ID to use the new definition. Keep the first ID unique and stable across edits. Separate placements retain distinct identities even if they share a definition.
+4. Relaunch and collect the new pickup. Expect its own row and quantity. The pickup transfers its instance, definition ID and quantity to the character's inventory. The catalogue remains unchanged.
+
+For equipment, set the optional [held model](equipment.md) on the definition.
+
+## Extend item actions
+
+Use the character's `UVaultInventory` component. `Has(Item)` checks ownership by definition ID. `Consume(Item)` spends one unit from the first matching stack and returns false if none remains. Handle selected-item actions in `Confirm`, show the binding in `Page().Help` and spend an item only when its effect succeeds. Gate separate world actions with `AVaultCharacter::HasMenu()`.
+
+## Read the journal and a longer sample
+
+With the same prerequisites, run this from the repository root in PowerShell 7.
+
+```powershell
+pwsh -File ./Scripts/Game.ps1 Play -SampleBook
+```
+
+Take the Field journal on the left of the supply table. Aim at the flask, press Tab and select the journal. E or Enter should open Runa's instructions for matching the mural. Press E again while reading. Escape should return to the same single copy, ready to reread. Close the pack and check that the flask is still there.
+
+The switch adds the Watch ledger at the right end of the table. Collect it and open it from the pack. Down advances from first bell to second bell to last bell. Up turns back. Tab or Escape returns to the selected entry, then to play.
+
+To write another book, add `Pages=("First passage.","Next passage.")` to an item in `Config/DefaultGame.ini`. Each string starts a new page. Keep each to a short paragraph like the ledger entries. The reader wraps words and scales down dense pages. Split longer prose across more entries to retain large type. Relaunch after edits.
+
+## Sources
+
+The prop geometry, colour finishes, text and menu layout are original project work with no separate redistribution licence. The trestle reuses the [architecture kit](architecture.md) oak finish with Rob Tuytel's CC0 Medieval Wood maps from Poly Haven. Credit is optional and redistribution is permitted. Epic's engine font is subject to the [engine terms](../README.md#assets-and-rights).
+
+The meshes and materials are checked in. To regenerate them with Blender 5.2 and the installed Unreal Python plugin, keep the vault kit in place and run from the repository root.
+
+```powershell
+New-Item -ItemType Directory -Force Saved | Out-Null
+blender -b --python-exit-code 1 -P Scripts/CarveSupplies.py
+$ue = if ($env:UE_ROOT) { $env:UE_ROOT } else { 'C:/Program Files/Epic Games/UE_5.8' }
+& "$ue/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" "$pwd/HollowVault.uproject" -EnablePlugins=PythonScriptPlugin -run=pythonscript "-script=$pwd/Scripts/ImportSupplies.py" -unattended -nullrhi '-ini:Engine:[ConsoleVariables]:Interchange.FeatureFlags.Import.FBX=0'
+```
+
+## Running-game evidence
+
+Repeat the controller scenario and captures with `pwsh -File ./Scripts/Game.ps1 Test -Tests HollowVault.Inventory -CaptureInventory`. Images go under Saved/Screenshots/WindowsEditor. The running game showed one journal after a repeated E press, then three separate rows after collecting the tonic and sword. While the pack was open, movement, jumping, looking and E left the player and journal in place. Movement and look resumed after closing. Inspect the captures for lighting and readability.
+
+![Journal, flask and sword on the camp table](Supplies.png)
+
+![Descriptions and quantities in the pack](Inventory.png)
+
+The same scenario opens the journal beside the flask, returns to the pack, reopens the journal and turns through the ledger in both directions. These 2560 × 1440 game captures show the clue and the longest ledger entry.
+
+![Field journal mural instructions](Journal.png)
+
+![Second bell in the Watch ledger](Ledger.png)

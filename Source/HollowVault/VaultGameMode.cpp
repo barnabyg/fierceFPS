@@ -1,0 +1,301 @@
+#include "VaultGameMode.h"
+#include "VaultCharacter.h"
+#include "VaultKeeper.h"
+#include "VaultVitality.h"
+#include "VaultSpeaker.h"
+#include "VaultHUD.h"
+#include "VaultDoor.h"
+#include "VaultPuzzle.h"
+#include "VaultCamp.h"
+#include "VaultPickup.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include "Components/PointLightComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/PostProcessVolume.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerStart.h"
+#include "UObject/ConstructorHelpers.h"
+
+AVaultGameMode::AVaultGameMode()
+{
+	HUDClass = AVaultHUD::StaticClass();
+	DefaultPawnClass = AVaultCharacter::StaticClass();
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube.Cube"));
+	Block = Cube.Object;
+	for (const TCHAR* Name :
+	     {TEXT("Bay0"), TEXT("Bay1"), TEXT("Portal"), TEXT("Rib"), TEXT("Gate"), TEXT("EndWall")})
+	{
+		ConstructorHelpers::FObjectFinder<UStaticMesh> Piece(
+		    *FString::Printf(TEXT("/Game/Vault/%s.%s"), Name, Name));
+		Kit.Add(FName(Name), Piece.Object);
+	}
+}
+
+void AVaultGameMode::InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage)
+{
+	Super::InitGame(MapName, Options, ErrorMessage);
+	if (FParse::Param(FCommandLine::Get(), TEXT("TreasuryRoom")))
+	{
+		BuildTreasury(4400, true);
+		Start = GetWorld()->SpawnActor<APlayerStart>(FVector(4550, 0, 100), FRotator::ZeroRotator);
+		return;
+	}
+	else if (FParse::Param(FCommandLine::Get(), TEXT("InteractionRoom")))
+		BuildInteractionRoom();
+	else if (FParse::Param(FCommandLine::Get(), TEXT("DialogueRoom")))
+	{
+		BuildTraversalRoom();
+		auto* Exposure = GetWorld()->SpawnActor<APostProcessVolume>();
+		Exposure->bUnbound = true;
+		Exposure->Settings.bOverride_AutoExposureBias = true;
+		Exposure->Settings.AutoExposureBias = -1.5f;
+		GetWorld()->SpawnActor<AVaultSpeaker>(FVector(160, 0, 0), FRotator(0, 180, 0));
+		auto* Tor = GetWorld()->SpawnActor<AVaultSpeaker>(FVector(0, 150, 0), FRotator(0, -90, 0));
+		Tor->Conversation = {
+		    TEXT("Tor"),
+		    {{TEXT("Greeting"),
+		      FVaultLine{TEXT("You came over the ridge? The thaw took the bridge last night."),
+		                 {{TEXT("How can I get home?"), TEXT("River")}}}},
+		     {TEXT("River"),
+		      FVaultLine{TEXT("Follow the river down to the ferry. My sister will take you across."), {}}}}};
+	}
+	else if (FParse::Param(FCommandLine::Get(), TEXT("TraversalRoom")))
+		BuildTraversalRoom();
+	else
+		BuildAntechamber();
+	if (FParse::Param(FCommandLine::Get(), TEXT("CombatRoom")))
+		GetWorld()->SpawnActor<AVaultEffigy>(FVector(168, 0, 0), FRotator::ZeroRotator);
+	Start = GetWorld()->SpawnActor<APlayerStart>(FVector(0, 0, 100), FRotator::ZeroRotator);
+}
+
+AActor* AVaultGameMode::ChoosePlayerStart_Implementation(AController* Player)
+{
+	return Start;
+}
+
+void AVaultGameMode::BuildTraversalRoom()
+{
+	AActor* Room = GetWorld()->SpawnActor<AActor>();
+	auto Box = [this, Room](FVector Centre, FVector Size) {
+		auto* Mesh = NewObject<UStaticMeshComponent>(Room);
+		Mesh->SetStaticMesh(Block);
+		Mesh->SetCollisionProfileName(TEXT("BlockAll"));
+		Mesh->SetWorldLocation(Centre);
+		Mesh->SetWorldScale3D(Size / 100.);
+		Mesh->SetVisibility(true);
+		Mesh->RegisterComponent();
+	};
+	Box({300, 0, -10}, {1600, 1000, 20});
+	Box({300, 0, 410}, {1600, 1000, 20});
+	for (int Side : {-1, 1})
+	{
+		Box({300, Side * 510., 200}, {1600, 20, 400});
+		Box({300 + Side * 810., 0, 200}, {20, 1000, 400});
+	}
+	// A 120 cm passage over the centre line, with an open landing beyond.
+	Box({500, 0, 180}, {300, 360, 120});
+	for (int Side : {-1, 1})
+		Box({500, Side * 170., 60}, {300, 20, 120});
+	for (int Step = 1; Step <= 5; ++Step)
+	{
+		Box({100. + Step * 75., -335, Step * 10.}, {75, 220, Step * 20.});
+		if (Step < 5)
+			Box({850. - Step * 75., -335, Step * 10.}, {75, 220, Step * 20.});
+	}
+
+	auto Light = [Room](FVector Position, FLinearColor Colour) {
+		auto* Lamp = NewObject<UPointLightComponent>(Room);
+		Lamp->SetMobility(EComponentMobility::Movable);
+		Lamp->SetWorldLocation(Position);
+		Lamp->SetIntensity(4500);
+		Lamp->SetAttenuationRadius(1100);
+		Lamp->SetLightColor(Colour);
+		Lamp->RegisterComponent();
+	};
+	Light({50, -160, 320}, {1, .67f, .38f});
+	Light({840, 120, 300}, {.4f, .65f, 1});
+}
+void AVaultGameMode::BuildInteractionRoom()
+{
+	auto* World = GetWorld();
+	auto* Room = World->SpawnActor<AActor>();
+	auto Box = [this, Room](FVector Centre, FVector Size) {
+		auto* Mesh = NewObject<UStaticMeshComponent>(Room);
+		Mesh->SetStaticMesh(Block);
+		Mesh->SetCollisionProfileName(TEXT("BlockAll"));
+		Mesh->SetWorldLocation(Centre);
+		Mesh->SetWorldScale3D(Size / 100.);
+		Mesh->RegisterComponent();
+	};
+	Box({250, 0, -10}, {900, 400, 20});
+	Box({250, 0, 310}, {900, 400, 20});
+	for (int Side : {-1, 1})
+	{
+		Box({250, Side * 210., 150}, {900, 20, 300});
+		Box({250 + Side * 460., 0, 150}, {20, 400, 300});
+	}
+	for (double X : {300., 430.})
+	{
+		for (int Side : {-1, 1})
+			Box({X, Side * 145., 120}, {28, 110, 240});
+		Box({X, 0, 270}, {28, 400, 60});
+		auto* Door = World->SpawnActor<AVaultDoor>(FVector(X, 0, 120), FRotator::ZeroRotator);
+		Door->SetActorScale3D({.16, 1.8, 2.4});
+		if (X == 430.)
+		{
+			Door->Configure(Block, 240, TEXT("Locked - use the wall switch"));
+			auto* Switch = World->SpawnActor<AVaultSwitch>(FVector(375, 184, 150), FRotator::ZeroRotator);
+			Switch->SetActorScale3D({.65, .32, .56});
+			Switch->Configure(Block, Door);
+		}
+		else
+			Door->Configure(Block, 240);
+	}
+	// A partial screen masks the left edge of the first door.
+	Box({230, -85, 120}, {14, 110, 240});
+	for (double X : {120., 365., 560.})
+	{
+		auto* Lamp = NewObject<UPointLightComponent>(Room);
+		Lamp->SetMobility(EComponentMobility::Movable);
+		Lamp->SetWorldLocation({X, 40, 245});
+		Lamp->SetIntensity(1700);
+		Lamp->SetAttenuationRadius(550);
+		Lamp->SetLightColor(X < 300 ? FLinearColor(1, .64f, .35f) : FLinearColor(.48f, .73f, 1));
+		Lamp->RegisterComponent();
+	}
+}
+
+void AVaultGameMode::BuildAntechamber()
+{
+	AActor* Room = GetWorld()->SpawnActor<AActor>();
+	auto Place = [this, Room](FName Name, double X) {
+		auto* Mesh = NewObject<UStaticMeshComponent>(Room);
+		Mesh->SetMobility(EComponentMobility::Static);
+		Mesh->SetStaticMesh(Kit.FindChecked(Name));
+		Mesh->SetCollisionProfileName(TEXT("BlockAll"));
+		Mesh->SetWorldLocation(FVector(X, 0, 0));
+		Mesh->RegisterComponent();
+	};
+	// Each threshold is shared by the spaces on either side.
+	auto Hall = [&Place](double StartX, int Bays) {
+		for (int Index = 0; Index < Bays; ++Index)
+		{
+			double X = StartX + 350 * Index;
+			Place((Index % 2) == 0 ? TEXT("Bay0") : TEXT("Bay1"), X);
+			if (Index)
+				Place(TEXT("Rib"), X);
+		}
+	};
+	Hall(-150, 1);
+	Place(TEXT("EndWall"), -150);
+	Place(TEXT("Portal"), 200);
+	Hall(200, 4);
+	const FVector CampTable(610, -235, 0);
+	auto* Table = NewObject<UStaticMeshComponent>(Room);
+	Table->SetMobility(EComponentMobility::Static);
+	Table->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Supplies/Trestle.Trestle")));
+	Table->SetCollisionProfileName(TEXT("BlockAll"));
+	Table->SetWorldLocation(CampTable);
+	Table->RegisterComponent();
+	auto Supply = [this, CampTable](FVaultStack Stack, FVector Offset) {
+		auto* Pickup = GetWorld()->SpawnActor<AVaultPickup>(CampTable + Offset, FRotator::ZeroRotator);
+		Pickup->Configure(Stack);
+	};
+	Supply({TEXT("Camp.Book"), TEXT("Journal"), 1}, {-38, 15, 78});
+	Supply({TEXT("Camp.Flask"), TEXT("Potion"), 1}, {19, 15, 78});
+	Supply({TEXT("Camp.Blade"), TEXT("Sword"), 1}, {0, -19, 78});
+
+	GetWorld()->SpawnActor<AVaultSpeaker>(FVector(795, -345, 0), FRotator(0, 112, 0));
+
+	if (FParse::Param(FCommandLine::Get(), TEXT("SampleBook")))
+		Supply({TEXT("Camp.Ledger"), TEXT("Ledger"), 1}, {55, 15, 78});
+	Place(TEXT("Portal"), 1600);
+	const bool bGalleryFixture = FParse::Param(FCommandLine::Get(), TEXT("OpenVault"));
+	if (!bGalleryFixture)
+	{
+		auto* Door = GetWorld()->SpawnActor<AVaultDoor>(FVector(1600, 0, 0), FRotator::ZeroRotator);
+		Door->Configure(Kit.FindChecked(TEXT("Gate")), 290);
+	}
+	if (bGalleryFixture)
+	{
+		Hall(1600, 2);
+		Place(TEXT("EndWall"), 2300);
+	}
+	else
+	{
+		bAdventure = true;
+		Hall(1600, 4);
+		Place(TEXT("Portal"), 3000);
+		GetWorld()->SpawnActor<AVaultPuzzle>(FVector(3000, 0, 0), FRotator::ZeroRotator)->Build();
+		Hall(3000, 4);
+		Place(TEXT("Portal"), 4400);
+		auto* Gate = GetWorld()->SpawnActor<AVaultDoor>(FVector(4400, 0, 0), FRotator::ZeroRotator);
+		Gate->Configure(Kit.FindChecked(TEXT("Gate")), 290, TEXT("Bound to the keeper"));
+		const TCHAR* Encounter = FParse::Param(FCommandLine::Get(), TEXT("FrostKeeper"))
+		                             ? TEXT("/Game/Keeper/BP_Frost.BP_Frost_C")
+		                             : TEXT("/Game/Keeper/BP_Barrow.BP_Barrow_C");
+		UClass* KeeperClass = LoadClass<AVaultKeeper>(nullptr, Encounter);
+		if (!KeeperClass)
+		{
+			UE_LOG(LogTemp, Fatal, TEXT("Missing encounter Blueprint %s"), Encounter);
+			return;
+		}
+		const FTransform Placement = KeeperClass->GetDefaultObject<AVaultKeeper>()->AdventurePlacement;
+		auto* Keeper = GetWorld()->SpawnActor<AVaultKeeper>(KeeperClass, Placement);
+		Keeper->Gate = Gate;
+		BuildTreasury(4400);
+	}
+	auto Light = [Room](FVector Position, FLinearColor Colour, float Power, float Radius) {
+		auto* Lamp = NewObject<UPointLightComponent>(Room);
+		Lamp->SetMobility(EComponentMobility::Movable);
+		Lamp->SetWorldLocation(Position);
+		Lamp->SetIntensity(Power);
+		Lamp->SetAttenuationRadius(Radius);
+		Lamp->SetLightColor(Colour);
+		Lamp->RegisterComponent();
+	};
+	auto* Exposure = GetWorld()->SpawnActor<APostProcessVolume>();
+	Exposure->bUnbound = true;
+	Exposure->Settings.bOverride_AutoExposureBias = true;
+	Exposure->Settings.AutoExposureBias = -1.7f;
+	Exposure->Settings.bOverride_MotionBlurAmount = true;
+	Exposure->Settings.MotionBlurAmount = 0;
+	for (int Side : {-1, 1})
+		for (double X : {420., 900., 1380.})
+			Light({X, Side * 521., 238}, {.34f, .51f, .72f}, 440, 660);
+	Light({-30, -35, 240}, {.45f, .61f, 1}, 890, 680);
+	GetWorld()->SpawnActor<AVaultCamp>();
+	Light({680, 190, 475}, {.45f, .65f, 1}, 6100, 1300);
+	Light({1350, 55, 320}, {1, .63f, .31f}, 1850, 850);
+	Light({2050, -90, 330}, {.4f, .64f, 1}, 5000, 920);
+	if (!bGalleryFixture)
+	{
+		Light({2220, 80, 285}, {1, .58f, .24f}, 4200, 700);
+		Light({2670, -120, 530}, {.42f, .85f, 1}, 7300, 910);
+		Light({2740, 200, 170}, {1, .44f, .15f}, 1750, 620);
+		Light({3150, 0, 220}, {.36f, .78f, 1}, 3500, 600);
+		auto Carving = [Room](UStaticMesh* Asset, FVector Position, double Yaw) {
+			auto* Mesh = NewObject<UStaticMeshComponent>(Room);
+			Mesh->SetMobility(EComponentMobility::Static);
+			Mesh->SetStaticMesh(Asset);
+			Mesh->SetCollisionProfileName(TEXT("BlockAll"));
+			Mesh->SetWorldLocationAndRotation(Position, FRotator(0, Yaw, 0));
+			Mesh->RegisterComponent();
+		};
+		Carving(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Keeper/Eclipse.Eclipse")), {4270, 0, 491}, 0);
+		auto* Bier = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Keeper/Bier.Bier"));
+		for (double Side : {-1., 1.})
+		{
+			for (double X : {3210., 3540., 3870., 4200.})
+			{
+				Carving(Bier, {X, Side * 365, 0}, Side > 0 ? 180 : 0);
+				Light({X, Side * 280, 213}, {1, .34f, .09f}, 620, 365);
+			}
+		}
+		Light({3630, -75, 490}, {.17f, .64f, .85f}, 7500, 1080);
+		Light({4140, 90, 440}, {1, .47f, .16f}, 3800, 690);
+		Light({4140, -45, 185}, {.3f, .53f, 1}, 1150, 540);
+	}
+}

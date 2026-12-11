@@ -1,0 +1,109 @@
+#pragma once
+#include "CoreMinimal.h"
+#include "Components/ActorComponent.h"
+#include "VaultMenu.h"
+#include "VaultInventory.generated.h"
+
+USTRUCT()
+struct FVaultItem
+{
+	GENERATED_BODY()
+	UPROPERTY()
+	FName Id;
+	UPROPERTY()
+	FString Label;
+	UPROPERTY()
+	FString Description;
+	UPROPERTY()
+	FString Mesh;
+	UPROPERTY()
+	FString HeldMesh;
+	UPROPERTY()
+	int32 QuickDamage = 20;
+	UPROPERTY()
+	int32 PowerDamage = 45;
+	UPROPERTY()
+	float QuickCost = 20;
+	UPROPERTY()
+	float PowerCost = 45;
+	UPROPERTY()
+	float BlockCost = 15;
+	UPROPERTY()
+	float ActionPitch = 1;
+	UPROPERTY()
+	float GestureScale = 1;
+	UPROPERTY()
+	float ActionReach = 215;
+	UPROPERTY()
+	TArray<FString> Pages;
+	UPROPERTY()
+	int32 Healing = 0;
+};
+
+USTRUCT()
+struct FVaultStack
+{
+	GENERATED_BODY()
+	UPROPERTY()
+	FName Instance;
+	UPROPERTY()
+	FName Item;
+	UPROPERTY()
+	int32 Quantity = 1;
+};
+
+struct FVaultPackSnapshot
+{
+	TArray<FVaultStack> Owned;
+	FName Equipped;
+	bool bDraw = false;
+	int32 Selected = 0;
+};
+UCLASS(Config = Game)
+class UVaultInventory : public UActorComponent, public IVaultMenu
+{
+	GENERATED_BODY()
+public:
+	UVaultInventory();
+	void TickComponent(float Delta, ELevelTick TickType, FActorComponentTickFunction* Tick) override;
+	void ToggleDraw();
+	const FVaultItem* ReadyItem() const
+	{
+		return bDraw && Progress >= 1 ? FindItem(Equipped) : nullptr;
+	}
+	float DrawAmount() const
+	{
+		return Progress;
+	}
+	UStaticMesh* HeldModel() const
+	{
+		return Model.Get();
+	}
+	static const FVaultItem* FindItem(FName Id);
+	FVaultPackSnapshot Snapshot() const
+	{
+		return {Owned, Equipped, bDraw, Selected};
+	}
+	void Restore(const FVaultPackSnapshot& Pack);
+	bool Collect(const FVaultStack& Stack);
+	bool Has(FName Item) const;
+	bool Consume(FName Item);
+	FVaultPage Page() const override;
+	void Select(int32 Delta) override;
+	void Confirm() override;
+	void Cancel() override;
+
+private:
+	UPROPERTY(Config)
+	TArray<FVaultItem> Items;
+	TArray<FVaultStack> Owned;
+	void Equip(FName Item);
+	FName Equipped;
+	UPROPERTY()
+	TObjectPtr<UStaticMesh> Model;
+	bool bDraw = false;
+	float Progress = 0;
+	int32 Selected = 0;
+	int32 Leaf = INDEX_NONE;
+	void ConsumeAt(int32 Index);
+};

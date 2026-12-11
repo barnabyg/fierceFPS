@@ -1,0 +1,8 @@
+/Binaries/
+/Build/Windows/FileOpenOrder/
+/DerivedDataCache/
+/Intermediate/
+/Saved/
+/.vs/
+*.sln
+*.slnx

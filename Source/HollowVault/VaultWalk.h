@@ -1,0 +1,17 @@
+#pragma once
+#if WITH_DEV_AUTOMATION_TESTS
+class FAutomationTestBase;
+namespace VaultWalk
+{
+// Visit Runa and return to the centre aisle.
+void QueueGreeting(FAutomationTestBase& Test);
+// Fresh camp through two deaths, backtracking and victory. Ends inside the treasury facing +X.
+void QueueRetryVictory(FAutomationTestBase& Test);
+// Fresh approach from camp, facing +X. Ends inside the solved seal.
+void QueueApproach(FAutomationTestBase& Test);
+// From the seal with an empty pack. Tests the lock and retrieves Sunbrand before victory.
+void QueueEncounter(FAutomationTestBase& Test);
+// From the seal with Sunbrand drawn. Ends inside the treasury facing +X.
+void QueueVictory(FAutomationTestBase& Test);
+} // namespace VaultWalk
+#endif

@@ -1,0 +1,8 @@
+BasedOnStyle: Microsoft
+UseTab: ForIndentation
+TabWidth: 4
+AccessModifierOffset: -4
+PointerAlignment: Left
+ColumnLimit: 110
+SortIncludes: Never
+StatementMacros: [GENERATED_BODY, UPROPERTY, UFUNCTION, UCLASS, USTRUCT, UENUM]

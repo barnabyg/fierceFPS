@@ -1,0 +1,73 @@
+#pragma once
+#include "CoreMinimal.h"
+#include "Components/ActorComponent.h"
+#include "GameFramework/Actor.h"
+#include "VaultInteraction.h"
+#include "VaultMenu.h"
+#include "VaultSpeaker.generated.h"
+
+USTRUCT(BlueprintType)
+struct FVaultReply
+{
+	GENERATED_BODY()
+	UPROPERTY(EditAnywhere, Category = "Conversation")
+	FString Label;
+	UPROPERTY(EditAnywhere, Category = "Conversation")
+	FName Next;
+};
+
+USTRUCT(BlueprintType)
+struct FVaultLine
+{
+	GENERATED_BODY()
+	UPROPERTY(EditAnywhere, Category = "Conversation", meta = (MultiLine = true))
+	FString Text;
+	UPROPERTY(EditAnywhere, Category = "Conversation")
+	TArray<FVaultReply> Replies;
+};
+
+USTRUCT(BlueprintType)
+struct FVaultConversation
+{
+	GENERATED_BODY()
+	UPROPERTY(EditAnywhere, Category = "Conversation")
+	FString Speaker;
+	UPROPERTY(EditAnywhere, Category = "Conversation")
+	TMap<FName, FVaultLine> Lines;
+};
+
+UCLASS()
+class UVaultDialogue : public UActorComponent, public IVaultMenu
+{
+	GENERATED_BODY()
+public:
+	void BeginConversation(const FVaultConversation& Script);
+	FVaultPage Page() const override;
+	void Select(int32 Delta) override;
+	void Confirm() override;
+	void Cancel() override;
+
+private:
+	FVaultConversation Conversation;
+	FName Current;
+	int32 Selected = 0;
+};
+
+UCLASS(Blueprintable)
+class AVaultSpeaker : public AActor, public IVaultInteraction
+{
+	GENERATED_BODY()
+public:
+	AVaultSpeaker();
+	void Tick(float DeltaSeconds) override;
+	FVaultOffer Offer() const override;
+	void Use(APawn& User) override;
+	UPROPERTY(EditAnywhere, Category = "Conversation")
+	FVaultConversation Conversation;
+
+private:
+	UPROPERTY()
+	TObjectPtr<USceneComponent> Chest;
+	UPROPERTY()
+	TObjectPtr<USceneComponent> Neck;
+};
