@@ -1,5 +1,5 @@
 #include "VaultGameMode.h"
-#include "VaultInscription.h"
+#include "VaultStonework.h"
 #include "VaultSpeaker.h"
 #include "Components/TextRenderComponent.h"
 #include "VaultDoor.h"
@@ -18,51 +18,8 @@
 namespace
 {
 // Dimensions are centimetres. The causeways meet the mural and burial hall at floor level.
-struct FRouteStonework
+struct FRouteStonework : FVaultStonework
 {
-	AActor& Room;
-	UStaticMesh* Cube;
-	UStaticMesh* Cylinder;
-	UStaticMesh* Cone;
-	UMaterialInterface* Stone = Finish(TEXT("Ashlar"));
-	UMaterialInterface* Floor = Finish(TEXT("Flagstone"));
-	UMaterialInterface* Bronze = Finish(TEXT("Bronze"));
-	UMaterialInterface* Timber = Finish(TEXT("Oak"));
-	UMaterialInterface* Iron = Finish(TEXT("Iron"));
-
-	static UMaterialInterface* Finish(const TCHAR* Name)
-	{
-		return LoadObject<UMaterialInterface>(nullptr,
-		                                      *FString::Printf(TEXT("/Game/Vault/M_%s.M_%s"), Name, Name));
-	}
-
-	UStaticMeshComponent* Piece(UStaticMesh* Shape, FVector Centre, FVector Size,
-	                            UMaterialInterface* Material, FRotator Rotation = FRotator::ZeroRotator) const
-	{
-		auto* Mesh = NewObject<UStaticMeshComponent>(&Room);
-		Mesh->SetMobility(EComponentMobility::Static);
-		Mesh->SetStaticMesh(Shape);
-		Mesh->SetMaterial(0, Material);
-		Mesh->SetCollisionProfileName(TEXT("BlockAll"));
-		Mesh->SetWorldTransform(FTransform(Rotation, Centre, Size / 100.));
-		Mesh->RegisterComponent();
-		return Mesh;
-	}
-	void Box(FVector Min, FVector Max, UMaterialInterface* Material) const
-	{
-		Piece(Cube, (Min + Max) / 2, Max - Min, Material);
-	}
-	void Light(FVector Position, FLinearColor Tint, float Power, float Radius) const
-	{
-		auto* Lamp = NewObject<UPointLightComponent>(&Room);
-		Lamp->SetMobility(EComponentMobility::Movable);
-		Lamp->SetWorldLocation(Position);
-		Lamp->SetIntensity(Power);
-		Lamp->SetLightColor(Tint);
-		Lamp->SetAttenuationRadius(Radius);
-		Lamp->RegisterComponent();
-	}
-
 	void Cistern() const
 	{
 		const FVector Centre(4000, 0, 0);
@@ -99,23 +56,6 @@ struct FRouteStonework
 		Light({3250, -170, 168}, {1, .67f, .33f}, 570, 325);
 	}
 
-	void Sign(FVector Position, const TCHAR* Name, float LetterHeight) const
-	{
-		auto* Letters = NewObject<UTextRenderComponent>(&Room);
-		Letters->SetMobility(EComponentMobility::Static);
-		Letters->SetWorldLocationAndRotation(Position, FRotator(0, 90, 0));
-		Letters->SetHorizontalAlignment(EHTA_Center);
-		Letters->SetWorldSize(LetterHeight);
-		Letters->SetTextRenderColor(FColor(240, 212, 157));
-		Letters->SetText(FText::FromString(Name));
-		Letters->RegisterComponent();
-	}
-	void Inscription(FVector Position, FVector Size, UMaterialInterface* Finish, const TCHAR* Title,
-	                 const TCHAR* Words) const
-	{
-		auto* Plaque = Room.GetWorld()->SpawnActor<AVaultInscription>(Position, FRotator::ZeroRotator);
-		Plaque->Carve(Title, Words, Size, Finish);
-	}
 	void Tollhouse() const
 	{
 		// The fourth spoke ends in a 10 m fare hall. Two short doorways run south from its far wall.
@@ -338,8 +278,8 @@ struct FRouteStonework
 void AVaultGameMode::BuildRoutes()
 {
 	auto* Room = GetWorld()->SpawnActor<AActor>();
-	const FRouteStonework Rooms{*Room, Block, Kit.FindChecked(TEXT("Cylinder")),
-	                            Kit.FindChecked(TEXT("Cone"))};
+	const FRouteStonework Rooms{
+	    {*Room, Block, Kit.FindChecked(TEXT("Cylinder")), Kit.FindChecked(TEXT("Cone"))}};
 	Rooms.Cistern();
 	Rooms.Tollhouse();
 	auto* Clerk = GetWorld()->SpawnActor<AVaultSpeaker>(FVector(4210, -1600, 0), FRotator(0, 90, 0));
