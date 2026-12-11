@@ -62,8 +62,13 @@ void AVaultHUD::DrawHUD()
 		return;
 	}
 	const auto Page = MenuPage();
+	if (Page.Pack)
+	{
+		DrawPack(Page);
+		return;
+	}
 	if (Page.Folio.IsEmpty())
-		DrawMeters(Page.bShowFullMeters);
+		DrawMeters();
 	if (!Page.Title.IsEmpty())
 	{
 		DrawPage(Page);
@@ -103,14 +108,14 @@ void AVaultHUD::DrawPrompt(const FString& Prompt, float HeightFraction)
 	DrawRect(FLinearColor(0.015f, .012f, .01f, .76f), X - 10, Y - 5, Width + 20, Height + 10);
 	DrawText(Prompt, FLinearColor(1, .89f, .69f), X, Y, Font, Scale);
 }
-void AVaultHUD::DrawMeters(bool ShowFull)
+void AVaultHUD::DrawMeters()
 {
 	const auto Bars = Resources();
 	const float S = FMath::Min(Canvas->ClipX / 720.f, Canvas->ClipY / 540.f);
 	const float X = Canvas->ClipX - 178 * S;
 	float Y = Canvas->ClipY - 53 * S;
 	auto Meter = [&](const TCHAR* Label, float Value, FLinearColor Color) {
-		if (!ShowFull && Value >= 100)
+		if (Value >= 100)
 			return;
 		const FLinearColor Gold(.86f, .62f, .32f), Ink(.009f, .012f, .016f, .86f);
 		DrawRect(Ink, X - 8 * S, Y - 5 * S, 160 * S, 34 * S);

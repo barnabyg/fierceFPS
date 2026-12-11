@@ -337,8 +337,39 @@ public:
 		case 63:
 			Tap(EKeys::Tab);
 			break;
-		default:
+		case 64:
 			Test.TestTrue(TEXT("Stowed item stays equipped"), Page.Body.Contains(TEXT("Stowed")));
+			Tap(EKeys::Left);
+			break;
+		case 65:
+			Test.TestTrue(TEXT("Previous category wraps to equipped sword"),
+			              Page.Pack && Page.Pack->Filter == TEXT("Equipment") && Page.Rows.Num() == 1 &&
+			                  Page.Pack->Item == TEXT("Sunbrand") &&
+			                  Page.Pack->Attribute.Contains(TEXT("20")));
+			Capture(TEXT("PackEquipment.png"));
+			Tap(EKeys::Right);
+			break;
+		case 66:
+			Test.TestTrue(TEXT("All items preserves selected stack"),
+			              Page.Pack && Page.Rows.Num() == 4 && Page.Selected == 2);
+			Tap(EKeys::Right);
+			break;
+		case 67:
+			Test.TestTrue(TEXT("Writing category lists both books"),
+			              Page.Pack && Page.Pack->Filter == TEXT("Writings") && Page.Rows.Num() == 2);
+			Tap(EKeys::Down);
+			break;
+		case 68:
+			Tap(EKeys::Enter);
+			break;
+		case 69:
+			Test.TestTrue(TEXT("Filtered row opens the selected ledger"),
+			              Page.Body.Contains(TEXT("First bell")));
+			Tap(EKeys::Tab);
+			break;
+		default:
+			Test.TestTrue(TEXT("Reader returns to the same filtered row"),
+			              Page.Pack && Page.Pack->Item == TEXT("Watch ledger") && Page.Selected == 1);
 			Tap(EKeys::Escape);
 			return true;
 		}

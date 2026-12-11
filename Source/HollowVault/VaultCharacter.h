@@ -118,6 +118,8 @@ private:
 	float Stride = 0;
 	float Motion = 0;
 	void ToggleInventory();
+	void PreviousCategory();
+	void NextCategory();
 	void Previous();
 	void Next();
 	void Confirm();

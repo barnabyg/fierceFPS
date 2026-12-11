@@ -34,6 +34,8 @@ void AVaultCharacter::SetupPlayerInputComponent(UInputComponent* Input)
 	Input->BindAction("Primary", IE_Released, this, &AVaultCharacter::Strike);
 	Input->BindAction("Draw", IE_Pressed, this, &AVaultCharacter::ToggleDraw);
 	Input->BindAction("Inventory", IE_Pressed, this, &AVaultCharacter::ToggleInventory);
+	Input->BindKey(EKeys::Left, IE_Pressed, this, &AVaultCharacter::PreviousCategory);
+	Input->BindKey(EKeys::Right, IE_Pressed, this, &AVaultCharacter::NextCategory);
 	Input->BindAction("Previous", IE_Pressed, this, &AVaultCharacter::Previous);
 	Input->BindAction("Next", IE_Pressed, this, &AVaultCharacter::Next);
 	Input->BindAction("Confirm", IE_Pressed, this, &AVaultCharacter::Confirm);
@@ -226,6 +228,16 @@ void AVaultCharacter::ToggleInventory()
 		Inventory->Cancel();
 	else
 		OpenMenu(*Inventory);
+}
+void AVaultCharacter::PreviousCategory()
+{
+	if (ActiveMenu == Inventory.Get())
+		Inventory->ChangeCategory(-1);
+}
+void AVaultCharacter::NextCategory()
+{
+	if (ActiveMenu == Inventory.Get())
+		Inventory->ChangeCategory(1);
 }
 void AVaultCharacter::Previous()
 {

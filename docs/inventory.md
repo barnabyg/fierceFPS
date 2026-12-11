@@ -14,6 +14,10 @@ When wounded, select Rowan tonic and press E or Enter. One dose leaves the selec
 
 ## Add an item
 
+The Tab menu displays health and stamina above the pack. The selected item's portrait, description and attributes appear on the right. Use Left and Right to cycle through the categories you carry, then Up and Down to choose a stack. E or Enter performs the available action. Returning from a book keeps its category and selection.
+
+For a new portrait, set the item's optional `Portrait` to a transparent texture asset path. Items without a portrait use the compass engraving. The four original portraits use the same models as the world pickups. After generating the FBX files with CarveSupplies.py and CarveTreasury.py, run Scripts/PackPortraits.py in Blender from the repository root and Scripts/ImportPackPortraits.py with the Unreal Python commandlet.
+
 1. Put a static mesh under `Content/Supplies`. Use centimetres and a pivot at the base. The packaging settings cook this directory because the catalogue resolves meshes by path.
 2. Add a unique `+Items` line in the VaultInventory section of `Config/DefaultGame.ini`. Set the definition ID, player-facing label, description and mesh object path. Keep descriptions short enough to read alongside six rows. To try a variant, copy the tonic definition with a new ID and label.
 3. In `AVaultGameMode::BuildAntechamber`, place a stack with the Supply helper. For example, `Supply({TEXT("Camp.Reserve"), TEXT("Potion"), 2}, {55, 15, 78});` puts two doses in one stack at the right end of the table. The offset is relative to the table base. Replace Potion with the variant ID to use the new definition. Keep the first ID unique and stable across edits. Separate placements retain distinct identities even if they share a definition.

@@ -23,6 +23,10 @@ public:
 
 private:
 	void DrawPrompt(const FString& Prompt, float HeightFraction);
-	void DrawMeters(bool ShowFull);
+	void DrawMeters();
+	void DrawPack(const FVaultPage& Page);
+	FString PortraitPath;
+	UPROPERTY()
+	TObjectPtr<class UTexture2D> Portrait;
 	void DrawPage(const FVaultPage& Page);
 };

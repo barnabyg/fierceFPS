@@ -15,6 +15,8 @@ struct FVaultItem
 	UPROPERTY()
 	FString Description;
 	UPROPERTY()
+	FString Portrait;
+	UPROPERTY()
 	FString Mesh;
 	UPROPERTY()
 	FString HeldMesh;
@@ -90,6 +92,7 @@ public:
 	bool Consume(FName Item);
 	FVaultPage Page() const override;
 	void Select(int32 Delta) override;
+	void ChangeCategory(int32 Delta);
 	void Confirm() override;
 	void Cancel() override;
 
@@ -105,5 +108,7 @@ private:
 	float Progress = 0;
 	int32 Selected = 0;
 	int32 Leaf = INDEX_NONE;
+	FString CategoryFilter;
+	TArray<int32> VisibleStacks() const;
 	void ConsumeAt(int32 Index);
 };
