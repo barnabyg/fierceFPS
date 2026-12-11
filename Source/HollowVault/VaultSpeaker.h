@@ -65,6 +65,7 @@ public:
 	AVaultSpeaker();
 	void SetUpMara();
 	void DressBellTender();
+	void DressFerryman();
 	void Tick(float DeltaSeconds) override;
 	FVaultOffer Offer() const override;
 	void Use(APawn& User) override;

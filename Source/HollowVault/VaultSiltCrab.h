@@ -1,0 +1,48 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "VaultSiltCrab.generated.h"
+
+UCLASS()
+class AVaultSiltCrab : public AActor
+{
+	GENERATED_BODY()
+public:
+	AVaultSiltCrab();
+	void BeginPlay() override;
+	void Tick(float Delta) override;
+
+private:
+	enum class EPhase
+	{
+		Guard,
+		Raise,
+		Snap,
+		Recover,
+		Fallen
+	};
+	EPhase Phase = EPhase::Guard;
+	float Age = 0;
+	bool bMissed = false;
+	FRotator HomeFacing;
+	UPROPERTY()
+	TObjectPtr<class UVaultVitality> Life;
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> Abdomen;
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> Shell;
+	UPROPERTY()
+	TArray<TObjectPtr<UStaticMeshComponent>> Claws;
+	UPROPERTY()
+	TObjectPtr<class USoundWave> Knock;
+	UPROPERTY()
+	TObjectPtr<class USoundWave> Snap;
+	UPROPERTY()
+	TObjectPtr<class USoundAttenuation> Range;
+	void Enter(EPhase Next);
+	void Pose();
+	bool GuardFront(int32 Stagger, const FVector& Attacker);
+	void React(int32 Remaining, int32 Stagger);
+	void RestoreEncounter(int32 Health);
+};

@@ -5,6 +5,7 @@ param(
     [string]$Tests = 'HollowVault',
     [switch]$CaptureHound,
     [switch]$CaptureRegistry,
+    [switch]$CaptureCrab,
     [switch]$CaptureCistern,
     [switch]$HoundRoom,
     [switch]$CombatRoom,
@@ -84,7 +85,8 @@ try {
         Tollhouse    = @{  }
         TradeBuy     = @{ Fixture = '-ResourceRoom' }
         TradeSale    = @{  }
-        Ferry        = @{  }
+        Crab         = @{ Capture = if ($CaptureCrab) { '-CaptureCrab' } }
+        Ferry        = @{ Capture = if ($CaptureCrab) { '-CaptureCrab' } }
         RouteDirect  = @{ Capture = if ($CaptureRoutes) { '-CaptureRoutes' } }
         Adventure    = @{  }
         Cistern      = @{ Fixture = '-ResourceRoom'; Capture = if ($CaptureCistern) { '-CaptureCistern' } }

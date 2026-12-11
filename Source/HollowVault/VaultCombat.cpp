@@ -142,7 +142,7 @@ void AVaultCharacter::Contact()
 		MeetEnemy(*Result.GetActor());
 	if (Target && Target->Deflect.IsBound() && Target->Deflect.Execute(Item->Stagger, GetActorLocation()))
 	{
-		Notice = FString::Printf(TEXT("%s   Shield held"), *Target->Label);
+		Notice = FString::Printf(TEXT("%s   %s"), *Target->Label, *Target->Deflection);
 		Cue(Chime, .78f);
 	}
 	else if (Target && Target->Hit(bPower ? Item->PowerDamage : Item->QuickDamage, Item->Stagger, *this))

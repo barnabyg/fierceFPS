@@ -1,4 +1,5 @@
 #include "VaultFerry.h"
+#include "VaultSiltCrab.h"
 #include "VaultStonework.h"
 #include "VaultFloodedLock.h"
 #include "VaultDoor.h"
@@ -26,6 +27,10 @@ void BuildFerryGrave(const FVaultStonework& Stonework)
 			Stonework.Piece(Stonework.Cube, {2250. + Side * Beam, Y, -32}, {15, 15, 103}, Stonework.Timber,
 			                FRotator(-21. * Side, 0, 0));
 	}
+	auto* Strakes = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Crab/WreckStrakes.WreckStrakes"));
+	auto* Hull = Stonework.Piece(Strakes, {2250, -3100, -67}, {100, 100, 100}, Stonework.Timber);
+	// The surviving ribs carry the collision. Splintered planks do not catch the capsule.
+	Hull->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	for (int Board = -2; Board <= 2; ++Board)
 		Stonework.Box({2236. + Board * 29, -3630, -65}, {2263. + Board * 29, -2585, -57}, Stonework.Timber);
 	Stonework.Box({2133, -2660, -57}, {2144, -2610, -8}, Stonework.Timber);
@@ -33,10 +38,11 @@ void BuildFerryGrave(const FVaultStonework& Stonework)
 	Stonework.Box({2115, -2660, -8}, {2385, -2610, 0}, Stonework.Timber);
 	Stonework.Piece(Stonework.Cylinder, {2346, -2645, 2}, {7, 7, 4}, Stonework.Bronze);
 	Stonework.Sign({2470, -3882, 187}, TEXT("FERRY GRAVE"), 29);
-	Stonework.Light({2300, -3520, 164}, {1, .65f, .36f}, 4800, 970);
+	Stonework.Light({2340, -3440, 108}, {1, .65f, .36f}, 4800, 970);
 	Stonework.Light({2230, -2730, 151}, {.60f, .78f, .89f}, 4200, 800);
 	auto& World = *Stonework.Room.GetWorld();
 	auto* Tor = World.SpawnActor<AVaultSpeaker>(FVector(2250, -3680, -80), FRotator(0, 90, 0));
+	Tor->DressFerryman();
 	Tor->Conversation = {TEXT("Tor"),
 	                     {{TEXT("Greeting"),
 	                       {TEXT("I was the ferryman. The bell never answered our last crossing. Ivar tied "
@@ -47,9 +53,8 @@ void BuildFerryGrave(const FVaultStonework& Stonework)
 	                             "The freight hatch past the bow opens back to Mara."),
 	                        {{TEXT("Ask about the crossing"), TEXT("Greeting")}}}}}};
 	// His split oar rests against the stern, its long blade visible from the lock.
-	Stonework.Piece(Stonework.Cylinder, {2322, -3693, 28}, {7, 7, 208}, Stonework.Timber,
-	                FRotator(-17, 0, 0));
-	Stonework.Piece(Stonework.Cube, {2284, -3693, 149}, {24, 5, 66}, Stonework.Timber, FRotator(-17, 0, 0));
+	Stonework.Piece(Stonework.Cylinder, {2322, -3693, 28}, {7, 7, 208}, Stonework.Timber, FRotator(17, 0, 0));
+	Stonework.Piece(Stonework.Cube, {2284, -3693, 149}, {24, 5, 66}, Stonework.Timber, FRotator(17, 0, 0));
 	auto* Roll = World.SpawnActor<AVaultPickup>(FVector(2250, -2635, 1), FRotator::ZeroRotator);
 	Roll->Configure({TEXT("FerryGrave.Roll"), TEXT("PassengerRoll"), 1});
 	auto* Fitting = World.SpawnActor<AVaultPickup>(FVector(2330, -2635, 1), FRotator::ZeroRotator);
@@ -60,6 +65,7 @@ void BuildFreightPassage(const FVaultStonework& Stonework)
 	// A former cargo ramp climbs from the bow into the freight corridor west of the Tollhouse.
 	Stonework.Box({1680, -2310, -150}, {1960, -2290, 410}, Stonework.Stone);
 	Stonework.Box({2220, -2310, -150}, {2980, -2290, 410}, Stonework.Stone);
+	Stonework.Box({1960, -2310, 310}, {2220, -2290, 410}, Stonework.Timber);
 	for (int Tread = 0; Tread < 4; ++Tread)
 	{
 		const double Y = -2490. + 45 * Tread;
@@ -96,12 +102,22 @@ void BuildFerryRoute(const FVaultStonework& Stonework)
 	Stonework.Box({3950, -3890, -150}, {3970, -2290, 410}, Stonework.Stone);
 	Stonework.Box({3420, -3910, -150}, {3970, -3890, 410}, Stonework.Stone);
 	Stonework.Box({3420, -3890, 410}, {3970, -2310, 435}, Stonework.Stone);
+	// The intake's winding drum hangs in bearings on the overhead timber frame.
+	auto* Drum = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Crab/LockWindlass.LockWindlass"));
+	Stonework.Piece(Drum, {3660, -2800, 317}, {125, 125, 125}, Stonework.Iron, FRotator(0, 0, 90));
+	for (double Y : {-2890., -2710.})
+	{
+		Stonework.Box({3425, Y - 8, 0}, {3447, Y + 8, 292}, Stonework.Timber);
+		Stonework.Box({3910, Y - 8, 0}, {3932, Y + 8, 292}, Stonework.Timber);
+		Stonework.Box({3424, Y - 9, 277}, {3933, Y + 9, 297}, Stonework.Timber);
+		Stonework.Box({3644, Y - 11, 294}, {3676, Y + 11, 330}, Stonework.Iron);
+	}
 	Stonework.Inscription(
 	    {3870, -2460, 140}, {15, 105, 71}, Stonework.Timber, TEXT("lock marks"),
 	    TEXT("The brass stripes mark the falling water. Shut the intake first. When the middle "
 	         "stripe shows, open the outfall. The gate to the lower towpath rises at low water."));
 	Stonework.Box({3878, -2495, 0}, {3898, -2425, 153}, Stonework.Timber);
-	Stonework.Light({3700, -2490, 278}, {.42f, .70f, .85f}, 3600, 760);
+	Stonework.Light({3580, -2660, 185}, {.51f, .76f, .85f}, 3800, 760);
 	// Coping and ferry gate keep the player on the bank until the lower towpath drains.
 	Stonework.Box({2980, -3910, -160}, {3420, -2290, -145}, Stonework.Stone);
 	Stonework.Box({2980, -2310, -150}, {3620, -2290, 410}, Stonework.Stone);
@@ -125,6 +141,7 @@ void BuildFerryRoute(const FVaultStonework& Stonework)
 	Stonework.Box({2980, -3670, -145}, {3280, -3390, -80}, Stonework.Floor);
 	Stonework.Light({3600, -3420, 265}, {.60f, .75f, .86f}, 4200, 900);
 	Stonework.Room.GetWorld()->SpawnActor<AVaultFloodedLock>()->Build(Stonework);
+	Stonework.Room.GetWorld()->SpawnActor<AVaultSiltCrab>(FVector(3750, -2800, 43), FRotator(0, 90, 0));
 	BuildFerryGrave(Stonework);
 	BuildFreightPassage(Stonework);
 }

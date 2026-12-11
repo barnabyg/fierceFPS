@@ -13,11 +13,21 @@ pwsh -File ./Scripts/Game.ps1 Play
 
 ## Flooded Lock and Ferry Grave
 
-From the Tollhouse, take the signed Flooded Lock doorway. The freight hatch in the west wall has its bar on the far side. Read the lock marks beside the water. Shut the intake wheel and look at the bronze gauge bands. Open the outfall wheel. As the water drops below the towpath, its timber gate lifts. Cross the lower walkway into the wreck.
+From the Tollhouse, take the signed Flooded Lock doorway. The freight hatch in the west wall has its bar on the far side. Read the lock marks beside the water. A Silt Crab crouches at the intake. Its brass-edged shell turns toward you and catches frontal blows. When the crab taps twice and raises the ivory pincer, step diagonally past it. The pincer snaps along its original heading. Aim at the amber gills beneath the lifted shell and strike with Sunbrand before the crab turns again. Shut the intake wheel and look at the bronze gauge bands. Open the outfall wheel. As the water drops below the towpath, its timber gate lifts. Cross the lower walkway into the wreck.
+
+![The intake windlass spans the bank above the wheel](FerryLock.jpg)
+
+![The Silt Crab raises its ivory pincer against a frontal cut](CrabRaised.jpg)
+
+![The missed snap lifts the shell above the amber gills](CrabFlank.jpg)
 
 Speak to Tor at the stern, ask about the roll and follow the deck to the bow seat. Pick up the oilskin roll and open it in the pack to read the twelve names. The bronze ferry fitting on the same seat is salvage. Follow the short cargo ramp past the bow, lift the freight hatch bar and walk back to Mara. The open hatch works in both directions.
 
-To check retry at the Bell Cistern checkpoint, return to the armoury and let its sentinel defeat you. Press Enter. The roll should be back on the bow seat, the water high and the freight hatch barred. The `HollowVault.Ferry` scenario makes this journey twice across a retry.
+![The split mast and torn sail mark the stranded ferry](FerryWreck.jpg)
+
+![Tor sits beside the oar in a belted oilskin](FerryTor.jpg)
+
+To check retry at the Bell Cistern checkpoint, return to the armoury and let its sentinel defeat you. Press Enter. The roll should be back on the bow seat, the water high, the crab guarding the intake again and the freight hatch barred. The `HollowVault.Ferry` scenario makes this journey twice across a retry.
 
 The player-controller scenario `HollowVault.Tollhouse` follows this walk from a new game. `HollowVault.RouteDirect` and `HollowVault.RouteChapel` cover both original journeys to departure.
 

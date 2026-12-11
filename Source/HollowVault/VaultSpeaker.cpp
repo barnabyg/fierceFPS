@@ -111,6 +111,18 @@ void AVaultSpeaker::DressBellTender()
 	Wear(Chest, TEXT("/Game/Registry/EddaVestment.EddaVestment"));
 	Wear(Neck, TEXT("/Game/Registry/EddaFillet.EddaFillet"));
 }
+void AVaultSpeaker::DressFerryman()
+{
+	MantleMesh->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Crab/Oilskin.Oilskin")));
+	HeadMesh->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Crab/FerrymanHead.FerrymanHead")));
+	auto* Hat = NewObject<UStaticMeshComponent>(this);
+	Hat->SetupAttachment(Neck);
+	Hat->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Crab/StormHat.StormHat")));
+	Hat->SetRelativeLocation({5, 0, 26});
+	Hat->SetRelativeRotation(FRotator(7, 0, 0));
+	Hat->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Hat->RegisterComponent();
+}
 void AVaultSpeaker::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);

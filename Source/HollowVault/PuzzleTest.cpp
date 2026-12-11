@@ -452,7 +452,7 @@ public:
 				Next = 0;
 				return false;
 			}
-			Test.TestTrue(TEXT("A wisp projectile reaches the exposed player"),
+			Test.TestTrue(*Step.Text ? Step.Text : TEXT("A wisp projectile reaches the exposed player"),
 			              HUD->Resources().Health < Health);
 			DeadlineDamage = 0;
 			Next = 0;
@@ -646,7 +646,9 @@ public:
 			Next += .5;
 			break;
 		case S::Capture:
-			if (FParse::Param(FCommandLine::Get(), TEXT("CaptureChapel")) ||
+			if ((FParse::Param(FCommandLine::Get(), TEXT("CaptureCrab")) &&
+			     FStringView(Step.Text).StartsWith(TEXT("Ferry"))) ||
+			    FParse::Param(FCommandLine::Get(), TEXT("CaptureChapel")) ||
 			    (FParse::Param(FCommandLine::Get(), TEXT("CaptureCistern")) &&
 			     FStringView(Step.Text).StartsWith(TEXT("Cistern"))) ||
 			    FParse::Param(FCommandLine::Get(), TEXT("CaptureRoutes")) ||

@@ -11,6 +11,8 @@ void QueueGreeting(FAutomationTestBase& Test);
 void QueueRetryVictory(FAutomationTestBase& Test);
 // From the Tollhouse entrance aisle (4000, -1390), recover the passenger roll and return there via the hatch.
 void QueueFerry(FAutomationTestBase& Test);
+// From the intake marks with Sunbrand drawn, evade the pincer and cut the flank.
+void QueueCrab(FAutomationTestBase& Test);
 // Fresh approach from camp, facing +X. Ends inside the solved seal.
 void QueueApproach(FAutomationTestBase& Test);
 // From the cistern landing with Sunbrand drawn. Evade, counterattack and inspect the award.

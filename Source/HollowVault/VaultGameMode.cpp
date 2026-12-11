@@ -90,6 +90,7 @@ void AVaultGameMode::InitGame(const FString& MapName, const FString& Options, FS
 		Exposure->Settings.AutoExposureBias = -1.5f;
 		GetWorld()->SpawnActor<AVaultSpeaker>(FVector(160, 0, 0), FRotator(0, 180, 0));
 		auto* Tor = GetWorld()->SpawnActor<AVaultSpeaker>(FVector(0, 150, 0), FRotator(0, -90, 0));
+		Tor->DressFerryman();
 		Tor->Conversation = {
 		    TEXT("Tor"),
 		    {{TEXT("Greeting"),
