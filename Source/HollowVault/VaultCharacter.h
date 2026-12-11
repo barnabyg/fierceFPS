@@ -82,7 +82,7 @@ private:
 	TObjectPtr<USoundBase> Chime;
 	UPROPERTY()
 	TObjectPtr<USoundBase> Bruise;
-	static constexpr float PowerTime = .48f;
+	float PowerTime = .48f;
 	float Charge = -1;
 	bool bBlocking = false;
 	bool bPower = false;
@@ -91,14 +91,8 @@ private:
 	float GuardImpact = 0;
 	float GuardPose = 0;
 	float Windup = 0;
-	float ImpactTime() const
-	{
-		return bPower ? .25f : .16f;
-	}
-	float FinishTime() const
-	{
-		return bPower ? .68f : .44f;
-	}
+	float ImpactTime = 0;
+	float FinishTime = 0;
 	void Strike();
 	void Contact();
 	float Elapsed = -1;

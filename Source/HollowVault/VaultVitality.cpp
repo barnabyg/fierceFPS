@@ -43,7 +43,7 @@ void AVaultEffigy::BeginPlay()
 	Super::BeginPlay();
 	FindComponentByClass<UVaultVitality>()->OnHit.AddUObject(this, &AVaultEffigy::Answer);
 }
-void AVaultEffigy::Answer(int32 Remaining)
+void AVaultEffigy::Answer(int32 Remaining, int32)
 {
 	if (Remaining == 0)
 	{

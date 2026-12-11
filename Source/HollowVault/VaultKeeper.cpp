@@ -85,8 +85,9 @@ void AVaultKeeper::Enter(EPhase Next)
 	if (Next == EPhase::Warn)
 		Call(WarningSound, .8f);
 }
-void AVaultKeeper::React(int32 Remaining)
+void AVaultKeeper::React(int32 Remaining, int32 Stagger)
 {
+	RecoilStrength = FMath::Clamp(Stagger / 2.f, 0.f, 2.f);
 	Flinch = .34f;
 	if (Remaining)
 		return;
@@ -195,7 +196,7 @@ void AVaultKeeper::Pose(float Delta)
 	Lift = FMath::FInterpConstantTo(Lift, Phase == EPhase::Sleep || Phase == EPhase::Return ? 0.f : 1.f,
 	                                Delta, 1.f);
 	const float Fall = Phase == EPhase::Fallen ? FMath::SmoothStep(0.f, 1.4f, Age) : 0;
-	const float Recoil = FMath::Sin(PI * Flinch / .34f);
+	const float Recoil = FMath::Sin(PI * Flinch / .34f) * RecoilStrength;
 	const float Wind =
 	    Phase == EPhase::Warn ? FMath::Clamp(Age / FMath::Max(Form.Warning, .01f), 0.f, 1.f) : 0;
 	const float Swing =

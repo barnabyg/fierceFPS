@@ -1,6 +1,7 @@
 """Render the camp and treasury FBX props as transparent inventory portraits."""
 
 import math
+import sys
 from pathlib import Path
 
 import bpy
@@ -73,7 +74,10 @@ def portrait(name, view, roll):
     bpy.ops.render.render(write_still=True)
 
 
-portrait("FieldBook", (0.45, -0.68, 1), -16)
-portrait("Flask", (0.4, -1, 0.32), -8)
-portrait("Sunbrand", (0, -0.48, 1), -36)
-portrait("Namesake", (-1, -0.3, 0.28), 0)
+if "--dagger" in sys.argv:
+    portrait("Dagger", (0, -0.45, 1), -38)
+else:
+    portrait("FieldBook", (0.45, -0.68, 1), -16)
+    portrait("Flask", (0.4, -1, 0.32), -8)
+    portrait("Sunbrand", (0, -0.48, 1), -36)
+    portrait("Namesake", (-1, -0.3, 0.28), 0)

@@ -71,7 +71,8 @@ private:
 	UPROPERTY()
 	TObjectPtr<class USoundAttenuation> Range;
 	void Enter(EPhase Next);
-	void React(int32 Remaining);
+	float RecoilStrength = 1;
+	void React(int32 Remaining, int32 Stagger);
 	void Pose(float Delta);
 	UPROPERTY()
 	TObjectPtr<class USoundWave> WakeSound;

@@ -42,6 +42,7 @@ void AVaultHUD::DrawPack(const FVaultPage& Page)
 		Line(Edge, 518, Edge + 12 * Inward, 506, Rule);
 	}
 	Label(Page.Title, 30, 18, 2.65f, Paper, 365);
+	Label(TEXT("Main hand   ") + Pack.MainHand, 246, 27, 1.f, Gold, 265);
 	const auto Vitals = Resources();
 	auto Meter = [&](const FString& Name, float Value, int32 L, FLinearColor Fill) {
 		Label(Name, L, 27, .95f, Muted, 93);
@@ -129,10 +130,12 @@ void AVaultHUD::DrawPack(const FVaultPage& Page)
 				Current = Candidate;
 		}
 		Lines.Add(Current);
-		const float Fit = FMath::Min(1.f, 64.f / (19 * Lines.Num()));
+		const float Fit = FMath::Min(1.f, (Pack.Comparison.IsEmpty() ? 64.f : 43.f) / (19 * Lines.Num()));
 		for (int32 I = 0; I < Lines.Num(); ++I)
 			Label(Lines[I], 422, 367 + 19 * Fit * I, 1.06f * Fit, Paper, 446);
-		Label(Pack.Attribute, 422, 436, 1, Gold, 446);
+		if (!Pack.Comparison.IsEmpty())
+			Label(Pack.Comparison, 422, 436, .95f, Muted, 446);
+		Label(Pack.Attribute, 422, Pack.Comparison.IsEmpty() ? 436 : 415, 1, Gold, 446);
 	}
 	auto Binding = [&](float L, const FString& Keys, const FString& Action, FLinearColor Tint) {
 		const float W = Width(Keys, .9f) + 18;

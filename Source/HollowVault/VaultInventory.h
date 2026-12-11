@@ -4,6 +4,13 @@
 #include "VaultMenu.h"
 #include "VaultInventory.generated.h"
 
+UENUM()
+enum class EVaultGesture : uint8
+{
+	Cut,
+	Thrust
+};
+
 USTRUCT()
 struct FVaultItem
 {
@@ -36,6 +43,20 @@ struct FVaultItem
 	float GestureScale = 1;
 	UPROPERTY()
 	float ActionReach = 215;
+	UPROPERTY()
+	EVaultGesture Gesture = EVaultGesture::Cut;
+	UPROPERTY()
+	float ChargeTime = .48f;
+	UPROPERTY()
+	float QuickImpact = .16f;
+	UPROPERTY()
+	float QuickRecovery = .28f;
+	UPROPERTY()
+	float PowerImpact = .25f;
+	UPROPERTY()
+	float PowerRecovery = .43f;
+	UPROPERTY()
+	int32 Stagger = 2;
 	UPROPERTY()
 	TArray<FString> Pages;
 	UPROPERTY()

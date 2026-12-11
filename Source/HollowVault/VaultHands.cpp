@@ -62,12 +62,27 @@ void AVaultCharacter::CalcCamera(float Delta, FMinimalViewInfo& View)
 	const float Guard = GuardPose * Scale;
 	// Each cut travels through contact to a different exit, then settles back to ready.
 	// Charge and the opening of the power cut share the same raised pose.
-	const FVector Raised(6, -4, 11);
-	const FRotator RaisedAngle(-21, -13, -12);
+	const bool bThrust = Item && Item->Gesture == EVaultGesture::Thrust;
+	const FVector Raised = bThrust ? FVector(-8, 2, 4) : FVector(6, -4, 11);
+	const FRotator RaisedAngle = bThrust ? FRotator(-27, -9, -14) : FRotator(-21, -13, -12);
 	FVector Cut = Raised * Windup;
 	FRotator Wrist = RaisedAngle * Windup;
 	float Balance = Windup;
-	if (Elapsed >= 0)
+	if (Elapsed >= 0 && bThrust)
+	{
+		const float Lead = ImpactTime * .22f;
+		const float Prepare = FMath::SmoothStep(0.f, Lead, Elapsed);
+		const float Extend = FMath::SmoothStep(Lead, ImpactTime, Elapsed);
+		const float Return = 1.f - FMath::SmoothStep(ImpactTime, FinishTime, Elapsed);
+		const float ReachAmount = bPower ? 1.22f : 1.f;
+		Cut = FMath::Lerp(Raised * FMath::Max(Windup, Prepare), FVector(23, -17, 9) * ReachAmount, Extend) *
+		      Return;
+		Wrist =
+		    (RaisedAngle * (FMath::Max(Windup, Prepare) * (1 - Extend)) + FRotator(-41, -10, -19) * Extend) *
+		    Return;
+		Balance = -Extend * Return;
+	}
+	else if (Elapsed >= 0)
 	{
 		const FVector Start = bPower ? Raised : bBackhand ? FVector(-2, -19, -4) : FVector(-4, 5, 5);
 		const FRotator Cock = bPower      ? RaisedAngle
@@ -85,12 +100,12 @@ void AVaultCharacter::CalcCamera(float Delta, FMinimalViewInfo& View)
 		const FRotator End = bPower      ? FRotator(58, -28, -58)
 		                     : bBackhand ? FRotator(-22, 32, 47)
 		                                 : FRotator(30, -47, -67);
-		const float Lead = ImpactTime() * (bPower ? .16f : .31f);
-		const float Follow = ImpactTime() + (bPower ? .095f : .07f);
+		const float Lead = ImpactTime * (bPower ? .16f : .31f);
+		const float Follow = ImpactTime + (bPower ? .095f : .07f);
 		const float Prepare = FMath::SmoothStep(0.f, Lead, Elapsed);
-		const float Hit = FMath::SmoothStep(Lead, ImpactTime(), Elapsed);
-		const float Carry = FMath::SmoothStep(ImpactTime(), Follow, Elapsed);
-		const float Return = 1 - FMath::SmoothStep(Follow, FinishTime(), Elapsed);
+		const float Hit = FMath::SmoothStep(Lead, ImpactTime, Elapsed);
+		const float Carry = FMath::SmoothStep(ImpactTime, Follow, Elapsed);
+		const float Return = 1 - FMath::SmoothStep(Follow, FinishTime, Elapsed);
 		const float A = Prepare * (1 - Hit) * Return, B = Hit * (1 - Carry) * Return, C = Carry * Return;
 		Cut = Cut * (1 - Prepare) + Start * A + Through * B + Exit * C;
 		Wrist = Wrist * (1 - Prepare) + Cock * A + Edge * B + End * C;

@@ -57,8 +57,6 @@ void AVaultCharacter::SetupPlayerInputComponent(UInputComponent* Input)
 void AVaultCharacter::BeginPlay()
 {
 	Super::BeginPlay();
-	if (FParse::Param(FCommandLine::Get(), TEXT("CombatRoom")))
-		Inventory->Collect({TEXT("Fixture.Sun"), TEXT("Sword"), 1});
 	if (FParse::Param(FCommandLine::Get(), TEXT("ResourceRoom")))
 		Inventory->Collect({TEXT("Fixture.Tonics"), TEXT("Potion"), 2});
 }
