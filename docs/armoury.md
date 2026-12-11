@@ -1,0 +1,40 @@
+# The Collapsed Armoury
+
+From the repository root on a Windows machine with the [game prerequisites](../README.md#play-on-windows), run
+
+```powershell
+pwsh -File ./Scripts/Game.ps1 Play -ArmouryRoom
+```
+
+At the lantern, listen for the pair of iron knocks around the corner. Take Sunbrand from the entrance bench with E and press R to draw it. Follow the aisle around the bend to the forge. The Oathbound Sentinel stands watch beside the barred equipment rack. Aim at the grille to read its lock.
+
+Try a quick cut against the raised shield. Listen for the ring and look for **Shield held**. Step within striking distance. When the mace rises overhead, hold right mouse or step back. The mace sweeps down and the shield drops away. Release block and tap left mouse while the sentinel recovers. Three well-timed Sunbrand cuts win the fight. Check Tab for 40 XP, walk through the raised grille and double back past the forge to check that the rack stays open.
+
+Take the **Hand axe** from the left end of the rack with E. In Tab, select the axe with Down. Its portrait shows the bearded iron head. Compare its 3 stagger and 26 stamina per quick swing with Sunbrand's 2 stagger and 20 stamina.
+
+The practice room has a fresh sentinel through the doorway beyond the rack. Leave Sunbrand drawn and approach until a quick cut rings against the raised shield. Stay just outside the mace's reach, about 2 m from the sentinel. Select the axe in Tab, press E to equip, close Tab and press R to draw. From the same spot, tap left mouse. The axe takes a wider swing and lands in 0.29 s. The shield drops and the sentinel twists sideways. Sunbrand lands in 0.16 s. The axe needs another 0.52 s to recover from contact, compared with 0.28 s for Sunbrand. Switch back to Sunbrand and try the guard again when the shield rises. Relaunch with the same command to reset both fights.
+
+![Hand axe portrait and Sunbrand comparison](armoury-AxeComparison.jpg)
+
+![Axe drawn against the raised shield](armoury-AxeReady.jpg)
+
+![Shield lowered after an axe hit](armoury-AxeOpening.jpg)
+
+## Compare the shield and weapon block
+
+Use the armoury launch command above. After the grille rises, take the **Round shield** from the middle of the rack. In the practice room a **Cistern dagger** lies at the right end. Take it for the weapon swap.
+
+1. In Tab select the shield and press E. Check that **Main hand** reads **Sunbrand** and **Off hand** reads **Round shield**. Equip the dagger, check both slots, then equip Sunbrand again. Close the pack and draw with R.
+2. Approach the practice sentinel with full stamina. Hold right mouse as the mace rises. The shield rises into view and kicks back when the mace lands. Health stays at 100 and stamina falls to 94.
+3. Step out of reach and open Tab. Use E on the selected shield to unequip it. With Sunbrand still drawn, return at full stamina and hold right mouse for the same overhead swing. Sunbrand catches the blow. Health stays at 100 and stamina falls to 85.
+4. The practice checkpoint just inside the sparring area records both slots and the resources you bring in. If you fall, press Enter and check the restored equipment in Tab.
+
+![The pack shows the shield and Sunbrand in separate slots](armoury-ShieldPack.jpg)
+
+![The shield raised against the incoming mace](armoury-ShieldGuard.jpg)
+
+![Impact pushes the shield and glove back and leaves 94 stamina](armoury-ShieldRecoil.jpg)
+
+The adventure uses the same shield and axe rewards. The extra sparring partner, spare dagger and sparring checkpoint belong to the practice room.
+
+The Blender source in `Scripts/CarveArmoury.py` generates the articulated armour, shield, flanged mace, forge, grille and the two synthesised iron cues. The meshes use the vault's existing iron, bronze, hide, oak and stone materials. `HollowVault.Sentinel` checks the fight, XP, rack pickup and weapon comparison through player controls. The axe meshes come from `Scripts/CarveAxe.py`. The round shield mesh comes from `Scripts/CarveShield.py`. Both pack portraits are renders of the rack meshes.

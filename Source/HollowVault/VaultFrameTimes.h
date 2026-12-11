@@ -23,14 +23,14 @@ public:
 		Previous = Now;
 	}
 
-	void Report(FAutomationTestBase& Test) const
+	void Report(FAutomationTestBase& Test, const TCHAR* Series = TEXT("VaultFrame")) const
 	{
 		if (!bEnabled)
 			return;
 		Test.TestTrue(TEXT("One wall-clock interval per consecutive game frame"),
 		              bContinuous && !Samples.IsEmpty());
 		for (const auto& Interval : Samples)
-			UE_LOG(LogTemp, Display, TEXT("VaultFrame %d %.6f"), Interval.Stage, Interval.Milliseconds);
+			UE_LOG(LogTemp, Display, TEXT("%s %d %.6f"), Series, Interval.Stage, Interval.Milliseconds);
 	}
 
 private:

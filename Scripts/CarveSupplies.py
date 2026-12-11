@@ -79,7 +79,7 @@ def turn(profile, mat, along=False, sides=32):
     finish(mat, 0)
 
 
-def export(name):
+def export(name, keep=False):
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.join()
     bpy.context.object.name = name
@@ -91,7 +91,8 @@ def export(name):
         axis_up="Z",
         bake_space_transform=True,
     )
-    bpy.ops.object.delete()
+    if not keep:
+        bpy.ops.object.delete()
 
 
 for i in range(4):
@@ -142,6 +143,16 @@ turn([(19, 2.1), (22, 2.35)], "Oak")
 box(0, 7.1, 7.5, 3, 0.4, 3, "Bronze", 0.1, 0)
 export("Flask")
 
+# Chapel pilgrims wore their narrow, hexagonal phials on a cord.
+turn([(0, 4.2), (2, 6.1), (14, 6.1), (18, 3.2), (22, 2.7)], "Glaze", sides=6)
+for h, radius in [(0.3, 5.0), (3, 6.35), (13, 6.35), (20.5, 3.1)]:
+    turn([(h, radius), (h + 1.15, radius)], "Silver", sides=6)
+turn([(22, 2.3), (24.5, 3.1)], "Oak", sides=6)
+for angle in range(0, 360, 60):
+    theta = math.radians(angle)
+    box(6.1 * math.cos(theta), 6.1 * math.sin(theta), 8.6, 0.9, 0.9, 9, "Silver")
+export("RootPhial")
+
 # A stylised inventory silhouette with a pale ridge and a sun disc.
 box(-30, 0, 2.7, 3, 19, 3, "Bronze", 0.65)
 for y in (-9, 9):
@@ -170,3 +181,38 @@ bpy.context.collection.objects.link(obj)
 bpy.context.view_layer.objects.active = obj
 finish("Silver", 0)
 export("Sunbrand")
+
+# The cistern watch carried a short leaf blade with a dark grip and copper rings.
+turn([(-10, 1.3), (-9, 2.2), (-7, 1.55), (6, 1.55)], "Hide", True)
+for x in (-9, -7, -3, 1, 5):
+    turn([(x, 1.7), (x + 0.6, 1.8)], "Bronze", True)
+turn([(6, 2), (7, 3.1), (8, 2.4)], "Bronze", True)
+box(7, 0, 2.7, 2.3, 10, 2.5, "Bronze", 0.55, -12)
+verts = []
+for x, width, thickness in [
+    (8, 1.8, 0.72),
+    (13, 2.8, 0.83),
+    (19, 2.5, 0.64),
+    (36, 0.04, 0.03),
+]:
+    verts.extend(
+        (x / 100, y / 100, (2.7 + z) / 100)
+        for y, z in [(width, 0), (0, thickness), (-width, 0), (0, -thickness)]
+    )
+faces = [(0, 1, 2, 3), (12, 13, 14, 15)]
+for j in (0, 4, 8):
+    for i in range(4):
+        a, b = j + i, j + (i + 1) % 4
+        faces.append((a, b, b + 4, a + 4))
+mesh = bpy.data.meshes.new("Dagger blade")
+mesh.from_pydata(verts, [], faces)
+obj = bpy.data.objects.new("Dagger blade", mesh)
+bpy.context.collection.objects.link(obj)
+bpy.context.view_layer.objects.active = obj
+finish("Silver", 0)
+export("Dagger", keep=True)
+# Rotate the flat table prop into the glove frame with the grip at the origin.
+for vert in bpy.context.object.data.vertices:
+    x, y, z = vert.co
+    vert.co = (0.027 - z, y, x)
+export("HeldDagger")

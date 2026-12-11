@@ -10,14 +10,34 @@ Press Tab at the entrance. The pack should be empty. Close it with Escape, walk 
 
 Close the pack, take the journal with E and press E again without moving. Collect the red flask and the silver sword. Each should vanish as you take it. Tab should show one of each. Use Up and Down to inspect the descriptions and revisit the journal clue. Escape or Tab should restore walking, looking and interaction. Inventory inspection does not pause the simulation.
 
-When wounded, select Rowan tonic and press E or Enter. One dose leaves the selected stack only when health increases. See the [damage fixture](resources.md) for a repeatable check. To make another healing item, set `Healing` to the number of points per dose and leave `Pages` empty. Readable pages take priority.
+When wounded, select Rowan tonic and press E or Enter. One dose leaves the selected stack only when health increases. See the [damage fixture](resources.md) for a repeatable check. To make another healing item, set `Healing` to the number of points per dose and leave `Pages` empty. For a stamina provision, set `StaminaRestore` to the amount per dose. Set `bStackable=True` to combine separate pickups of that definition in one pack row. Readable pages take priority.
+
+## Level increases
+
+To review both rewards and retry, use the Windows prerequisites above. From the repository root run
+
+```powershell
+pwsh -File ./Scripts/Game.ps1 Play -ResourceRoom
+```
+
+1. Open Tab at camp. Expect level 1, zero XP and zero choices. Close the pack, take Sunbrand and draw it with R.
+2. Solve the mural by turning the left stone once, the centre three times and the right once. A brief level 2 notice appears. Leave the choice unspent. Trying a solved stone again leaves the reward unchanged.
+3. Walk through the seal and defeat the keeper. The final hit opens the treasury and shows the level 3 notice. Movement and combat stay available. Open Tab and check for two choices and the XP cap.
+4. Press 1 to increase maximum health to 110. Drink a tonic to heal into the extra capacity. Close Tab, reopen it and press 2 to increase maximum stamina to 110. After both choices are spent, reopening the pack and pressing either key leaves the maxima at 110.
+5. Close the pack and press H four times. The resource fixture supplies two tonics and the H key deals 30 damage per press. Press Enter to retry. Expect the mural reward and its pending choice, both maxima at 100, a live keeper and a locked treasury. Defeat the keeper again to regain the second choice.
+
+Each award has a stable discovery or encounter ID. The character grants it once per checkpoint history. Each 100 XP earns one increase, up to level 3.
 
 ## Add an item
+
+The Tab menu displays both equipment slots, health and stamina above the pack. In Equipment, use E on the round shield to equip or remove it. Changing the main hand preserves the off hand. The selected item's portrait, description and attributes appear on the right. Use Left and Right to cycle through the categories you carry, then Up and Down to choose a stack. E or Enter performs the available action. Returning from a book keeps its category and selection.
+
+For a new portrait, set the item's optional `Portrait` to a transparent texture asset path. Items without a portrait use the compass engraving. The four original portraits use the same models as the world pickups. After generating the FBX files with CarveSupplies.py and CarveTreasury.py, run Scripts/PackPortraits.py in Blender from the repository root and Scripts/ImportPackPortraits.py with the Unreal Python commandlet.
 
 1. Put a static mesh under `Content/Supplies`. Use centimetres and a pivot at the base. The packaging settings cook this directory because the catalogue resolves meshes by path.
 2. Add a unique `+Items` line in the VaultInventory section of `Config/DefaultGame.ini`. Set the definition ID, player-facing label, description and mesh object path. Keep descriptions short enough to read alongside six rows. To try a variant, copy the tonic definition with a new ID and label.
 3. In `AVaultGameMode::BuildAntechamber`, place a stack with the Supply helper. For example, `Supply({TEXT("Camp.Reserve"), TEXT("Potion"), 2}, {55, 15, 78});` puts two doses in one stack at the right end of the table. The offset is relative to the table base. Replace Potion with the variant ID to use the new definition. Keep the first ID unique and stable across edits. Separate placements retain distinct identities even if they share a definition.
-4. Relaunch and collect the new pickup. Expect its own row and quantity. The pickup transfers its instance, definition ID and quantity to the character's inventory. The catalogue remains unchanged.
+4. Relaunch and collect the new pickup. Expect its own row and quantity unless the definition is stackable. A stackable pickup increases the existing row’s quantity. The pickup transfers its instance, definition ID and quantity to the character's inventory. The catalogue remains unchanged.
 
 For equipment, set the optional [held model](equipment.md) on the definition.
 

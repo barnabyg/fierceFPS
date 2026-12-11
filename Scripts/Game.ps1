@@ -3,7 +3,14 @@ param(
     [ValidateSet('Play', 'Test', 'Package', 'Verify')] [string]$Action = 'Play',
     [string]$UE = $(if ($env:UE_ROOT) { $env:UE_ROOT } else { 'C:/Program Files/Epic Games/UE_5.8' }),
     [string]$Tests = 'HollowVault',
+    [switch]$CaptureHound,
+    [switch]$CaptureCistern,
+    [switch]$HoundRoom,
     [switch]$CombatRoom,
+    [switch]$ArmouryRoom,
+    [switch]$ChapelRoom,
+    [switch]$CaptureChapel,
+    [switch]$CaptureArmoury,
     [switch]$CaptureCombat,
     [switch]$TreasuryRoom,
     [switch]$CaptureTreasury,
@@ -16,6 +23,7 @@ param(
     [switch]$CaptureGuardian,
     [switch]$FrostKeeper,
     [switch]$CapturePuzzle,
+    [switch]$CaptureRoutes,
     [switch]$CaptureCamp,
     [switch]$CaptureInventory,
     [switch]$SampleBook,
@@ -54,21 +62,29 @@ try {
         Invoke-Step Analysis "$batch/Build.bat" @('HollowVaultEditor', 'Win64', 'Development', $project,
             '-WaitMutex', '-StaticAnalyzer=Default', '-StaticAnalyzerProjectOnly')
     }
-    if (@($CombatRoom, $TreasuryRoom, $ResourceRoom, $TraversalRoom, $InteractionRoom, $OpenVault, $DialogueRoom | Where-Object { $_ }).Count -gt 1) { throw "Choose one room" }
-    $room = if ($CombatRoom) { '-CombatRoom' } elseif ($TreasuryRoom) { '-TreasuryRoom' } elseif ($ResourceRoom) { '-ResourceRoom' } elseif ($DialogueRoom) { '-DialogueRoom' } elseif ($InteractionRoom) { '-InteractionRoom' } elseif ($TraversalRoom) { '-TraversalRoom' } elseif ($OpenVault) { '-OpenVault' }
+    if (@($HoundRoom, $ArmouryRoom, $ChapelRoom, $CombatRoom, $TreasuryRoom, $ResourceRoom, $TraversalRoom, $InteractionRoom, $OpenVault, $DialogueRoom | Where-Object { $_ }).Count -gt 1) { throw "Choose one room" }
+    $room = if ($HoundRoom) { '-HoundRoom' } elseif ($ArmouryRoom) { '-ArmouryRoom' } elseif ($ChapelRoom) { '-ChapelRoom' } elseif ($CombatRoom) { '-CombatRoom' } elseif ($TreasuryRoom) { '-TreasuryRoom' } elseif ($ResourceRoom) { '-ResourceRoom' } elseif ($DialogueRoom) { '-DialogueRoom' } elseif ($InteractionRoom) { '-InteractionRoom' } elseif ($TraversalRoom) { '-TraversalRoom' } elseif ($OpenVault) { '-OpenVault' }
     if ($Action -eq 'Play') {
         if ($FrostKeeper) { $room += " -FrostKeeper" }
         if ($SampleBook) { $room += " -SampleBook" }
         Start-Process "$editor.exe" -WorkingDirectory $root -ArgumentList """$project"" -game -windowed $room"
     }
     $cases = [ordered]@{
+        Sentinel     = @{ Fixture = '-ArmouryRoom'; Capture = if ($CaptureArmoury) { '-CaptureArmoury' } }
         Traversal    = @{ Fixture = '-TraversalRoom'; Capture = if ($CaptureTraversal) { '-CaptureTraversal' } }
         Interaction  = @{ Fixture = '-InteractionRoom'; Capture = if ($CaptureInteractions) { '-CaptureInteractions' } }
         Architecture = @{ Fixture = '-OpenVault'; Capture = if ($CaptureArchitecture) { '-CaptureArchitecture' } }
         Gate         = @{  }
+        Progression  = @{ Fixture = '-ResourceRoom'; Capture = if ($CaptureGuardian) { '-CaptureGuardian' } }
         Puzzle       = @{ Capture = if ($CapturePuzzle) { '-CapturePuzzle' } }
+        Chapel       = @{ Fixture = '-ChapelRoom'; Capture = if ($CaptureChapel) { '-CaptureChapel' } }
+        RouteChapel  = @{ Capture = if ($CaptureRoutes) { '-CaptureRoutes' } }
+        RouteDirect  = @{ Capture = if ($CaptureRoutes) { '-CaptureRoutes' } }
         Adventure    = @{  }
+        Cistern      = @{ Fixture = '-ResourceRoom'; Capture = if ($CaptureCistern) { '-CaptureCistern' } }
+        Checkpoints  = @{  }
         Retry        = @{ Capture = if ($CaptureGuardian) { '-CaptureGuardian' } }
+        Hound        = @{ Fixture = '-HoundRoom'; Capture = if ($CaptureHound) { '-CaptureHound' } }
         Guardian     = @{ Capture = if ($CaptureGuardian) { '-CaptureGuardian' } }
         Keeper       = @{ Fixture = '-FrostKeeper' }
         Combat       = @{ Fixture = '-CombatRoom'; Capture = if ($CaptureCombat) { '-CaptureCombat' } }
@@ -86,14 +102,14 @@ try {
         $capture = $cases[$scenario].Capture
         $report = "$logs/$([guid]::NewGuid())"
         $render = if ($capture) {
-            $size = if ($scenario -eq 'Inventory') { '-ForceRes', '-ResX=2560', '-ResY=1440' } else { '-ResX=1280', '-ResY=720' }
+            $size = if ($scenario -in 'Inventory', 'Cistern', 'Hound') { '-ForceRes', '-ResX=2560', '-ResY=1440' } else { '-ResX=1280', '-ResY=720' }
             @($capture, '-RenderOffscreen', '-windowed') + $size
         }
         else { @('-nullrhi') }
         # Cooked builds omit the editor HTML report template. Require the named success event there.
         $export = if (!$packaged) { @("-ReportExportPath=$report") }
         # Record the offscreen mix in real time. Unreal otherwise mutes unfocused windows.
-        $timing = if ($capture -in '-CaptureCamp', '-CaptureCombat') {
+        $timing = if ($capture -in '-CaptureCamp', '-CaptureCombat', '-CaptureArmoury') {
             @('-AudioMixer', '-ini:Engine:[Audio]:UnfocusedVolumeMultiplier=1.0')
         }
         else { @('-nosound', '-UseFixedTimeStep', '-FPS=60') }
@@ -134,7 +150,7 @@ try {
         }
     }
     if ($Launch) {
-        Start-Process "$root/Saved/Package/Windows/HollowVault.exe" -WorkingDirectory $root -ArgumentList '-windowed -ResX=1280 -ResY=720'
+        Start-Process "$root/Saved/Package/Windows/HollowVault.exe" -WorkingDirectory $root -ArgumentList "-windowed -ResX=1280 -ResY=720 $room"
     }
     if ($ReviewVault -or $ReviewAdventure) {
         & "$PSScriptRoot/ReviewVault.ps1" -NoPlay:$NoPlay

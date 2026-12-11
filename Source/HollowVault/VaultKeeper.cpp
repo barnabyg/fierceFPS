@@ -20,6 +20,8 @@ AVaultKeeper::AVaultKeeper()
 	Hull->CanCharacterStepUpOn = ECB_No;
 	SetRootComponent(Hull);
 	Life = CreateDefaultSubobject<UVaultVitality>(TEXT("Life"));
+	Life->RewardSource = TEXT("Keeper");
+	Life->RewardXP = 100;
 	auto Part = [this](const TCHAR* Name, USceneComponent* Parent, const TCHAR* Asset) {
 		auto* Mesh = CreateDefaultSubobject<UStaticMeshComponent>(Name);
 		Mesh->SetupAttachment(Parent);
@@ -54,6 +56,7 @@ void AVaultKeeper::BeginPlay()
 	Approach = -GetActorForwardVector();
 	Life->Health = Form.Health;
 	Life->Label = Form.Label;
+	Life->OnCheckpointRestore.AddUObject(this, &AVaultKeeper::RestoreEncounter);
 	Life->OnHit.AddUObject(this, &AVaultKeeper::React);
 	Range = NewObject<USoundAttenuation>(this);
 	Range->Attenuation.bSpatialize = true;
@@ -62,14 +65,15 @@ void AVaultKeeper::BeginPlay()
 	Ember->SetLightColor(Form.Glow);
 	Pose(0);
 }
-void AVaultKeeper::ResetEncounter()
+void AVaultKeeper::RestoreEncounter(int32 RestoredHealth)
 {
-	if (Phase == EPhase::Fallen)
-		return;
+	const bool Alive = RestoredHealth > 0;
+	SetActorHiddenInGame(!Alive);
+	SetActorTickEnabled(Alive);
+	SetActorEnableCollision(Alive);
 	SetActorLocationAndRotation(Home, (-Approach).Rotation());
-	Life->Health = Form.Health;
 	Lift = Flinch = Breath = 0;
-	Enter(EPhase::Sleep);
+	Enter(Alive ? EPhase::Sleep : EPhase::Fallen);
 	Pose(0);
 }
 void AVaultKeeper::Call(USoundWave* Sound, float Volume)
@@ -85,8 +89,9 @@ void AVaultKeeper::Enter(EPhase Next)
 	if (Next == EPhase::Warn)
 		Call(WarningSound, .8f);
 }
-void AVaultKeeper::React(int32 Remaining)
+void AVaultKeeper::React(int32 Remaining, int32 Stagger)
 {
+	RecoilStrength = FMath::Clamp(Stagger / 2.f, 0.f, 2.f);
 	Flinch = .34f;
 	if (Remaining)
 		return;
@@ -130,7 +135,6 @@ void AVaultKeeper::Tick(float Delta)
 		Enter(EPhase::Return);
 	if (Inside && (Phase == EPhase::Sleep || Phase == EPhase::Return))
 	{
-		Hero->RememberSeal(*this, Home + Approach * (RetreatDistance + 100));
 		Enter(EPhase::Wake);
 	}
 	const FVector Position = GetActorLocation();
@@ -195,7 +199,7 @@ void AVaultKeeper::Pose(float Delta)
 	Lift = FMath::FInterpConstantTo(Lift, Phase == EPhase::Sleep || Phase == EPhase::Return ? 0.f : 1.f,
 	                                Delta, 1.f);
 	const float Fall = Phase == EPhase::Fallen ? FMath::SmoothStep(0.f, 1.4f, Age) : 0;
-	const float Recoil = FMath::Sin(PI * Flinch / .34f);
+	const float Recoil = FMath::Sin(PI * Flinch / .34f) * RecoilStrength;
 	const float Wind =
 	    Phase == EPhase::Warn ? FMath::Clamp(Age / FMath::Max(Form.Warning, .01f), 0.f, 1.f) : 0;
 	const float Swing =

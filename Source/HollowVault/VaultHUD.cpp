@@ -15,13 +15,14 @@ FVaultPage AVaultHUD::MenuPage() const
 FVaultMeters AVaultHUD::Resources() const
 {
 	if (auto* Hero = Cast<AVaultCharacter>(PlayerOwner->GetPawn()))
-		return {Hero->Health(), Hero->Stamina(), Hero->IsExhausted()};
+		return {Hero->Health(), Hero->Stamina(), Hero->IsExhausted(), Hero->Experience().MaxHealth,
+		        Hero->Experience().MaxStamina};
 	return {};
 }
 FString AVaultHUD::InteractionPrompt() const
 {
 	if (auto* Hero = Cast<AVaultCharacter>(PlayerOwner->GetPawn()); Hero && Hero->CanRetry())
-		return TEXT("[Enter] Retry from the seal");
+		return TEXT("[Enter] Retry from ") + Hero->CheckpointName();
 	if (Resources().Health == 0)
 		return TEXT("You have fallen");
 	if (auto* Hero = Cast<AVaultCharacter>(PlayerOwner->GetPawn()); Hero && Hero->HasMenu())
@@ -34,6 +35,11 @@ FString AVaultHUD::InteractionPrompt() const
 	return {};
 }
 
+FString AVaultHUD::LevelNotice() const
+{
+	const auto* Hero = Cast<AVaultCharacter>(PlayerOwner->GetPawn());
+	return Hero && !Hero->HasMenu() && !Hero->IsDefeated() ? Hero->LevelNotice() : FString();
+}
 FString AVaultHUD::CombatPrompt() const
 {
 	auto* Hero = Cast<AVaultCharacter>(PlayerOwner->GetPawn());
@@ -57,13 +63,18 @@ void AVaultHUD::DrawHUD()
 		DrawRect(FLinearColor(.015f, .012f, .01f, .90f), X - 236 * S, Y - 85 * S, 472 * S, 170 * S);
 		DrawRect(Gold, X - 236 * S, Y - 85 * S, 472 * S, S);
 		Center(TEXT("You have fallen"), -43, 2, Gold);
-		Center(TEXT("Retry restores your pack and leaves the seal open."), 1, 1, Ivory);
+		Center(TEXT("Retry restores the gear and progress you had here."), 1, 1, Ivory);
 		Center(InteractionPrompt(), 46, 1.25f, Gold);
 		return;
 	}
 	const auto Page = MenuPage();
+	if (Page.Pack)
+	{
+		DrawPack(Page);
+		return;
+	}
 	if (Page.Folio.IsEmpty())
-		DrawMeters(Page.bShowFullMeters);
+		DrawMeters();
 	if (!Page.Title.IsEmpty())
 	{
 		DrawPage(Page);
@@ -90,6 +101,7 @@ void AVaultHUD::DrawHUD()
 	         .9f * S);
 	DrawPrompt(InteractionPrompt(), .59f);
 	DrawPrompt(CombatPrompt(), .69f);
+	DrawPrompt(LevelNotice(), .22f);
 }
 void AVaultHUD::DrawPrompt(const FString& Prompt, float HeightFraction)
 {
@@ -103,14 +115,14 @@ void AVaultHUD::DrawPrompt(const FString& Prompt, float HeightFraction)
 	DrawRect(FLinearColor(0.015f, .012f, .01f, .76f), X - 10, Y - 5, Width + 20, Height + 10);
 	DrawText(Prompt, FLinearColor(1, .89f, .69f), X, Y, Font, Scale);
 }
-void AVaultHUD::DrawMeters(bool ShowFull)
+void AVaultHUD::DrawMeters()
 {
 	const auto Bars = Resources();
 	const float S = FMath::Min(Canvas->ClipX / 720.f, Canvas->ClipY / 540.f);
 	const float X = Canvas->ClipX - 178 * S;
 	float Y = Canvas->ClipY - 53 * S;
-	auto Meter = [&](const TCHAR* Label, float Value, FLinearColor Color) {
-		if (!ShowFull && Value >= 100)
+	auto Meter = [&](const TCHAR* Label, float Value, int32 Maximum, FLinearColor Color) {
+		if (Value >= Maximum)
 			return;
 		const FLinearColor Gold(.86f, .62f, .32f), Ink(.009f, .012f, .016f, .86f);
 		DrawRect(Ink, X - 8 * S, Y - 5 * S, 160 * S, 34 * S);
@@ -118,14 +130,14 @@ void AVaultHUD::DrawMeters(bool ShowFull)
 		DrawText(FString::FromInt(FMath::CeilToInt(Value)), FLinearColor::White, X + 117 * S, Y,
 		         GEngine->GetMediumFont(), S);
 		DrawRect(FLinearColor(.12f, .1f, .085f), X, Y + 18 * S, 144 * S, 6 * S);
-		DrawRect(Color, X, Y + 18 * S, 1.44f * Value * S, 6 * S);
-		DrawRect(Color * 1.45f, X, Y + 18 * S, 1.44f * Value * S, S);
+		DrawRect(Color, X, Y + 18 * S, 144 * S * Value / Maximum, 6 * S);
+		DrawRect(Color * 1.45f, X, Y + 18 * S, 144 * S * Value / Maximum, S);
 		for (float End : {X - 2 * S, X + 145 * S})
 			DrawRect(Gold, End, Y + 16 * S, S, 10 * S);
 		Y -= 37 * S;
 	};
-	Meter(TEXT("Health"), Bars.Health, FLinearColor(.69f, .055f, .043f));
-	Meter(Bars.bExhausted ? TEXT("Exhausted") : TEXT("Stamina"), Bars.Stamina,
+	Meter(TEXT("Health"), Bars.Health, Bars.MaxHealth, FLinearColor(.69f, .055f, .043f));
+	Meter(Bars.bExhausted ? TEXT("Exhausted") : TEXT("Stamina"), Bars.Stamina, Bars.MaxStamina,
 	      FLinearColor(.12f, .49f, .27f));
 }
 void AVaultHUD::DrawPage(const FVaultPage& Page)

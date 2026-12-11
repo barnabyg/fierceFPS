@@ -6,14 +6,14 @@ Use the Windows, Unreal 5.8.3 and Visual Studio prerequisites in the [README](..
 pwsh -File ./Scripts/Game.ps1 Play
 ```
 
-Open the first gate with E. Match the [mural](puzzle.md) by turning the left stone once, the middle three times and the right once. Stop just through the seal. Eight stone effigies flank the aisle beneath a bronze eclipse. Turn your head to locate the keeper's breathing.
+Open the first gate with E. Match the [mural](puzzle.md) by turning the left stone once, the middle three times and the right once. Walk through the cistern and across the bridge. Stop just inside the burial arch. Eight stone effigies flank the aisle beneath a bronze eclipse. Turn your head to locate the keeper's breathing.
 
 ![The keeper at rest beneath the eclipse](keeper-Burial.jpg)
 
 ## Try the encounter
 
 1. Step into the aisle. The mask rises and the keeper calls and glides towards you. Pass down one side and try the far gate. It stays shut and explains why. When the keeper raises its arms, stand in front once to see health fall by 20.
-2. Retreat through the seal. The keeper returns to its post. Go back for Sunbrand on the camp table. Press E to collect it, Tab to open the pack, select Sunbrand and press Enter to equip. Close the pack and press R to draw.
+2. Retreat to the bridge landing. The keeper returns to its post. Go back for Sunbrand on the camp table. Press E to collect it, Tab to open the pack, select Sunbrand and press Enter to equip. Close the pack and press R to draw.
 3. Return, face the mask and hold the right mouse button through the rising call. A successful block spends stamina and preserves health. Release the button. Aim at the chest, hold left until the power prompt and release. The mask should recoil and the hit should leave 45 health.
 4. Retreat again. The same wounded keeper should fall on the next power hit. Listen for the descending call and the gate sliding up. Cross into the [treasury](treasury.md), return and cross again. The gate stays open.
 
@@ -35,7 +35,7 @@ Place one `AVaultKeeper` per encounter, with its origin 116 cm above the floor a
 
 For the alternate encounter add `-FrostKeeper` to the Play command. The Form on `/Game/Keeper/BP_Frost` gives the same actor cold light, a higher voice, 65 health and 12 damage. Its first power hit leaves 20 health.
 
-RetreatDistance measures the safe boundary from the home position towards the entrance. Here the keeper sleeps at x = 38 m and wakes beyond x = 32 m. The centre of the passage at x = 31 m is safe for a checkpoint. Ordinary retreat preserves wounds. For a retry, restore the player outside the boundary and call `ResetEncounter()` on the existing actor. It restores the living keeper and cancels a pending sweep. Victory is terminal and releases the gate once.
+RetreatDistance measures the safe boundary from the home position towards the entrance. In the expanded adventure the keeper sleeps at x = 82 m and wakes beyond x = 76 m. The keeper approach checkpoint is at x = 75 m. Ordinary retreat preserves wounds. Retry restores the health recorded in each vitality component, then broadcasts its `OnCheckpointRestore(int32 RestoredHealth)` delegate. Encounters use that event to clear pending attacks and restore their resting or defeated presentation. The checkpoint separately restores the treasury gate.
 
 ## Verification
 
@@ -58,6 +58,6 @@ $ue = if ($env:UE_ROOT) { $env:UE_ROOT } else { 'C:/Program Files/Epic Games/UE_
 
 From the project root run `pwsh -File ./Scripts/Game.ps1 Play -FrostKeeper` to build and preview the alternate encounter. Close the game and open HollowVault.uproject in Unreal. Under Content → Keeper open BP_Barrow (normal adventure) or BP_Frost. In Class Defaults adjust Adventure Placement, then expand Form and change Glow or Voice. Compile, save and repeat the preview. The keeper should appear at the new position with the chosen light or voice. Omit the switch for BP_Barrow.
 
-These are data-only Actor Blueprints. The adventure builds its hall at runtime and spawns the selected Blueprint at its authored transform, then supplies its gate. The checked-in Frost variant exercises different presentation and encounter values in both editor and cooked tests. Keep the placement near (3800, 0, 116) cm on the clear aisle. Movement, timing and checkpoint rules remain native.
+These are data-only Actor Blueprints. The adventure builds its hall at runtime and spawns the selected Blueprint at its authored transform translated 44 m along X to the expanded burial hall, then supplies its gate. The checked-in Frost variant exercises different presentation and encounter values in both editor and cooked tests. Keep the placement near (3800, 0, 116) cm on the clear aisle. Movement, timing and checkpoint rules remain native.
 
 For a separate hand-built level drag a keeper Blueprint into the level, use its level transform and assign Gate on the instance. A Blueprint subclass of VaultDoor can call Configure from its construction script with a panel mesh, lift distance in centimetres and nonempty lock message. The main adventure still uses its own generated gate.

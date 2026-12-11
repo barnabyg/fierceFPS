@@ -107,6 +107,7 @@ public:
 		case 12:
 			Test.TestTrue(TEXT("Tonic offers use"), Page.Help.Contains(TEXT("Drink")));
 			Capture(TEXT("Wounded.png"));
+			Tap(EKeys::Right);
 			break;
 		case 13:
 			Tap(EKeys::Enter);
@@ -117,7 +118,9 @@ public:
 			Tap(EKeys::E);
 			break;
 		case 15:
-			Test.TestTrue(TEXT("Last dose caps health"), Bars.Health == 100 && Page.Rows.IsEmpty());
+			Test.TestTrue(TEXT("Last filtered dose caps health and restores all items"),
+			              Bars.Health == 100 && Page.Rows.IsEmpty() && Page.Pack &&
+			                  Page.Pack->Filter == TEXT("All items"));
 			Tap(EKeys::E);
 			break;
 		case 16:

@@ -1,6 +1,14 @@
 #pragma once
 #include "CoreMinimal.h"
 
+struct FVaultPackDetails
+{
+	FString Filter, Category, Item, Portrait, Attribute, Action;
+	FString MainHand, OffHand, Comparison;
+	FString Progress, ChoiceHelp;
+	int32 TotalStacks = 0;
+};
+
 struct FVaultPage
 {
 	FString Title, Body;
@@ -8,7 +16,7 @@ struct FVaultPage
 	int32 Selected = 0;
 	FString Help;
 	FString Folio;
-	bool bShowFullMeters = false;
+	TOptional<FVaultPackDetails> Pack;
 };
 
 class IVaultMenu

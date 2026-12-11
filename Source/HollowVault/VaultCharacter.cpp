@@ -2,9 +2,6 @@
 #include "VaultInteraction.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "VaultInventory.h"
-#include "VaultKeeper.h"
-#include "VaultPickup.h"
-#include "EngineUtils.h"
 #include "VaultSpeaker.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -34,6 +31,10 @@ void AVaultCharacter::SetupPlayerInputComponent(UInputComponent* Input)
 	Input->BindAction("Primary", IE_Released, this, &AVaultCharacter::Strike);
 	Input->BindAction("Draw", IE_Pressed, this, &AVaultCharacter::ToggleDraw);
 	Input->BindAction("Inventory", IE_Pressed, this, &AVaultCharacter::ToggleInventory);
+	Input->BindKey(EKeys::One, IE_Pressed, this, &AVaultCharacter::ChooseIncrease);
+	Input->BindKey(EKeys::Two, IE_Pressed, this, &AVaultCharacter::ChooseIncrease);
+	Input->BindKey(EKeys::Left, IE_Pressed, this, &AVaultCharacter::PreviousCategory);
+	Input->BindKey(EKeys::Right, IE_Pressed, this, &AVaultCharacter::NextCategory);
 	Input->BindAction("Previous", IE_Pressed, this, &AVaultCharacter::Previous);
 	Input->BindAction("Next", IE_Pressed, this, &AVaultCharacter::Next);
 	Input->BindAction("Confirm", IE_Pressed, this, &AVaultCharacter::Confirm);
@@ -55,16 +56,53 @@ void AVaultCharacter::SetupPlayerInputComponent(UInputComponent* Input)
 void AVaultCharacter::BeginPlay()
 {
 	Super::BeginPlay();
-	if (FParse::Param(FCommandLine::Get(), TEXT("CombatRoom")))
-		Inventory->Collect({TEXT("Fixture.Sun"), TEXT("Sword"), 1});
+	if (FParse::Param(FCommandLine::Get(), TEXT("ChapelRoom")))
+		Inventory->Collect({TEXT("Fixture.Sunbrand"), TEXT("Sword"), 1});
 	if (FParse::Param(FCommandLine::Get(), TEXT("ResourceRoom")))
 		Inventory->Collect({TEXT("Fixture.Tonics"), TEXT("Potion"), 2});
 }
+FString FVaultExperience::Description() const
+{
+	const FString Points =
+	    Level() == Cap ? TEXT("XP capped") : FString::Printf(TEXT("%d / %d XP"), XP % Threshold, Threshold);
+	return FString::Printf(TEXT("Level %d    %s    %d %s"), Level(), *Points, Pending,
+	                       Pending == 1 ? TEXT("choice") : TEXT("choices"));
+}
+void AVaultCharacter::AwardExperience(FName Source, int32 Amount)
+{
+	if (Amount <= 0 || Source.IsNone() || Progression.Awards.Contains(Source))
+		return;
+	Progression.Awards.Add(Source);
+	const int32 Before = Progression.Level();
+	const int32 Remaining = (FVaultExperience::Cap - 1) * FVaultExperience::Threshold - Progression.XP;
+	Progression.XP += FMath::Min(Amount, Remaining);
+	if (Progression.Level() > Before)
+	{
+		Progression.Pending += Progression.Level() - Before;
+		NoticeLevelUntil = GetWorld()->GetTimeSeconds() + 3;
+	}
+}
+FString AVaultCharacter::LevelNotice() const
+{
+	return GetWorld()->GetTimeSeconds() < NoticeLevelUntil
+	           ? FString::Printf(TEXT("Level %d reached    /    Tab to choose an increase"),
+	                             Progression.Level())
+	           : FString();
+}
 bool AVaultCharacter::Heal(int32 Amount)
 {
-	if (Amount <= 0 || IsDefeated() || HitPoints == 100)
+	if (Amount <= 0 || IsDefeated() || HitPoints >= Progression.MaxHealth)
 		return false;
-	HitPoints += FMath::Min(Amount, 100 - HitPoints);
+	HitPoints += FMath::Min(Amount, Progression.MaxHealth - HitPoints);
+	return true;
+}
+bool AVaultCharacter::RestoreStamina(int32 Amount)
+{
+	if (Amount <= 0 || IsDefeated() || Energy >= Progression.MaxStamina)
+		return false;
+	Energy = FMath::Min(Energy + Amount, static_cast<float>(Progression.MaxStamina));
+	if (Energy >= 30)
+		bExhausted = false;
 	return true;
 }
 void AVaultCharacter::FixtureDamage()
@@ -86,48 +124,6 @@ void AVaultCharacter::Hurt(int32 Amount)
 		if (CanRetry())
 			GetController()->SetIgnoreLookInput(true);
 	}
-}
-void AVaultCharacter::RememberSeal(AVaultKeeper& Keeper, FVector ReturnPoint)
-{
-	if (Encounter.IsValid())
-		return;
-	// The entrance and solved seal stay open permanently. The treasury cannot
-	// open until victory, so those actors already retain their checkpoint state.
-	Encounter = &Keeper;
-	Seal = ReturnPoint;
-	SavedPack = Inventory->Snapshot();
-	for (TActorIterator<AVaultPickup> Pickup(GetWorld()); Pickup; ++Pickup)
-		if (!Pickup->IsHidden())
-			Available.Add(*Pickup);
-	SavedHealth = HitPoints;
-	SavedEnergy = Energy;
-	SavedDelay = RecoveryDelay;
-	bSavedExhaustion = bExhausted;
-	Notice = Inventory->Has(TEXT("Sword"))
-	             ? TEXT("Checkpoint   /   The seal       R   Draw or stow")
-	             : TEXT("Checkpoint   /   The seal       Find Sunbrand on the camp table");
-	NoticeTime = 4;
-}
-void AVaultCharacter::Retry()
-{
-	Encounter->ResetEncounter();
-	SetActorLocationAndRotation(Seal, FRotator::ZeroRotator, false, nullptr, ETeleportType::TeleportPhysics);
-	GetController()->SetControlRotation(FRotator::ZeroRotator);
-	GetController()->SetIgnoreLookInput(false);
-	Inventory->Restore(SavedPack);
-	for (auto Pickup : Available)
-		if (Pickup.IsValid())
-			Pickup->SetTaken(false);
-	HitPoints = SavedHealth;
-	Energy = SavedEnergy;
-	RecoveryDelay = SavedDelay;
-	bExhausted = bSavedExhaustion;
-	Walk();
-	Stand();
-	ConsumeMovementInputVector();
-	GetCharacterMovement()->SetMovementMode(MOVE_Walking);
-	Notice = TEXT("Checkpoint restored");
-	NoticeTime = 1.5f;
 }
 void AVaultCharacter::Forward(float Value)
 {
@@ -164,11 +160,12 @@ void AVaultCharacter::Tick(float DeltaSeconds)
 	{
 		const float Rest = FMath::Max(0.f, DeltaSeconds - RecoveryDelay);
 		RecoveryDelay = FMath::Max(0.f, RecoveryDelay - DeltaSeconds);
-		Energy = FMath::Min(100.f, Energy + 25.f * Rest);
+		Energy = FMath::Min(static_cast<float>(Progression.MaxStamina), Energy + 25.f * Rest);
 		if (Energy >= 30)
 			bExhausted = false;
 	}
 	Movement->MaxWalkSpeed = Running && !bExhausted ? 550 : 280;
+	CheckLanding();
 }
 void AVaultCharacter::Sprint()
 {
@@ -220,12 +217,32 @@ void AVaultCharacter::ToggleDraw()
 		Inventory->ToggleDraw();
 	}
 }
+void AVaultCharacter::ChooseIncrease(FKey Key)
+{
+	if (ActiveMenu != Inventory.Get() || Inventory->IsReading() || Progression.Pending <= 0)
+		return;
+	if (Key == EKeys::One)
+		Progression.MaxHealth += 10;
+	else
+		Progression.MaxStamina += 10;
+	--Progression.Pending;
+}
 void AVaultCharacter::ToggleInventory()
 {
 	if (ActiveMenu == Inventory.Get())
 		Inventory->Cancel();
 	else
 		OpenMenu(*Inventory);
+}
+void AVaultCharacter::PreviousCategory()
+{
+	if (ActiveMenu == Inventory.Get())
+		Inventory->ChangeCategory(-1);
+}
+void AVaultCharacter::NextCategory()
+{
+	if (ActiveMenu == Inventory.Get())
+		Inventory->ChangeCategory(1);
 }
 void AVaultCharacter::Previous()
 {
@@ -256,8 +273,8 @@ FVaultPage AVaultCharacter::MenuPage() const
 	                       "mural, the keeper guards the treasury.");
 	Page.Rows = {TEXT("WASD   Walk       Mouse   Look       E   Use"),
 	             TEXT("Shift   Sprint       Ctrl   Crouch       Space   Jump"),
-	             TEXT("Tab   Pack       Up / Down   Choose       E   Use item"),
-	             TEXT("R   Draw or stow Sunbrand from the camp table"),
+	             TEXT("Tab   Pack       Arrows   Browse       E / Enter   Use item"),
+	             TEXT("R   Draw or stow the equipped weapon"),
 	             TEXT("Left click   Strike       Hold and release   Power strike"),
 	             TEXT("Hold right mouse   Block from any direction")};
 	Page.Selected = INDEX_NONE;

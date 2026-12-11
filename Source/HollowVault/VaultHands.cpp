@@ -22,10 +22,12 @@ void AVaultCharacter::CreateHands()
 	Grip = Part(TEXT("Grip"), GetRootComponent());
 	Reach = Part(TEXT("Reach"), GetRootComponent());
 	Held = Part(TEXT("Held"), Grip);
+	HeldShield = Part(TEXT("HeldShield"), GetRootComponent());
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> RightGlove(TEXT("/Game/Supplies/Grip.Grip"));
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> LeftGlove(TEXT("/Game/Supplies/Reach.Reach"));
 	Grip->SetStaticMesh(RightGlove.Object);
-	Reach->SetStaticMesh(LeftGlove.Object);
+	OpenGlove = LeftGlove.Object;
+	Reach->SetStaticMesh(OpenGlove);
 }
 
 void AVaultCharacter::CalcCamera(float Delta, FMinimalViewInfo& View)
@@ -35,10 +37,18 @@ void AVaultCharacter::CalcCamera(float Delta, FMinimalViewInfo& View)
 	const bool Visible = !IsDefeated() && Draw > 0 && Inventory->HeldModel();
 	Grip->SetVisibility(Visible, true);
 	Reach->SetVisibility(Visible);
+	const bool Shield = Visible && Inventory->OffHandModel();
+	HeldShield->SetVisibility(Shield);
 	if (!Visible)
 		return;
 	if (Held->GetStaticMesh() != Inventory->HeldModel())
 		Held->SetStaticMesh(Inventory->HeldModel());
+
+	const auto Glove = Shield ? Grip->GetStaticMesh() : OpenGlove;
+	if (Reach->GetStaticMesh() != Glove)
+		Reach->SetStaticMesh(Glove);
+	if (Shield && HeldShield->GetStaticMesh() != Inventory->OffHandModel())
+		HeldShield->SetStaticMesh(Inventory->OffHandModel());
 
 	// Compress only the first-person depth into the capsule, keeping world FOV and aim unchanged.
 	View.bUseFirstPersonParameters = true;
@@ -59,23 +69,80 @@ void AVaultCharacter::CalcCamera(float Delta, FMinimalViewInfo& View)
 	FRotator RightRot(-43 - 60 * (1 - T) + Lift, -2 + 12 * Arc + Sway, 20 + 22 * Arc + Breath);
 	const auto* Item = Inventory->ReadyItem();
 	const float Scale = Item ? Item->GestureScale : 1;
-	const float Guard = GuardPose * Scale;
-	const float Pull = Windup * Scale;
-	float Sweep = 0;
-	if (Elapsed >= 0)
+	const float Guard = GuardPose * Scale * (Shield ? .20f : 1.f);
+	// Each cut travels through contact to a different exit, then settles back to ready.
+	// Charge and the opening of the power cut share the same raised pose.
+	const bool bThrust = Item && Item->Gesture == EVaultGesture::Thrust;
+	const FVector Raised = bThrust ? FVector(-8, 2, 4) : FVector(6, -4, 11);
+	const FRotator RaisedAngle = bThrust ? FRotator(-27, -9, -14) : FRotator(-21, -13, -12);
+	FVector Cut = Raised * Windup;
+	FRotator Wrist = RaisedAngle * Windup;
+	float Balance = Windup;
+	if (Elapsed >= 0 && bThrust)
 	{
-		const float Phase = Elapsed < ImpactTime()
-		                        ? Elapsed / ImpactTime()
-		                        : 1 - (Elapsed - ImpactTime()) / (FinishTime() - ImpactTime());
-		Sweep = FMath::SmoothStep(0.f, 1.f, Phase) * Scale;
+		const float Lead = ImpactTime * .22f;
+		const float Prepare = FMath::SmoothStep(0.f, Lead, Elapsed);
+		const float Extend = FMath::SmoothStep(Lead, ImpactTime, Elapsed);
+		const float Return = 1.f - FMath::SmoothStep(ImpactTime, FinishTime, Elapsed);
+		const float ReachAmount = bPower ? 1.22f : 1.f;
+		Cut = FMath::Lerp(Raised * FMath::Max(Windup, Prepare), FVector(23, -17, 9) * ReachAmount, Extend) *
+		      Return;
+		Wrist =
+		    (RaisedAngle * (FMath::Max(Windup, Prepare) * (1 - Extend)) + FRotator(-41, -10, -19) * Extend) *
+		    Return;
+		Balance = -Extend * Return;
 	}
-	RightPos +=
-	    FVector(4, -14, 8) * Guard + FVector(-3, 4, 11) * Pull + FVector(9, bPower ? -39 : -30, 5) * Sweep;
-	RightRot += FRotator(26, 0, -76) * Guard + FRotator(-28, 12, 25) * Pull +
-	            FRotator(bPower ? 36 : 21, -32, -53) * Sweep;
+	else if (Elapsed >= 0)
+	{
+		const FVector Start = bPower ? Raised : bBackhand ? FVector(-2, -19, -4) : FVector(-4, 5, 5);
+		const FRotator Cock = bPower      ? RaisedAngle
+		                      : bBackhand ? FRotator(16, -30, -50)
+		                                  : FRotator(-16, 12, 19);
+		const FVector Through = bPower      ? FVector(13, -22, -4)
+		                        : bBackhand ? FVector(10, -5, 7)
+		                                    : FVector(11, -20, 5);
+		const FRotator Edge = bPower      ? FRotator(45, -14, -43)
+		                      : bBackhand ? FRotator(-12, 16, 25)
+		                                  : FRotator(22, -34, -47);
+		const FVector Exit = bPower      ? FVector(6, -29, -10)
+		                     : bBackhand ? FVector(4, 7, 11)
+		                                 : FVector(4, -31, 0);
+		const FRotator End = bPower      ? FRotator(58, -28, -58)
+		                     : bBackhand ? FRotator(-22, 32, 47)
+		                                 : FRotator(30, -47, -67);
+		const float Lead = ImpactTime * (bPower ? .16f : .31f);
+		const float Follow = ImpactTime + (bPower ? .095f : .07f);
+		const float Prepare = FMath::SmoothStep(0.f, Lead, Elapsed);
+		const float Hit = FMath::SmoothStep(Lead, ImpactTime, Elapsed);
+		const float Carry = FMath::SmoothStep(ImpactTime, Follow, Elapsed);
+		const float Return = 1 - FMath::SmoothStep(Follow, FinishTime, Elapsed);
+		const float A = Prepare * (1 - Hit) * Return, B = Hit * (1 - Carry) * Return, C = Carry * Return;
+		Cut = Cut * (1 - Prepare) + Start * A + Through * B + Exit * C;
+		Wrist = Wrist * (1 - Prepare) + Cock * A + Edge * B + End * C;
+		Balance = A - B - C;
+	}
+	const float Recoil = FMath::Sin(PI * (1 - GuardImpact)) * GuardImpact * Scale;
+	RightPos += FVector(4, -14, 8) * Guard + Cut * Scale + FVector(-9, 4, -4) * Recoil;
+	RightRot += FRotator(26, 0, -76) * Guard + Wrist * Scale + FRotator(-17, 7, 19) * Recoil;
 	Grip->SetWorldTransform(FTransform(RightRot, RightPos) * Eye);
 	FVector LeftPos(41, -24 + 4 * Arc - Sway, -23 - 26 * (1 - T) + .32 * Breath - .56 * Lift);
-	LeftPos += FVector(3, 6, 8) * Guard + FVector(-1, -2, 3) * Pull + FVector(0, -2, -3) * Sweep;
-	const FRotator LeftRot(7 + 12 * Arc - Lift, 16 - Sway, -32 + 9 * Arc);
-	Reach->SetWorldTransform(FTransform(LeftRot, LeftPos) * Eye);
+	LeftPos += FVector(3, 6, 8) * Guard + FVector(3, 2, 4) * Balance * Scale + FVector(-4, -2, -2) * Recoil;
+	const FRotator LeftRot = FRotator(7 + 12 * Arc - Lift, 16 - Sway, -32 + 9 * Arc) +
+	                         FRotator(10, -7, 14) * (Balance * Scale) + FRotator(8, 0, 13) * Guard;
+	if (Shield)
+	{
+		// Carry the rim below the bridge sightline until the player raises the shield.
+		LeftPos += FVector(0, -5, -16) * (1 - GuardPose);
+		LeftPos += FVector(3, -3, -4) + FVector(6, 8, 18) * GuardPose + FVector(-13, -4, -7) * Recoil;
+		const FRotator Tilt =
+		    FRotator(-58, -49, -16) + FRotator(-25, 36, 10) * GuardPose + FRotator(14, -19, 22) * Recoil;
+		const FQuat Face = Tilt.Quaternion() * FQuat(FVector::UpVector, FMath::DegreesToRadians(72.f));
+		const FVector Handle = LeftPos + FVector(6, -1, 0);
+		HeldShield->SetWorldTransform(FTransform(Face, Handle, FVector(.92f)) * Eye);
+		const FVector HandleAxis = Face.RotateVector(FVector::RightVector);
+		const FQuat Fist = FRotationMatrix::MakeFromZX(HandleAxis, FVector::ForwardVector).ToQuat();
+		Reach->SetWorldTransform(FTransform(Fist, Handle, FVector(1, -1, 1)) * Eye);
+	}
+	else
+		Reach->SetWorldTransform(FTransform(LeftRot, LeftPos) * Eye);
 }

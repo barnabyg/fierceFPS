@@ -3,7 +3,24 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
 #include "VaultInventory.h"
+#include "VaultDoor.h"
 #include "VaultCharacter.generated.h"
+
+struct FVaultExperience
+{
+	static constexpr int32 Threshold = 100;
+	static constexpr int32 Cap = 3;
+	TSet<FName> Awards;
+	int32 XP = 0;
+	int32 Pending = 0;
+	int32 MaxHealth = 100, MaxStamina = 100;
+
+	int32 Level() const
+	{
+		return 1 + XP / Threshold;
+	}
+	FString Description() const;
+};
 
 UCLASS()
 class HOLLOWVAULT_API AVaultCharacter : public ACharacter
@@ -12,6 +29,16 @@ class HOLLOWVAULT_API AVaultCharacter : public ACharacter
 
 public:
 	AVaultCharacter();
+	void MeetEnemy(const AActor& Enemy)
+	{
+		Introductions.Add(Enemy.GetClass());
+	}
+	void AwardExperience(FName Source, int32 Amount);
+	FString LevelNotice() const;
+	const FVaultExperience& Experience() const
+	{
+		return Progression;
+	}
 	int32 Health() const
 	{
 		return HitPoints;
@@ -30,16 +57,20 @@ public:
 	void ReceiveImpact(int32 Amount);
 	void CancelCombat();
 	void Hurt(int32 Amount);
-	void RememberSeal(class AVaultKeeper& Keeper, FVector ReturnPoint);
+	const FString& CheckpointName() const
+	{
+		return Checkpoint.Name;
+	}
 	bool CanRetry() const
 	{
-		return IsDefeated() && Encounter.IsValid();
+		return IsDefeated() && Checkpoint.Index != INDEX_NONE;
 	}
 	bool IsExhausted() const
 	{
 		return bExhausted;
 	}
 	bool Heal(int32 Amount);
+	bool RestoreStamina(int32 Amount);
 	void BeginPlay() override;
 	void CalcCamera(float Delta, FMinimalViewInfo& View) override;
 	void SetupPlayerInputComponent(UInputComponent* Input) override;
@@ -54,13 +85,28 @@ public:
 	FVaultPage MenuPage() const;
 
 private:
-	TWeakObjectPtr<AVaultKeeper> Encounter;
-	FVaultPackSnapshot SavedPack;
-	TArray<TWeakObjectPtr<class AVaultPickup>> Available;
-	FVector Seal;
-	int32 SavedHealth = 0;
-	float SavedEnergy = 0, SavedDelay = 0;
-	bool bSavedExhaustion = false;
+	struct FCheckpoint
+	{
+		int32 Index = INDEX_NONE;
+		FString Name;
+		FVector ReturnPoint = FVector::ZeroVector;
+		FVaultExperience Experience;
+		FVaultPackSnapshot Pack;
+		TSet<UClass*> Introductions;
+		bool bBridgePopulated = false;
+		int32 Health = 0;
+		float Energy = 0, RecoveryDelay = 0;
+		bool bExhausted = false;
+		TMap<TWeakObjectPtr<class AVaultPickup>, bool> Taken;
+		TMap<TWeakObjectPtr<class UVaultVitality>, int32> EnemyHealth;
+		TMap<TWeakObjectPtr<AVaultDoor>, FVaultDoorState> Doors;
+	};
+	FVaultExperience Progression;
+	TSet<UClass*> Introductions;
+	double NoticeLevelUntil = 0;
+	FCheckpoint Checkpoint;
+	void CheckLanding();
+	void CaptureCheckpoint(int32 Index, const struct FVaultLanding& Landing);
 	void Retry();
 	int32 HitPoints = 100;
 	float Energy = 100;
@@ -82,20 +128,17 @@ private:
 	TObjectPtr<USoundBase> Chime;
 	UPROPERTY()
 	TObjectPtr<USoundBase> Bruise;
-	static constexpr float PowerTime = .48f;
+	float PowerTime = .48f;
 	float Charge = -1;
 	bool bBlocking = false;
 	bool bPower = false;
+	bool bBackhand = false;
+	bool bNextBackhand = false;
+	float GuardImpact = 0;
 	float GuardPose = 0;
 	float Windup = 0;
-	float ImpactTime() const
-	{
-		return bPower ? .25f : .16f;
-	}
-	float FinishTime() const
-	{
-		return bPower ? .68f : .44f;
-	}
+	float ImpactTime = 0;
+	float FinishTime = 0;
 	void Strike();
 	void Contact();
 	float Elapsed = -1;
@@ -112,9 +155,16 @@ private:
 	TObjectPtr<UStaticMeshComponent> Reach;
 	UPROPERTY()
 	TObjectPtr<UStaticMeshComponent> Held;
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> HeldShield;
+	UPROPERTY()
+	TObjectPtr<class UStaticMesh> OpenGlove;
 	float Stride = 0;
 	float Motion = 0;
+	void ChooseIncrease(FKey Key);
 	void ToggleInventory();
+	void PreviousCategory();
+	void NextCategory();
 	void Previous();
 	void Next();
 	void Confirm();

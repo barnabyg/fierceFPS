@@ -3,15 +3,24 @@
 class FAutomationTestBase;
 namespace VaultWalk
 {
+// Fall to the first sentinel in the practice room and retry at its entrance.
+void QueueArmouryRetry(FAutomationTestBase& Test);
 // Visit Runa and return to the centre aisle.
 void QueueGreeting(FAutomationTestBase& Test);
 // Fresh camp through two deaths, backtracking and victory. Ends inside the treasury facing +X.
 void QueueRetryVictory(FAutomationTestBase& Test);
 // Fresh approach from camp, facing +X. Ends inside the solved seal.
 void QueueApproach(FAutomationTestBase& Test);
+// From the cistern landing with Sunbrand drawn. Evade, counterattack and inspect the award.
+void QueueHound(FAutomationTestBase& Test);
+void QueueDaggerHound(FAutomationTestBase& Test);
 // From the seal with an empty pack. Tests the lock and retrieves Sunbrand before victory.
 void QueueEncounter(FAutomationTestBase& Test);
-// From the seal with Sunbrand drawn. Ends inside the treasury facing +X.
+// From the keeper landing with Sunbrand drawn. Ends inside the treasury facing +X.
 void QueueVictory(FAutomationTestBase& Test);
+// Compare axe and dagger guard costs at the restored sparring checkpoint.
+void QueueGuardPairs(FAutomationTestBase& Test);
+// Walk through the adventure treasury and leave with the Namesake.
+void QueueDeparture(FAutomationTestBase& Test);
 } // namespace VaultWalk
 #endif

@@ -4,7 +4,10 @@
 #include "GameFramework/Actor.h"
 #include "VaultVitality.generated.h"
 
-DECLARE_MULTICAST_DELEGATE_OneParam(FVaultHit, int32);
+DECLARE_MULTICAST_DELEGATE_TwoParams(FVaultHit, int32, int32);
+
+DECLARE_MULTICAST_DELEGATE_OneParam(FVaultCheckpointRestore, int32);
+DECLARE_DELEGATE_RetVal_TwoParams(bool, FVaultDeflect, int32, const FVector&);
 
 UCLASS(ClassGroup = Vault, meta = (BlueprintSpawnableComponent))
 class UVaultVitality : public UActorComponent
@@ -15,15 +18,14 @@ public:
 	FString Label;
 	UPROPERTY(EditAnywhere)
 	int32 Health = 100;
+	UPROPERTY(EditAnywhere, Category = "Experience")
+	FName RewardSource;
+	UPROPERTY(EditAnywhere, Category = "Experience")
+	int32 RewardXP = 0;
 	FVaultHit OnHit;
-	bool Hit(int32 Amount)
-	{
-		if (Health <= 0 || Amount <= 0)
-			return false;
-		Health = FMath::Max(0, Health - Amount);
-		OnHit.Broadcast(Health);
-		return true;
-	}
+	FVaultCheckpointRestore OnCheckpointRestore;
+	FVaultDeflect Deflect;
+	bool Hit(int32 Amount, int32 Stagger, class AVaultCharacter& Attacker);
 };
 
 UCLASS()
@@ -39,5 +41,5 @@ private:
 	UPROPERTY()
 	TObjectPtr<class UPointLightComponent> Glow;
 	float Echo = 0;
-	void Answer(int32 Remaining);
+	void Answer(int32 Remaining, int32 Stagger);
 };

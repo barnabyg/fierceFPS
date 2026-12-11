@@ -1,4 +1,7 @@
 #include "VaultDoor.h"
+#include "Engine/World.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
 #include "Components/StaticMeshComponent.h"
 
 AVaultDoor::AVaultDoor()
@@ -16,6 +19,14 @@ void AVaultDoor::Configure(UStaticMesh* Mesh, float Height, FString LockedReason
 	ClosedZ = GetActorLocation().Z;
 	Travel = Height;
 	LockReason = MoveTemp(LockedReason);
+}
+void AVaultDoor::Restore(const FVaultDoorState& State)
+{
+	LockReason = State.LockReason;
+	Progress = State.Progress;
+	bOpening = State.bOpening;
+	PositionPanel();
+	SetActorTickEnabled(bOpening && Progress < 1);
 }
 FVaultOffer AVaultDoor::Offer() const
 {
@@ -38,12 +49,37 @@ void AVaultDoor::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	Progress = FMath::Min(1.f, Progress + DeltaSeconds);
-	FVector Position = GetActorLocation();
-	Position.Z = ClosedZ + Travel * FMath::SmoothStep(0.f, 1.f, Progress);
-	SetActorLocation(Position);
+	PositionPanel();
 	if (Progress >= 1.f)
 		SetActorTickEnabled(false);
 }
+void AVaultDoor::PositionPanel()
+{
+	FVector Position = GetActorLocation();
+	Position.Z = ClosedZ + Travel * FMath::SmoothStep(0.f, 1.f, Progress);
+	SetActorLocation(Position);
+}
+bool AVaultChapelGate::OnChapelSide(const APawn& User) const
+{
+	return FVector::DotProduct(User.GetActorLocation() - GetActorLocation(), GetActorForwardVector()) > 0;
+}
+
+FVaultOffer AVaultChapelGate::Offer() const
+{
+	if (!AVaultDoor::Offer().bAvailable)
+		return {};
+	const auto* Player = GetWorld()->GetFirstPlayerController();
+	const APawn* Pawn = Player ? Player->GetPawn() : nullptr;
+	return Pawn && OnChapelSide(*Pawn) ? FVaultOffer{TEXT("Lift chapel bar"), true}
+	                                   : FVaultOffer{TEXT("Barred from the chapel"), false};
+}
+
+void AVaultChapelGate::Use(APawn& User)
+{
+	if (OnChapelSide(User))
+		Open();
+}
+
 AVaultSwitch::AVaultSwitch()
 {
 	Button = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Button"));

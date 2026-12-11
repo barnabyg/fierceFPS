@@ -8,6 +8,7 @@
 #include "VaultPuzzle.h"
 #include "VaultCamp.h"
 #include "VaultPickup.h"
+#include "VaultSentinel.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Components/PointLightComponent.h"
@@ -24,6 +25,12 @@ AVaultGameMode::AVaultGameMode()
 	DefaultPawnClass = AVaultCharacter::StaticClass();
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube.Cube"));
 	Block = Cube.Object;
+	for (const TCHAR* Shape : {TEXT("Cylinder"), TEXT("Cone")})
+	{
+		ConstructorHelpers::FObjectFinder<UStaticMesh> Mesh(
+		    *FString::Printf(TEXT("/Engine/BasicShapes/%s.%s"), Shape, Shape));
+		Kit.Add(FName(Shape), Mesh.Object);
+	}
 	for (const TCHAR* Name :
 	     {TEXT("Bay0"), TEXT("Bay1"), TEXT("Portal"), TEXT("Rib"), TEXT("Gate"), TEXT("EndWall")})
 	{
@@ -36,6 +43,36 @@ AVaultGameMode::AVaultGameMode()
 void AVaultGameMode::InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage)
 {
 	Super::InitGame(MapName, Options, ErrorMessage);
+	if (FParse::Param(FCommandLine::Get(), TEXT("ArmouryRoom")))
+	{
+		BuildRoutes();
+		auto* Exposure = GetWorld()->SpawnActor<APostProcessVolume>();
+		Exposure->bUnbound = true;
+		Exposure->Settings.bOverride_AutoExposureBias = true;
+		Exposure->Settings.AutoExposureBias = -1.7f;
+		Exposure->Settings.bOverride_MotionBlurAmount = true;
+		Exposure->Settings.MotionBlurAmount = 0;
+		auto* Sword = GetWorld()->SpawnActor<AVaultPickup>(FVector(3900, 1130, 83), FRotator::ZeroRotator);
+		Sword->Configure({TEXT("Practice.Sun"), TEXT("Sword"), 1});
+		auto* Dagger = GetWorld()->SpawnActor<AVaultPickup>(FVector(5240, 1940, 81), FRotator::ZeroRotator);
+		Dagger->Configure({TEXT("Practice.Dagger"), TEXT("Dagger"), 1});
+		const FVector Entrance(4000, 1070, 0);
+		Checkpoints = {{Entrance, TEXT("the armoury entrance")},
+		               {{5505, 1760, 0}, TEXT("the sparring floor")}};
+		auto* SparringPartner =
+		    GetWorld()->SpawnActor<AVaultSentinel>(FVector(5640, 1760, 96), FRotator(0, 180, 0));
+		SparringPartner->Life->RewardXP = 0;
+		// Raking light picks out the axe bevel and the shield as it drops.
+		auto* PracticeLight = NewObject<UPointLightComponent>(SparringPartner);
+		PracticeLight->SetMobility(EComponentMobility::Movable);
+		PracticeLight->SetWorldLocation({5480, 1665, 221});
+		PracticeLight->SetIntensity(1350);
+		PracticeLight->SetLightColor({1.f, .78f, .51f});
+		PracticeLight->SetAttenuationRadius(480);
+		PracticeLight->RegisterComponent();
+		Start = GetWorld()->SpawnActor<APlayerStart>(Entrance + FVector(0, 0, 100), FRotator(0, 90, 0));
+		return;
+	}
 	if (FParse::Param(FCommandLine::Get(), TEXT("TreasuryRoom")))
 	{
 		BuildTreasury(4400, true);
@@ -67,7 +104,20 @@ void AVaultGameMode::InitGame(const FString& MapName, const FString& Options, FS
 		BuildAntechamber();
 	if (FParse::Param(FCommandLine::Get(), TEXT("CombatRoom")))
 		GetWorld()->SpawnActor<AVaultEffigy>(FVector(168, 0, 0), FRotator::ZeroRotator);
-	Start = GetWorld()->SpawnActor<APlayerStart>(FVector(0, 0, 100), FRotator::ZeroRotator);
+	FVector StartPosition(0, 0, 100);
+	if (FParse::Param(FCommandLine::Get(), TEXT("HoundRoom")))
+	{
+		auto* Blade = GetWorld()->SpawnActor<AVaultPickup>(FVector(3200, 0, 1), FRotator::ZeroRotator);
+		Blade->Configure({TEXT("Practice.HoundBlade"), TEXT("Sword"), 1});
+		StartPosition.X = 3100;
+	}
+	else if (FParse::Param(FCommandLine::Get(), TEXT("ChapelRoom")))
+	{
+		const FVector Entrance(5500, 1750, 0);
+		StartPosition = Entrance + FVector(0, 0, 100);
+		Checkpoints[0] = {Entrance, TEXT("the chapel entrance")};
+	}
+	Start = GetWorld()->SpawnActor<APlayerStart>(StartPosition, FRotator::ZeroRotator);
 }
 
 AActor* AVaultGameMode::ChoosePlayerStart_Implementation(AController* Player)
@@ -192,25 +242,35 @@ void AVaultGameMode::BuildAntechamber()
 	Place(TEXT("EndWall"), -150);
 	Place(TEXT("Portal"), 200);
 	Hall(200, 4);
+	auto PlaceTable = [Room](FVector Position) {
+		auto* Table = NewObject<UStaticMeshComponent>(Room);
+		Table->SetMobility(EComponentMobility::Static);
+		Table->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Supplies/Trestle.Trestle")));
+		Table->SetCollisionProfileName(TEXT("BlockAll"));
+		Table->SetWorldLocation(Position);
+		Table->RegisterComponent();
+	};
 	const FVector CampTable(610, -235, 0);
-	auto* Table = NewObject<UStaticMeshComponent>(Room);
-	Table->SetMobility(EComponentMobility::Static);
-	Table->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Supplies/Trestle.Trestle")));
-	Table->SetCollisionProfileName(TEXT("BlockAll"));
-	Table->SetWorldLocation(CampTable);
-	Table->RegisterComponent();
-	auto Supply = [this, CampTable](FVaultStack Stack, FVector Offset) {
-		auto* Pickup = GetWorld()->SpawnActor<AVaultPickup>(CampTable + Offset, FRotator::ZeroRotator);
+	PlaceTable(CampTable);
+	auto Supply = [this](FVaultStack Stack, FVector Position) {
+		auto* Pickup = GetWorld()->SpawnActor<AVaultPickup>(Position, FRotator::ZeroRotator);
 		Pickup->Configure(Stack);
 	};
-	Supply({TEXT("Camp.Book"), TEXT("Journal"), 1}, {-38, 15, 78});
-	Supply({TEXT("Camp.Flask"), TEXT("Potion"), 1}, {19, 15, 78});
-	Supply({TEXT("Camp.Blade"), TEXT("Sword"), 1}, {0, -19, 78});
+	if (FParse::Param(FCommandLine::Get(), TEXT("CombatRoom")))
+	{
+		const FVector PracticeTable(70, -120, 0);
+		PlaceTable(PracticeTable);
+		Supply({TEXT("Practice.Sun"), TEXT("Sword"), 1}, PracticeTable + FVector(0, 17, 78));
+		Supply({TEXT("Practice.Dagger"), TEXT("Dagger"), 1}, PracticeTable + FVector(0, -17, 78));
+	}
+	Supply({TEXT("Camp.Book"), TEXT("Journal"), 1}, CampTable + FVector(-38, 15, 78));
+	Supply({TEXT("Camp.Flask"), TEXT("Potion"), 1}, CampTable + FVector(19, 15, 78));
+	Supply({TEXT("Camp.Blade"), TEXT("Sword"), 1}, CampTable + FVector(0, -19, 78));
 
 	GetWorld()->SpawnActor<AVaultSpeaker>(FVector(795, -345, 0), FRotator(0, 112, 0));
 
 	if (FParse::Param(FCommandLine::Get(), TEXT("SampleBook")))
-		Supply({TEXT("Camp.Ledger"), TEXT("Ledger"), 1}, {55, 15, 78});
+		Supply({TEXT("Camp.Ledger"), TEXT("Ledger"), 1}, CampTable + FVector(55, 15, 78));
 	Place(TEXT("Portal"), 1600);
 	const bool bGalleryFixture = FParse::Param(FCommandLine::Get(), TEXT("OpenVault"));
 	if (!bGalleryFixture)
@@ -229,9 +289,12 @@ void AVaultGameMode::BuildAntechamber()
 		Hall(1600, 4);
 		Place(TEXT("Portal"), 3000);
 		GetWorld()->SpawnActor<AVaultPuzzle>(FVector(3000, 0, 0), FRotator::ZeroRotator)->Build();
-		Hall(3000, 4);
-		Place(TEXT("Portal"), 4400);
-		auto* Gate = GetWorld()->SpawnActor<AVaultDoor>(FVector(4400, 0, 0), FRotator::ZeroRotator);
+		BuildRoutes();
+		Supply({TEXT("Cistern.Blade"), TEXT("Dagger"), 1}, {3260, -95, 78});
+		Place(TEXT("Portal"), 7400);
+		Hall(7400, 4);
+		Place(TEXT("Portal"), 8800);
+		auto* Gate = GetWorld()->SpawnActor<AVaultDoor>(FVector(8800, 0, 0), FRotator::ZeroRotator);
 		Gate->Configure(Kit.FindChecked(TEXT("Gate")), 290, TEXT("Bound to the keeper"));
 		const TCHAR* Encounter = FParse::Param(FCommandLine::Get(), TEXT("FrostKeeper"))
 		                             ? TEXT("/Game/Keeper/BP_Frost.BP_Frost_C")
@@ -242,10 +305,12 @@ void AVaultGameMode::BuildAntechamber()
 			UE_LOG(LogTemp, Fatal, TEXT("Missing encounter Blueprint %s"), Encounter);
 			return;
 		}
-		const FTransform Placement = KeeperClass->GetDefaultObject<AVaultKeeper>()->AdventurePlacement;
+		FTransform Placement = KeeperClass->GetDefaultObject<AVaultKeeper>()->AdventurePlacement;
+		// Encounter blueprints store their placement relative to the original burial hall.
+		Placement.AddToTranslation(FVector(4400, 0, 0));
 		auto* Keeper = GetWorld()->SpawnActor<AVaultKeeper>(KeeperClass, Placement);
 		Keeper->Gate = Gate;
-		BuildTreasury(4400);
+		BuildTreasury(8800);
 	}
 	auto Light = [Room](FVector Position, FLinearColor Colour, float Power, float Radius) {
 		auto* Lamp = NewObject<UPointLightComponent>(Room);
@@ -284,18 +349,18 @@ void AVaultGameMode::BuildAntechamber()
 			Mesh->SetWorldLocationAndRotation(Position, FRotator(0, Yaw, 0));
 			Mesh->RegisterComponent();
 		};
-		Carving(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Keeper/Eclipse.Eclipse")), {4270, 0, 491}, 0);
+		Carving(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Keeper/Eclipse.Eclipse")), {8670, 0, 491}, 0);
 		auto* Bier = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Keeper/Bier.Bier"));
 		for (double Side : {-1., 1.})
 		{
-			for (double X : {3210., 3540., 3870., 4200.})
+			for (double X : {7610., 7940., 8270., 8600.})
 			{
 				Carving(Bier, {X, Side * 365, 0}, Side > 0 ? 180 : 0);
 				Light({X, Side * 280, 213}, {1, .34f, .09f}, 620, 365);
 			}
 		}
-		Light({3630, -75, 490}, {.17f, .64f, .85f}, 7500, 1080);
-		Light({4140, 90, 440}, {1, .47f, .16f}, 3800, 690);
-		Light({4140, -45, 185}, {.3f, .53f, 1}, 1150, 540);
+		Light({8030, -75, 490}, {.17f, .64f, .85f}, 7500, 1080);
+		Light({8540, 90, 440}, {1, .47f, .16f}, 3800, 690);
+		Light({8540, -45, 185}, {.3f, .53f, 1}, 1150, 540);
 	}
 }

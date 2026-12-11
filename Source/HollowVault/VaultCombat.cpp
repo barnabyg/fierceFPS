@@ -26,12 +26,16 @@ void AVaultCharacter::CancelCombat()
 {
 	Charge = Elapsed = -1;
 	Windup = GuardPose = NoticeTime = 0;
+	GuardImpact = 0;
+	bNextBackhand = false;
 	bBlocking = false;
 }
 void AVaultCharacter::StartCharge()
 {
-	if (!HasMenu() && !IsDefeated() && Inventory->ReadyItem() && Elapsed < 0 && !bBlocking)
+	const auto* Item = Inventory->ReadyItem();
+	if (!HasMenu() && !IsDefeated() && Item && Elapsed < 0 && !bBlocking)
 	{
+		PowerTime = Item->ChargeTime;
 		Charge = 0;
 		NoticeTime = 0;
 	}
@@ -49,7 +53,11 @@ void AVaultCharacter::Strike()
 		NoticeTime = .85f;
 		return;
 	}
+	ImpactTime = bPower ? Item->PowerImpact : Item->QuickImpact;
+	FinishTime = ImpactTime + (bPower ? Item->PowerRecovery : Item->QuickRecovery);
 	Elapsed = 0;
+	bBackhand = !bPower && bNextBackhand;
+	bNextBackhand = !bPower && !bBackhand;
 	Cue(Rush, bPower ? .68f : 1.12f);
 }
 void AVaultCharacter::StartBlock()
@@ -70,11 +78,12 @@ void AVaultCharacter::ReceiveImpact(int32 Amount)
 {
 	if (Amount <= 0 || IsDefeated())
 		return;
-	const auto* Item = Inventory->ReadyItem();
+	const auto* Guard = Inventory->ReadyGuard();
 	NoticeTime = .78f;
-	if (bBlocking && Elapsed < 0 && Item && !IsExhausted() && TrySpendStamina(Item->BlockCost))
+	if (bBlocking && Elapsed < 0 && Guard && !IsExhausted() && TrySpendStamina(Guard->BlockCost))
 	{
 		Notice = TEXT("Blocked");
+		GuardImpact = 1;
 		Cue(Chime);
 		return;
 	}
@@ -85,6 +94,7 @@ void AVaultCharacter::ReceiveImpact(int32 Amount)
 void AVaultCharacter::AdvanceCombat(float Delta)
 {
 	NoticeTime = FMath::Max(0.f, NoticeTime - Delta);
+	GuardImpact = FMath::Max(0.f, GuardImpact - Delta / .26f);
 	if (Charge >= 0)
 		Charge += Delta;
 	GuardPose = FMath::FInterpConstantTo(GuardPose, bBlocking && Elapsed < 0 ? 1.f : 0.f, Delta, 7.f);
@@ -94,9 +104,9 @@ void AVaultCharacter::AdvanceCombat(float Delta)
 	const float Before = Elapsed;
 	Elapsed += Delta;
 	// Crossing once also handles a frame spanning the entire action.
-	if (Before < ImpactTime() && Elapsed >= ImpactTime())
+	if (Before < ImpactTime && Elapsed >= ImpactTime)
 		Contact();
-	if (Elapsed >= FinishTime())
+	if (Elapsed >= FinishTime)
 	{
 		Elapsed = -1;
 		if (bBlocking)
@@ -109,9 +119,9 @@ FString AVaultCharacter::CombatPrompt() const
 		return Notice;
 	if (bBlocking && Elapsed < 0)
 	{
-		const auto* Item = Inventory->ReadyItem();
-		return Item && !IsExhausted() && Stamina() >= Item->BlockCost ? TEXT("Blocking")
-		                                                              : TEXT("Recover stamina");
+		const auto* Guard = Inventory->ReadyGuard();
+		return Guard && !IsExhausted() && Stamina() >= Guard->BlockCost ? TEXT("Blocking")
+		                                                                : TEXT("Recover stamina");
 	}
 	return Charge >= PowerTime ? TEXT("Power   Release") : TEXT("");
 }
@@ -128,7 +138,14 @@ void AVaultCharacter::Contact()
 	                                     FCollisionQueryParams(NAME_None, false, this));
 	auto* Target = Result.GetActor() ? Result.GetActor()->FindComponentByClass<UVaultVitality>() : nullptr;
 	NoticeTime = .85f;
-	if (Target && Target->Hit(bPower ? Item->PowerDamage : Item->QuickDamage))
+	if (Target)
+		MeetEnemy(*Result.GetActor());
+	if (Target && Target->Deflect.IsBound() && Target->Deflect.Execute(Item->Stagger, GetActorLocation()))
+	{
+		Notice = FString::Printf(TEXT("%s   Shield held"), *Target->Label);
+		Cue(Chime, .78f);
+	}
+	else if (Target && Target->Hit(bPower ? Item->PowerDamage : Item->QuickDamage, Item->Stagger, *this))
 	{
 		Notice = FString::Printf(TEXT("%s   Hit   %d health"), *Target->Label, Target->Health);
 		Cue(Resound, bPower ? .74f : 1);
