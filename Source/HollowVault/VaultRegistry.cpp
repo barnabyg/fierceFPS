@@ -1,5 +1,6 @@
 #include "VaultGameMode.h"
 #include "VaultStonework.h"
+#include "VaultInkMoth.h"
 #include "VaultSpeaker.h"
 #include "VaultRegistryLift.h"
 
@@ -22,6 +23,7 @@ void AVaultGameMode::BuildRegistry()
 	    TEXT("Last ferry. Spaces ruled for twelve fares, every name uncut. Compare the blank lines "
 	         "with the notches on Mara's tally. The barrow was sealed before the roll arrived. "
 	         "The bell tender kept vigil up the Counterweight Shaft."));
+	GetWorld()->SpawnActor<AVaultInkMoth>(FVector(4310, -3110, 335), FRotator(0, 90, 0));
 	// The preceding entries have bronze name strips. The final tablet has only ruled spaces.
 	for (int Line = 0; Line < 12; ++Line)
 	{
@@ -34,6 +36,17 @@ void AVaultGameMode::BuildRegistry()
 		Box({X - 69, -3560, 105}, {X + 69, -3540, 197}, Stonework.Floor);
 		for (double Z : {121., 138., 155., 172.})
 			Box({X - 46, -3540, Z}, {X + 46, -3537, Z + 4}, Stonework.Bronze);
+	}
+	// Earlier sailings line the west wall. Repeated arched entries lead the eye to the missing one.
+	auto* Niche = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Registry/TabletNiche.TabletNiche"));
+	for (double Y : {-2480., -2770., -3060., -3350.})
+	{
+		auto* Panel = NewObject<UStaticMeshComponent>(Room);
+		Panel->SetMobility(EComponentMobility::Static);
+		Panel->SetStaticMesh(Niche);
+		Panel->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Panel->SetWorldLocation({4050, Y, 28});
+		Panel->RegisterComponent();
 	}
 	Stonework.Sign({4250, -3540, 232}, TEXT("BURIAL TABLETS"), 20);
 	Stonework.Light({4290, -3240, 280}, {.60f, .70f, .84f}, 4300, 850);
@@ -59,6 +72,7 @@ void AVaultGameMode::BuildRegistry()
 	Stonework.Light({5120, -3330, 350}, {.82f, .67f, .44f}, 3400, 800);
 	Stonework.Light({5090, -2500, 595}, {1, .71f, .39f}, 3650, 660);
 	auto* Edda = GetWorld()->SpawnActor<AVaultSpeaker>(FVector(5180, -2370, 360), FRotator(0, -110, 0));
+	Edda->DressBellTender();
 	Edda->Conversation.Speaker = TEXT("Edda");
 	Edda->Conversation.RevisitAfter = TEXT("Edda.Rite");
 	Edda->Conversation.Lines = {

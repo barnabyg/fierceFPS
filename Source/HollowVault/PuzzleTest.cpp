@@ -604,6 +604,8 @@ public:
 			    (FParse::Param(FCommandLine::Get(), TEXT("CaptureCistern")) &&
 			     FStringView(Step.Text).StartsWith(TEXT("Cistern"))) ||
 			    FParse::Param(FCommandLine::Get(), TEXT("CaptureRoutes")) ||
+			    (FParse::Param(FCommandLine::Get(), TEXT("CaptureRegistry")) &&
+			     FStringView(Step.Text).StartsWith(TEXT("Registry"))) ||
 			    FParse::Param(FCommandLine::Get(), TEXT("CapturePuzzle")) ||
 			    FParse::Param(FCommandLine::Get(), TEXT("CaptureGuardian")))
 				FScreenshotRequest::RequestScreenshot(Step.Text, false, false);

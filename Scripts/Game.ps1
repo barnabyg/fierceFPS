@@ -4,6 +4,7 @@ param(
     [string]$UE = (& "$PSScriptRoot/Get-UnrealRoot.ps1"),
     [string]$Tests = 'HollowVault',
     [switch]$CaptureHound,
+    [switch]$CaptureRegistry,
     [switch]$CaptureCistern,
     [switch]$HoundRoom,
     [switch]$CombatRoom,
@@ -79,7 +80,7 @@ try {
         Puzzle       = @{ Capture = if ($CapturePuzzle) { '-CapturePuzzle' } }
         Chapel       = @{ Fixture = '-ChapelRoom'; Capture = if ($CaptureChapel) { '-CaptureChapel' } }
         RouteChapel  = @{ Capture = if ($CaptureRoutes) { '-CaptureRoutes' } }
-        Registry     = @{  }
+        Registry     = @{ Capture = if ($CaptureRegistry) { '-CaptureRegistry' } }
         Tollhouse    = @{  }
         RouteDirect  = @{ Capture = if ($CaptureRoutes) { '-CaptureRoutes' } }
         Adventure    = @{  }
