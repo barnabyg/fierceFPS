@@ -26,6 +26,8 @@ void AVaultCharacter::CancelCombat()
 {
 	Charge = Elapsed = -1;
 	Windup = GuardPose = NoticeTime = 0;
+	GuardImpact = 0;
+	bNextBackhand = false;
 	bBlocking = false;
 }
 void AVaultCharacter::StartCharge()
@@ -50,6 +52,8 @@ void AVaultCharacter::Strike()
 		return;
 	}
 	Elapsed = 0;
+	bBackhand = !bPower && bNextBackhand;
+	bNextBackhand = !bPower && !bBackhand;
 	Cue(Rush, bPower ? .68f : 1.12f);
 }
 void AVaultCharacter::StartBlock()
@@ -75,6 +79,7 @@ void AVaultCharacter::ReceiveImpact(int32 Amount)
 	if (bBlocking && Elapsed < 0 && Item && !IsExhausted() && TrySpendStamina(Item->BlockCost))
 	{
 		Notice = TEXT("Blocked");
+		GuardImpact = 1;
 		Cue(Chime);
 		return;
 	}
@@ -85,6 +90,7 @@ void AVaultCharacter::ReceiveImpact(int32 Amount)
 void AVaultCharacter::AdvanceCombat(float Delta)
 {
 	NoticeTime = FMath::Max(0.f, NoticeTime - Delta);
+	GuardImpact = FMath::Max(0.f, GuardImpact - Delta / .26f);
 	if (Charge >= 0)
 		Charge += Delta;
 	GuardPose = FMath::FInterpConstantTo(GuardPose, bBlocking && Elapsed < 0 ? 1.f : 0.f, Delta, 7.f);

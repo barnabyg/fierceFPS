@@ -60,22 +60,49 @@ void AVaultCharacter::CalcCamera(float Delta, FMinimalViewInfo& View)
 	const auto* Item = Inventory->ReadyItem();
 	const float Scale = Item ? Item->GestureScale : 1;
 	const float Guard = GuardPose * Scale;
-	const float Pull = Windup * Scale;
-	float Sweep = 0;
+	// Each cut travels through contact to a different exit, then settles back to ready.
+	// Charge and the opening of the power cut share the same raised pose.
+	const FVector Raised(-7, 4, 14);
+	const FRotator RaisedAngle(-35, 15, 32);
+	FVector Cut = Raised * Windup;
+	FRotator Wrist = RaisedAngle * Windup;
+	float Balance = Windup;
 	if (Elapsed >= 0)
 	{
-		const float Phase = Elapsed < ImpactTime()
-		                        ? Elapsed / ImpactTime()
-		                        : 1 - (Elapsed - ImpactTime()) / (FinishTime() - ImpactTime());
-		Sweep = FMath::SmoothStep(0.f, 1.f, Phase) * Scale;
+		const FVector Start = bPower ? Raised : bBackhand ? FVector(-2, -19, -4) : FVector(-4, 5, 5);
+		const FRotator Cock = bPower      ? RaisedAngle
+		                      : bBackhand ? FRotator(16, -30, -50)
+		                                  : FRotator(-16, 12, 19);
+		const FVector Through = bPower      ? FVector(13, -22, -4)
+		                        : bBackhand ? FVector(10, -5, 7)
+		                                    : FVector(11, -20, 5);
+		const FRotator Edge = bPower      ? FRotator(45, -14, -43)
+		                      : bBackhand ? FRotator(-12, 16, 25)
+		                                  : FRotator(22, -34, -47);
+		const FVector Exit = bPower      ? FVector(6, -29, -10)
+		                     : bBackhand ? FVector(4, 7, 11)
+		                                 : FVector(4, -31, 0);
+		const FRotator End = bPower      ? FRotator(58, -28, -58)
+		                     : bBackhand ? FRotator(-22, 32, 47)
+		                                 : FRotator(30, -47, -67);
+		const float Lead = ImpactTime() * (bPower ? .16f : .31f);
+		const float Follow = ImpactTime() + (bPower ? .095f : .07f);
+		const float Prepare = FMath::SmoothStep(0.f, Lead, Elapsed);
+		const float Hit = FMath::SmoothStep(Lead, ImpactTime(), Elapsed);
+		const float Carry = FMath::SmoothStep(ImpactTime(), Follow, Elapsed);
+		const float Return = 1 - FMath::SmoothStep(Follow, FinishTime(), Elapsed);
+		const float A = Prepare * (1 - Hit) * Return, B = Hit * (1 - Carry) * Return, C = Carry * Return;
+		Cut = Cut * (1 - Prepare) + Start * A + Through * B + Exit * C;
+		Wrist = Wrist * (1 - Prepare) + Cock * A + Edge * B + End * C;
+		Balance = A - B - C;
 	}
-	RightPos +=
-	    FVector(4, -14, 8) * Guard + FVector(-3, 4, 11) * Pull + FVector(9, bPower ? -39 : -30, 5) * Sweep;
-	RightRot += FRotator(26, 0, -76) * Guard + FRotator(-28, 12, 25) * Pull +
-	            FRotator(bPower ? 36 : 21, -32, -53) * Sweep;
+	const float Recoil = FMath::Sin(PI * (1 - GuardImpact)) * GuardImpact * Scale;
+	RightPos += FVector(4, -14, 8) * Guard + Cut * Scale + FVector(-9, 4, -4) * Recoil;
+	RightRot += FRotator(26, 0, -76) * Guard + Wrist * Scale + FRotator(-17, 7, 19) * Recoil;
 	Grip->SetWorldTransform(FTransform(RightRot, RightPos) * Eye);
 	FVector LeftPos(41, -24 + 4 * Arc - Sway, -23 - 26 * (1 - T) + .32 * Breath - .56 * Lift);
-	LeftPos += FVector(3, 6, 8) * Guard + FVector(-1, -2, 3) * Pull + FVector(0, -2, -3) * Sweep;
-	const FRotator LeftRot(7 + 12 * Arc - Lift, 16 - Sway, -32 + 9 * Arc);
+	LeftPos += FVector(3, 6, 8) * Guard + FVector(3, 2, 4) * Balance * Scale + FVector(-4, -2, -2) * Recoil;
+	const FRotator LeftRot = FRotator(7 + 12 * Arc - Lift, 16 - Sway, -32 + 9 * Arc) +
+	                         FRotator(10, -7, 14) * (Balance * Scale) + FRotator(8, 0, 13) * Guard;
 	Reach->SetWorldTransform(FTransform(LeftRot, LeftPos) * Eye);
 }

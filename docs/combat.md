@@ -13,6 +13,8 @@ The fixture places a bronze-marked stone in the entrance and puts Sunbrand in yo
 3. Hold left mouse until **Power** appears, then release. The larger motion spends 45 stamina and leaves 35 health on the stone. Stay close and let the echo return. Expect a low thud, **Wounded** and 80 player health. Another power action after resting should collapse the stone.
 4. Step back and tap repeatedly. Misses still spend stamina. At exhaustion another tap should request rest. Wait for recovery and try again. Opening Tab during a hold cancels it, even if you release after closing the pack.
 
+Tap twice with a short recovery between presses. Sunbrand alternates a crossing cut and a rising return cut. Hold until **Power** and release to see the blade drop through contact. The free hand shifts with each swing. Hold guard through an echo to see the blade kick back and settle.
+
 ## Review evidence
 
 [Listen to the game mix](combat-echo.wav). The sequence covers the quick action, block, power action and unblocked return. The sampled 1280 × 720 frames show distinct poses and readable health and stamina. The raised guard briefly covers the centre mark. Check other aspect ratios, physical mouse response and subjective sound balance in play.

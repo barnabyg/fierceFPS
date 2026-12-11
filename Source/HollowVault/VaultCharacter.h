@@ -86,6 +86,9 @@ private:
 	float Charge = -1;
 	bool bBlocking = false;
 	bool bPower = false;
+	bool bBackhand = false;
+	bool bNextBackhand = false;
+	float GuardImpact = 0;
 	float GuardPose = 0;
 	float Windup = 0;
 	float ImpactTime() const
