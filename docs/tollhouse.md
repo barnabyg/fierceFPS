@@ -12,3 +12,5 @@ pwsh -File ./Scripts/Game.ps1 Play
 4. Return through the same arch. On the direct stair to the Bridge of Names, look left for **Last ferry** on the first level stretch of the deck. Read the unlettered stone below the lintel. From the bell you can also reach the bridge by the armoury and chapel.
 
 The player-controller scenario `HollowVault.Tollhouse` follows this walk from a new game. `HollowVault.RouteDirect` and `HollowVault.RouteChapel` cover both original journeys to departure.
+
+The [Registry and Counterweight Shaft](registry.md) lead from the second signed door to Edda and the return lift.

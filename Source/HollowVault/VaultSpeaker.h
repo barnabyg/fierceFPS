@@ -24,6 +24,8 @@ struct FVaultLine
 	FString Text;
 	UPROPERTY(EditAnywhere, Category = "Conversation")
 	TArray<FVaultReply> Replies;
+	UPROPERTY(EditAnywhere, Category = "Conversation")
+	FName Discovery = NAME_None;
 };
 
 USTRUCT(BlueprintType)
@@ -34,6 +36,8 @@ struct FVaultConversation
 	FString Speaker;
 	UPROPERTY(EditAnywhere, Category = "Conversation")
 	TMap<FName, FVaultLine> Lines;
+	UPROPERTY(EditAnywhere, Category = "Conversation")
+	FName RevisitAfter = NAME_None;
 };
 
 UCLASS()
