@@ -26,6 +26,16 @@ public:
 	FVaultCheckpointRestore OnCheckpointRestore;
 	FVaultDeflect Deflect;
 	bool Hit(int32 Amount, int32 Stagger, class AVaultCharacter& Attacker);
+	int32 MaxHealth() const
+	{
+		return StartingHealth;
+	}
+
+protected:
+	void BeginPlay() override;
+
+private:
+	int32 StartingHealth = 0;
 };
 
 UCLASS()

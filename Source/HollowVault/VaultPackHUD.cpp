@@ -6,8 +6,10 @@
 void AVaultHUD::DrawPack(const FVaultPage& Page)
 {
 	const FVaultPackDetails& Pack = Page.Pack.GetValue();
-	const float S = FMath::Min(Canvas->ClipX / 960.f, Canvas->ClipY / 580.f);
-	const float X = (Canvas->ClipX - 900 * S) / 2, Y = (Canvas->ClipY - 520 * S) / 2;
+	const float LevelRowHeight = Pack.UnspentPoints > 0 ? 60.f : 0.f;
+	const float PanelHeight = 520 + LevelRowHeight;
+	const float S = FMath::Min(Canvas->ClipX / 960.f, Canvas->ClipY / (PanelHeight + 60));
+	const float X = (Canvas->ClipX - 900 * S) / 2, Y = (Canvas->ClipY - PanelHeight * S) / 2;
 	const FLinearColor Panel(.025f, .044f, .047f), Paper(.94f, .89f, .77f), Gold(.84f, .62f, .34f),
 	    Muted(.64f, .69f, .65f), Rule(.22f, .26f, .23f), Etching(.15f, .22f, .21f);
 	UFont* Font = GEngine->GetMediumFont();
@@ -28,18 +30,18 @@ void AVaultHUD::DrawPack(const FVaultPage& Page)
 		DrawText(String, Color, X + L * S, Y + T * S, Font, S * Size * Fit);
 	};
 	DrawRect(FLinearColor(.006f, .012f, .014f, .66f), 0, 0, Canvas->ClipX, Canvas->ClipY);
-	Box(0, 0, 900, 520, Panel);
+	Box(0, 0, 900, PanelHeight, Panel);
 	Box(1, 87, 390, 376, FLinearColor(.015f, .03f, .033f));
 	Box(0, 0, 900, 2, Gold);
 	Box(0, 86, 900, 1, Rule);
 	Box(390, 87, 1, 376, Rule);
 	Box(0, 463, 900, 1, Rule);
-	Box(0, 519, 900, 1, Rule);
+	Box(0, PanelHeight - 1, 900, 1, Rule);
 	for (float Edge : {0.f, 900.f})
 	{
 		const float Inward = Edge == 0 ? 1 : -1;
 		Line(Edge, 2, Edge + 12 * Inward, 14, Gold);
-		Line(Edge, 518, Edge + 12 * Inward, 506, Rule);
+		Line(Edge, PanelHeight - 2, Edge + 12 * Inward, PanelHeight - 14, Rule);
 	}
 	Label(Page.Title, 30, 9, 2.4f, Paper, 365);
 	Label(Pack.Progress, 32, 56, 1.f, Gold, 485);
@@ -56,8 +58,6 @@ void AVaultHUD::DrawPack(const FVaultPage& Page)
 	Meter(TEXT("HEALTH"), Vitals.Health, Vitals.MaxHealth, 535, FLinearColor(.71f, .24f, .18f));
 	Meter(Vitals.bExhausted ? TEXT("EXHAUSTED") : TEXT("STAMINA"), Vitals.Stamina, Vitals.MaxStamina, 720,
 	      FLinearColor(.43f, .64f, .41f));
-
-	Label(Pack.ChoiceHelp, 535, 62, .95f, Gold, 335);
 
 	Label(Pack.Filter.ToUpper(), 32, 108, 1.12f, Gold, 245);
 	const FString Count = FString::Printf(TEXT("%d / %d"), Page.Rows.Num(), Pack.TotalStacks);
@@ -141,19 +141,34 @@ void AVaultHUD::DrawPack(const FVaultPage& Page)
 			Label(Pack.Comparison, 422, 436, .95f, Muted, 446);
 		Label(Pack.Attribute, 422, Pack.Comparison.IsEmpty() ? 436 : 415, 1, Gold, 446);
 	}
-	auto Binding = [&](float L, const FString& Keys, const FString& Action, FLinearColor Tint) {
+	auto Binding = [&](float L, float T, const FString& Keys, const FString& Action, FLinearColor Tint,
+	                   float ActionWidth = 120.f) {
 		const float W = Width(Keys, .9f) + 18;
-		Box(L, 477, W, 27, Rule);
-		Box(L + 1, 478, W - 2, 24, Panel);
-		Label(Keys, L + 9, 482, .9f, Tint, W - 15);
-		Label(Action, L + W + 9, 480, 1.08f, Paper, 120);
+		Box(L, T, W, 27, Tint);
+		Box(L + 1, T + 1, W - 2, 24, Panel);
+		Label(Keys, L + 9, T + 5, .9f, Tint, W - 15);
+		Label(Action, L + W + 9, T + 3, 1.08f, Paper, ActionWidth);
 	};
+	if (Pack.UnspentPoints > 0)
+	{
+		Box(0, 463, 900, LevelRowHeight, FLinearColor(.10f, .12f, .10f));
+		Box(0, 463, 4, LevelRowHeight, Gold);
+		Label(TEXT("Level up"), 32, 467, 1.4f, Paper, 245);
+		const FString Prompt = Pack.UnspentPoints == 1 ? TEXT("Spend your level point")
+		                                               : FString::Printf(TEXT("Spend one of %d level points"),
+		                                                                 Pack.UnspentPoints);
+		Label(Prompt, 32, 495, 1.f, Gold, 260);
+		Binding(330, 480, TEXT("1"), TEXT("+10 maximum health"), Gold, 220);
+		Binding(610, 480, TEXT("2"), TEXT("+10 maximum stamina"), Gold, 220);
+		Box(0, 463 + LevelRowHeight, 900, 1, Rule);
+	}
+	const float Footer = 477 + LevelRowHeight;
 	if (Pack.TotalStacks)
 	{
-		Binding(32, TEXT("Left / Right"), TEXT("Category"), Muted);
-		Binding(247, TEXT("Up / Down"), TEXT("Inspect"), Muted);
+		Binding(32, Footer, TEXT("Left / Right"), TEXT("Category"), Muted);
+		Binding(247, Footer, TEXT("Up / Down"), TEXT("Inspect"), Muted);
 		if (!Pack.Action.IsEmpty())
-			Binding(455, TEXT("E / Enter"), Pack.Action, Gold);
+			Binding(455, Footer, TEXT("E / Enter"), Pack.Action, Gold);
 	}
-	Binding(711, TEXT("Tab / Esc"), TEXT("Close"), Muted);
+	Binding(711, Footer, TEXT("Tab / Esc"), TEXT("Close"), Muted);
 }

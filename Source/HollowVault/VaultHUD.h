@@ -20,12 +20,14 @@ public:
 	FVaultPage MenuPage() const;
 	FString LevelNotice() const;
 	FString CombatPrompt() const;
+	const class UVaultVitality* FocusedFoe() const;
 	FString InteractionPrompt() const;
 	void DrawHUD() override;
 
 private:
 	void DrawPrompt(const FString& Prompt, float HeightFraction);
 	void DrawMeters();
+	void DrawFoeHealth(const UVaultVitality& Foe);
 	void DrawPack(const FVaultPage& Page);
 	FString PortraitPath;
 	UPROPERTY()

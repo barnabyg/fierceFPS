@@ -46,6 +46,7 @@ AVaultKeeper::AVaultKeeper()
 }
 void AVaultKeeper::BeginPlay()
 {
+	Life->Health = Form.Health;
 	Super::BeginPlay();
 	GateSound = LoadObject<USoundWave>(nullptr, TEXT("/Game/Puzzle/Lift.Lift"));
 	WakeSound = LoadObject<USoundWave>(nullptr, TEXT("/Game/Keeper/Wake.Wake"));
@@ -54,7 +55,6 @@ void AVaultKeeper::BeginPlay()
 	BreathSound = LoadObject<USoundWave>(nullptr, TEXT("/Game/Keeper/Breath.Breath"));
 	Home = GetActorLocation();
 	Approach = -GetActorForwardVector();
-	Life->Health = Form.Health;
 	Life->Label = Form.Label;
 	Life->OnCheckpointRestore.AddUObject(this, &AVaultKeeper::RestoreEncounter);
 	Life->OnHit.AddUObject(this, &AVaultKeeper::React);

@@ -8,6 +8,8 @@ pwsh -File ./Scripts/Game.ps1 Play -CombatRoom
 
 Take Sunbrand and the Cistern dagger from the practice table on your left with E. The echo stone stands straight ahead.
 
+Aim the centre dot at the stone. The bar at the top of the screen should read **Echo stone** and **100 / 100**. After two close dagger thrusts it should read **72 / 100**. Look away to hide it, then aim back to check the remaining health. The same display works on dungeon foes.
+
 1. Open Tab, select Sunbrand with Up or Down, then press Enter. Highlight the dagger. Its portrait and handling appear alongside Sunbrand's values. Sunbrand has 2.15 m reach, costs 20 stamina on a quick cut and has 2 stagger. The dagger has 1.15 m reach, costs 12 stamina and has 1 stagger. The main-hand label stays on Sunbrand until you confirm the swap.
 2. Equip the dagger and close Tab. Press R to draw, then tap left mouse from your starting position. The thrust falls short. Step closer and tap twice, about a third of a second apart. Each thrust removes 14 health from the stone. Hold right mouse after the second thrust to block its returning echo for 15 stamina. Press R to stow.
 3. Switch to Sunbrand in Tab and draw again. Tap left mouse twice with a short recovery between presses for a crossing cut and a rising return cut. Hold left until **Power** appears and release for an overhead cut. Hold right through the echo to see the weapon recoil. Either weapon can block.

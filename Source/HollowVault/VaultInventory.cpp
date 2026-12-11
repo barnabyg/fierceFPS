@@ -171,8 +171,7 @@ FVaultPage UVaultInventory::Page() const
 	Details.TotalStacks = Owned.Num();
 	const auto* Hero = CastChecked<AVaultCharacter>(GetOwner());
 	Details.Progress = Hero->Experience().Description();
-	if (Hero->Experience().Pending)
-		Details.ChoiceHelp = TEXT("1   +10 max health       2   +10 max stamina");
+	Details.UnspentPoints = Hero->Experience().Pending;
 	Details.Filter = CategoryFilter.IsEmpty() ? TEXT("All items") : CategoryFilter;
 	if (Owned.IsEmpty())
 	{

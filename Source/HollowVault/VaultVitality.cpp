@@ -7,6 +7,12 @@
 #include "Materials/MaterialInterface.h"
 #include "UObject/ConstructorHelpers.h"
 
+void UVaultVitality::BeginPlay()
+{
+	Super::BeginPlay();
+	StartingHealth = Health;
+}
+
 bool UVaultVitality::Hit(int32 Amount, int32 Stagger, AVaultCharacter& Attacker)
 {
 	if (Health <= 0 || Amount <= 0)
