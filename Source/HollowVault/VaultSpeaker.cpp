@@ -69,11 +69,16 @@ AVaultSpeaker::AVaultSpeaker()
 void AVaultSpeaker::SetUpMara()
 {
 	Conversation.Speaker = TEXT("Mara");
+	Conversation.RevisitAfter = TEXT("Tollhouse.Tally");
 	Conversation.Lines.Reset();
 	Conversation.Lines.Add(Greeting,
 	                       FVaultLine{TEXT("I was the ferry clerk. I cut a notch for each passenger. Look at "
 	                                       "the boarding tally on my counter. I can still count them."),
 	                                  {{TEXT("Where are their names?"), TEXT("Leads")}}});
+	Conversation.Lines.Add(
+	    TEXT("Revisit"),
+	    FVaultLine{TEXT("You counted twelve fares on my tally. I can tell you where their names went."),
+	               {{TEXT("Where are their names?"), TEXT("Leads")}}});
 	Conversation.Lines.Add(TEXT("Leads"),
 	                       FVaultLine{TEXT("The passenger roll went down with the ferry beyond the Flooded "
 	                                       "Lock. The Registry kept the burial tablets. Ask there why the "
