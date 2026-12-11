@@ -15,92 +15,12 @@
 #include "VaultSentinel.h"
 #include "EngineUtils.h"
 #include "VaultWalk.h"
+#include "VaultWalkSteps.h"
 
 namespace
 {
-enum class EStep
-{
-	X,
-	JumpAtX,
-	Y,
-	Wait,
-	Use,
-	Prompt,
-	View,
-	AimRight,
-	Hand,
-	OffHand,
-	SelectItem,
-	NoDraught,
-	ExhaustOnBridge,
-	WatchSeal,
-	Capture,
-	Blocked,
-	Across,
-	Camp,
-	Damage,
-	Blade,
-	Pack,
-	Enter,
-	Tonic,
-	Drank,
-	CheckPack,
-	FirstItem,
-	NextItem,
-	Draw,
-	Guard,
-	BlockedHit,
-	Power,
-	Release,
-	Hit,
-	Sprint,
-	Walk,
-	Spent,
-	RecordLandingHealth,
-	Restored,
-	Speaker,
-	Clue,
-	Dismiss,
-	ReadJournal,
-	Pause,
-	GateBlocked,
-	BarBlocked,
-	Turn,
-	EyeHeight,
-	Progress,
-	RememberLevel,
-	LevelNotice,
-	HealthChoice,
-	StaminaChoice,
-	Maxima,
-	FullHealth,
-	FullStamina,
-	FixtureWound,
-	AimAt,
-	HealthAtCover,
-	Exposed,
-	WispFallen,
-	TonicDoses,
-	Doses,
-	DrinkDraught,
-	DrankDraught,
-	BankedDraught,
-	RememberHealth,
-	StillSafe,
-	Sidestep,
-	StopSidestep,
-	Fight,
-	BridgeParty,
-	ReadText,
-	AwaitRetry
-};
-struct FStep
-{
-	EStep Action;
-	double Value = 0;
-	const TCHAR* Text = TEXT("");
-	FVector Target = FVector::ZeroVector;
-};
+using VaultWalk::EStep;
+using VaultWalk::FStep;
 using S = EStep;
 const FStep MeetRuna[] = {{S::Wait, 1}, {S::Capture, 0, TEXT("Arrival.png")},
                           {S::X, 710},  {S::Y, -220},
@@ -954,6 +874,19 @@ private:
 	double Next = 0;
 };
 } // namespace
+void VaultWalk::QueueSteps(FAutomationTestBase& Test, TConstArrayView<FStep> Steps)
+{
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(Test, Steps));
+}
+void VaultWalk::QueueTollhouse(FAutomationTestBase& Test)
+{
+	QueueGreeting(Test);
+	QueueSteps(Test, Supplies);
+	QueueApproach(Test);
+	QueueHound(Test);
+	static const FStep Enter[] = {{S::Y, 0}, {S::X, 4000}, {S::Y, -1390}};
+	QueueSteps(Test, Enter);
+}
 void VaultWalk::QueueArmouryRetry(FAutomationTestBase& Test)
 {
 	static const FStep Fall[] = {
