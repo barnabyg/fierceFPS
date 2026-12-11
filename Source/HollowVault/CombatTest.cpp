@@ -84,6 +84,7 @@ public:
 			break;
 		case 8:
 			Test.TestTrue(TEXT("Power lands once"), HUD->CombatPrompt().Contains(TEXT("Hit   35")));
+			Capture(TEXT("PowerStrike.png"));
 			Next += 1;
 			break;
 		case 9:

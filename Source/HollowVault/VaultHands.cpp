@@ -62,8 +62,8 @@ void AVaultCharacter::CalcCamera(float Delta, FMinimalViewInfo& View)
 	const float Guard = GuardPose * Scale;
 	// Each cut travels through contact to a different exit, then settles back to ready.
 	// Charge and the opening of the power cut share the same raised pose.
-	const FVector Raised(-7, 4, 14);
-	const FRotator RaisedAngle(-35, 15, 32);
+	const FVector Raised(6, -4, 11);
+	const FRotator RaisedAngle(-21, -13, -12);
 	FVector Cut = Raised * Windup;
 	FRotator Wrist = RaisedAngle * Windup;
 	float Balance = Windup;
