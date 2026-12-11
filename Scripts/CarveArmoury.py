@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from VaultCuts import box, export, lozenge, prism, ring, solid  # noqa: E402
 
 
-def plate(rows, mat, count=16):
+def plate(rows, mat, count=16, bevel=0.35):
     """Hammered elliptical shells. Each row is centre x/y/z and x/y radii."""
     points = [
         (x + rx * cos(tau * i / count), y + ry * sin(tau * i / count), z)
@@ -25,10 +25,27 @@ def plate(rows, mat, count=16):
         for i in range(count):
             a, b = row + i, row + (i + 1) % count
             faces.append([a, b, b + count, a + count])
-    solid(points, faces, mat, 0.35, 55)
+    solid(points, faces, mat, bevel, 55)
+
+
+def stud(x, y, z, width, height, material):
+    solid(
+        [
+            (x, y - width, z),
+            (x, y, z + height),
+            (x, y + width, z),
+            (x, y, z - height),
+            (x + 1, y, z),
+        ],
+        [[0, 1, 2, 3], [0, 1, 4], [1, 2, 4], [2, 3, 4], [3, 0, 4]],
+        material,
+        0,
+        55,
+    )
 
 
 # Forward is +X. Separate feet and overlapping greaves give the armour weight.
+y: float
 for side in (-1, 1):
     y = side * 15
     plate([(6, y, -96, 15, 10), (5, y, -87, 15, 11), (0, y, -80, 9, 8)], "Iron")
@@ -54,6 +71,45 @@ for side in (-1, 1):
             "Bronze" if i == 0 else "Iron",
         )
 plate([(0, 0, 38, 12, 14), (0, 0, 47, 14, 16)], "Bronze")
+# Split leather tassets hang from the fauld. Each riveted scale follows the thigh.
+for side in (-1, 1):
+    for i in range(4):
+        z = -12 - 6 * i
+        y = side * (14 + 0.8 * i)
+        prism(
+            17 - 0.65 * i,
+            3.4,
+            [
+                (y - 8, z + 3),
+                (y + 8, z + 3),
+                (y + 7, z - 5),
+                (y, z - 8),
+                (y - 7, z - 5),
+            ],
+            "Hide",
+            0.6,
+        )
+        for edge in (-1, 1):
+            stud(18.7 - 0.65 * i, y + edge * 5.6, z + 0.5, 0.95, 0.95, "Bronze")
+    # Flutes stand proud of the breastplate and taper towards the belt.
+    for i in range(3):
+        y = side * (5 + i * 6)
+        plate(
+            [
+                (18, y * 0.43, 3 + i, 0.8, 0.6),
+                (24 - i * 1.8, y, 24, 2.3, 1.5),
+                (17 - i, y * 1.15, 34, 1, 0.6),
+            ],
+            "Bronze" if i == 0 else "Iron",
+            8,
+            bevel=0,
+        )
+    for z in (-76, -62):
+        plate(
+            [(0, side * 15, z, 11.5, 11), (0, side * 15, z + 1.8, 11.6, 11)],
+            "Hide",
+            bevel=0,
+        )
 export("Harness")
 
 plate(
@@ -71,6 +127,24 @@ prism(19, 1.8, [(-14, 61), (14, 61), (11, 56), (-11, 56)], "Iron", 0.2)
 for y in (-10, -5, 0, 5, 10):
     box(20, y, 58, 2, 1.2, 6, "Bronze", 0.1)
 lozenge(17, 0, 70, 3, 9, 3, "Bronze")
+# Rolled visor lip, black iron studs and a swept comb along the skull.
+prism(18, 5, [(-18, 62), (-12, 65), (0, 67), (12, 65), (18, 62), (0, 63)], "Iron", 0.12)
+for side in (-1, 1):
+    for i in range(3):
+        y = side * (3.2 + 3.3 * i)
+        stud(18.5, y, 49 + 1.1 * i, 0.95, 2, "Iron")
+    plate([(-1, side * 15, 59, 3.5, 3), (-1, side * 15, 63, 4, 3.3)], "Bronze", bevel=0)
+plate(
+    [
+        (0, 0, 68, 15, 2.8),
+        (-2, 0, 77, 13, 2.4),
+        (-5, 0, 84, 8, 1.8),
+        (-10, 0, 86, 3, 0.8),
+    ],
+    "Bronze",
+    12,
+    bevel=0,
+)
 export("Sallet")
 
 plate([(0, 0, -28, 7, 8), (0, 0, -7, 11, 11), (0, 0, 3, 9, 10)], "Iron")
@@ -99,9 +173,42 @@ for z in (-10, 19):
     for y in (-28, -19, 19, 28):
         lozenge(5, y, z, 1.2, 1.2, 2, "Bronze")
 ring(5, 3, 12, 3, 4, 24, "Bronze", True, 0.2)
-lozenge(8, 0, 3, 12, 18, 9, "Iron")
+# A domed iron boss brings the centre forward of the planks. A bronze sun-wheel
+# encircles it, with longer cardinal rays and a highlight on the central stud.
+boss = []
+for x, radius in [(4.8, 12), (8, 11.4), (12.3, 8.5), (15.2, 4.8), (16.4, 1.5)]:
+    for j in range(24):
+        angle = tau * j / 24
+        boss.append((x, radius * cos(angle), 3 + radius * sin(angle)))
+faces = [list(range(24)), list(range(len(boss) - 24, len(boss)))]
+for ring_start in range(0, len(boss) - 24, 24):
+    for j in range(24):
+        left, right = ring_start + j, ring_start + (j + 1) % 24
+        faces.append([left, right, right + 24, left + 24])
+solid(boss, faces, "Iron", 0, 55)
+stud(16.3, 0, 3, 1.5, 1.5, "Bronze")
+for j in range(12):
+    angle = tau * j / 12
+    ray = [
+        (radius * cos(angle + turn), 3 + radius * sin(angle + turn))
+        for radius, turn in [
+            (14, -0.095),
+            (18, -0.045),
+            (26 if j % 3 == 0 else 21, 0.09),
+            (14, 0.095),
+        ]
+    ]
+    prism(4.6, 2.4, ray, "Bronze", 0.15)
 for s in (-1, 1):
     prism(4, 2, [(0, -22), (s * 24, -5), (s * 24, 1), (0, -16)], "Bronze", 0.35)
+    for outline in [
+        [(0, 37), (s * 31, 28), (s * 31, 23), (0, 32)],
+        [(s * 31, 28), (s * 31, -25), (s * 28, -26), (s * 28, 28)],
+        [(s * 31, -25), (0, -47), (0, -41), (s * 29, -21)],
+    ]:
+        prism(3.8, 3.2, outline, "Iron", 0.3)
+    for y, z in [(7, 32), (22, 28), (29.5, 10), (29.5, -18), (15, -33), (4, -41)]:
+        stud(5.4, s * y, z, 1.3, 1.3, "Bronze")
 export("WatchShield")
 
 plate([(0, 0, -13, 3, 3), (0, 0, 44, 3, 3)], "Hide", 10)

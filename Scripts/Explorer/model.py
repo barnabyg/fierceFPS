@@ -181,6 +181,51 @@ line(
     0.24,
     trim,
 )
+# Two woven bands follow the fall of the mantle from the neck across the shoulders.
+for side in (-1, 1):
+    for j in range(11):
+        t = -m.pi / 2 + side * (0.16 + j * 0.12)
+        line(
+            [
+                (radius * m.cos(t + shift), -4 + depth * m.sin(t + shift), height)
+                for radius, depth, height, shift in [
+                    (30, 21.3, 80, 0),
+                    (29, 21.9, 82, side * 0.055),
+                    (28, 20.6, 84, 0),
+                ]
+            ],
+            0.48,
+            "d0a76b",
+        )
+
+# A split half-cape falls past the left elbow. Its folds broaden towards the free hem.
+cape = []
+for j in range(23):
+    t = j / 22
+    angle = m.pi * (0.79 + 0.56 * t)
+    pleat = m.cos(6 * m.pi * t)
+    edge = 62 + 9 * t + 3 * pleat
+    profile = [
+        (15, 13, 96),
+        (31, 20, 84),
+        (33 + pleat, 23, 77),
+        (32 + 2 * pleat, 24 + pleat, edge),
+    ]
+    outer = [(a * m.cos(angle), -4 + b * m.sin(angle), z) for a, b, z in profile]
+    cape.append(outer + [(x * 0.965, y, z + 0.3) for x, y, z in reversed(outer)])
+surface(cape, "384e51")
+line([section[3] for section in cape], 0.65, trim)
+
+# A field satchel hangs against the uninjured hip, fastened with a horn toggle.
+tube(
+    [(23, -9, z) for z in (43, 45, 55, 59)],
+    [(5, 5), (8, 6), (8.6, 6.8), (7.5, 5.4)],
+    hide,
+    32,
+)
+oval((23, -14.4, 55), (7.7, 2.5, 5.4), "87583b")
+line([(23, -16.4, 58), (23, -17.1, 53), (23, -16.5, 50)], 0.85, dark)
+line([(20.6, -17.3, 53.4), (25.1, -17.3, 52.8)], 0.8, "caad77")
 export("Mantle")
 
 # Recessed hood opening, folded inner lining and stitched rim.
@@ -213,7 +258,30 @@ line(
     trim,
 )
 oval((0, -14, 110), (11, 3, 15), "1b1617")
-oval((0, -14.8, 110), (9, 6.4, 12.3), skin)
+# A tapered jaw and cheekbones give the lit side of the face a continuous profile.
+head = []
+for z, width, depth in [
+    (98.5, 2, 3.4),
+    (100, 4.1, 5.4),
+    (102.5, 6.3, 6.1),
+    (104.5, 7.2, 6.3),
+    (107, 8.1, 6.3),
+    (109, 8.6, 6.4),
+    (111, 8.6, 6.2),
+    (113, 8.5, 6.5),
+    (116, 8.4, 6.4),
+    (119, 7.2, 5.6),
+    (121.5, 4.5, 3.8),
+    (122.5, 1, 1),
+]:
+    row = []
+    for k in range(64):
+        t = m.tau * k / 64
+        x = width * m.cos(t)
+        cheek = m.exp(-(((abs(x) - 4.5) / 2.6) ** 2) - ((z - 108) / 1.8) ** 2)
+        row.append((x, -14.4 + depth * m.sin(t) - max(0, -m.sin(t)) * cheek, z))
+    head.append(row)
+surface(head, skin)
 for s in [-1, 1]:
     # Eyelids, shadowed brows, irises and catchlights.
     x = s * 3.55
@@ -233,14 +301,16 @@ for s in [-1, 1]:
         hair,
     )
     for j in range(8):
-        line(
+        tube(
             [
-                (s * (2 + j * 0.6), -18, 120),
-                (s * (6 + j * 0.34), -20, 115),
-                (s * (7 + j * 0.25), -20, 108),
-                (s * (6 + j * 0.34), -21, 98),
+                (s * (0.5 + j * 0.68), -18.4, 121),
+                (s * (3.4 + j * 0.58), -20.4, 117.8),
+                (s * (6.2 + j * 0.43), -20.3, 114.5),
+                (s * (7.1 + j * 0.33), -19.6, 110),
+                (s * (7.4 + j * 0.30), -19.1, 106),
+                (s * (6.3 + j * 0.35), -20.7, 101 + 1.3 * m.cos(j)),
             ],
-            0.74,
+            [0.8, 0.84, 0.9, 0.8, 0.62, 0.16],
             ["74402a", hair, "8d4f30"][j % 3],
         )
 tube(
@@ -250,15 +320,74 @@ tube(
     24,
 )
 for i in range(5):
-    z = 93 + i * 2.8
+    z = 91.2 + i * 1.9
     a = 16 - i
-    tube(
-        [(0, -10, z - 2), (0, -11, z), (0, -11, z + 3)],
-        [(a, 13), (a, 14), (a - 1, 12)],
-        ["522c25", "743e2e", "623328", "804534", "69362c"][i],
-        60,
-        0.028,
+    scarf = []
+    for width, depth, lift in [
+        (a - 1, 12, -2.1),
+        (a, 13.7, -0.5),
+        (a, 13.3, 0.7),
+        (a - 1, 12, 2),
+    ]:
+        scarf.append(
+            [
+                (
+                    width * m.cos(t),
+                    -9 + depth * m.sin(t),
+                    z + lift + 1.7 * m.sin(t) + 1.3 * m.cos(t + i * 0.45),
+                )
+                for t in [m.tau * j / 64 for j in range(64)]
+            ]
+        )
+    surface(scarf, ["522c25", "743e2e", "623328", "804534", "69362c"][i])
+# Woven strands continue out of the hood past one shoulder, ending in a brass ferrule.
+for strand, shade in enumerate((hair, "805039", "69412f")):
+    path = []
+    for j in range(45):
+        t = j / 44
+        twist = m.tau * (2.35 * t + strand / 3)
+        path.append(
+            (
+                8.5 + 4 * t + 1.25 * m.cos(twist),
+                -19 - 3.5 * t + 0.83 * m.sin(twist),
+                109 - 19 * t,
+            )
+        )
+    tube(path, [1.05 - 0.32 * j / 44 for j in range(45)], shade, 10)
+tube([(12.5, -22.5, 88.3), (12.5, -22.5, 91)], [1.55, 1.7], trim, 18)
+tube(
+    [(12.5, -22.5, 89), (12.6, -22.6, 87), (11.8, -22.3, 84.5)], [1.2, 1.6, 0.24], hair
+)
+# Shape the cheeks, lower lids and wind-chapped lips inside the hood opening.
+for side in (-1, 1):
+    oval((side * 1.1, -21.3, 106.8), (0.85, 0.92, 0.6), skin)
+    line(
+        [
+            (side * 2, -20.8, 110.8),
+            (side * 3.8, -21, 110.4),
+            (side * 5.3, -20.4, 110.8),
+        ],
+        0.21,
+        "995f48",
     )
+    line(
+        [(0, -20.8, 104.2), (side * 0.9, -20.9, 104.45), (side * 2.4, -20.1, 104.1)],
+        0.32,
+        "874d43",
+    )
+oval((0, -20.3, 103.7), (1.85, 0.55, 0.46), "b77963")
+# A soft peaked lip casts a real shadow; the tablet-woven edging follows its curve.
+brim = []
+for depth, drop in [(0, 0), (2.4, 0.35), (4.1, 0.9), (4.3, 1.65)]:
+    brim.append(
+        [
+            (12.8 * m.cos(t), -21 - depth * m.sin(t), 110 + 16.9 * m.sin(t) - drop)
+            for t in [m.pi * j / 48 for j in range(49)]
+        ]
+    )
+for j in range(1, 48, 4):
+    line([brim[1][j], brim[3][j + 1]], 0.34, trim)
+surface(list(zip(*brim)), "446063")
 export("Hood")
 
 # Seamless mottling and fine thread grain, shared by the dyed surfaces.
