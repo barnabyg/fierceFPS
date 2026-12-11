@@ -220,9 +220,15 @@ void AVaultCharacter::ChooseIncrease(FKey Key)
 	if (ActiveMenu != Inventory.Get() || Inventory->IsReading() || Progression.Pending <= 0)
 		return;
 	if (Key == EKeys::One)
+	{
 		Progression.MaxHealth += 10;
+		Heal(Progression.MaxHealth);
+	}
 	else
+	{
 		Progression.MaxStamina += 10;
+		RestoreStamina(Progression.MaxStamina);
+	}
 	--Progression.Pending;
 }
 void AVaultCharacter::ToggleInventory()
