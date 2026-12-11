@@ -291,7 +291,8 @@ public:
 		default: {
 			const auto Pack = HUD->MenuPage().Pack;
 			Test.TestTrue(TEXT("The practice effigy grants no XP"),
-			              Pack && Pack->Progress == TEXT("Level 1    0 / 100 XP    0 choices"));
+			              Pack && Pack->Progress == TEXT("Level 1    0 / 100 XP") &&
+			                  Pack->UnspentPoints == 0);
 			return true;
 		}
 		}

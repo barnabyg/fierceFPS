@@ -65,8 +65,7 @@ FString FVaultExperience::Description() const
 {
 	const FString Points =
 	    Level() == Cap ? TEXT("XP capped") : FString::Printf(TEXT("%d / %d XP"), XP % Threshold, Threshold);
-	return FString::Printf(TEXT("Level %d    %s    %d %s"), Level(), *Points, Pending,
-	                       Pending == 1 ? TEXT("choice") : TEXT("choices"));
+	return FString::Printf(TEXT("Level %d    %s"), Level(), *Points);
 }
 void AVaultCharacter::AwardExperience(FName Source, int32 Amount)
 {
