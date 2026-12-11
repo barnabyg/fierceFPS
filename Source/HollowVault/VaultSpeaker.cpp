@@ -4,6 +4,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "Materials/MaterialInterface.h"
 #include "UObject/ConstructorHelpers.h"
 
 namespace
@@ -59,10 +60,42 @@ AVaultSpeaker::AVaultSpeaker()
 	                                  {{TEXT("Ask something else"), Greeting}}});
 	Conversation.Lines.Add(
 	    TEXT("Relic"),
-	    FVaultLine{TEXT("My mother carved the names of our lost on that relic, the Namesake. The vault "
-	                    "was sealed before she could bring it home."),
+	    FVaultLine{TEXT("My mother carved the names of our lost on that relic, the Namesake. My brother Ivar "
+	                    "died on the last ferry. Look for his stone on the Bridge of Names. Mara kept the "
+	                    "boarding tally at the Tollhouse, on the left as you enter the Bell Cistern."),
 	               {{TEXT("Ask something else"), Greeting}}});
 }
+void AVaultSpeaker::SetUpMara()
+{
+	Conversation.Speaker = TEXT("Mara");
+	Conversation.Lines.Reset();
+	Conversation.Lines.Add(Greeting,
+	                       FVaultLine{TEXT("I was the ferry clerk. I cut a notch for each passenger. Look at "
+	                                       "the boarding tally on my counter. I can still count them."),
+	                                  {{TEXT("Where are their names?"), TEXT("Leads")}}});
+	Conversation.Lines.Add(TEXT("Leads"),
+	                       FVaultLine{TEXT("The passenger roll went down with the ferry beyond the Flooded "
+	                                       "Lock. The Registry kept the burial tablets. Ask there why the "
+	                                       "stone was left blank."),
+	                                  {{TEXT("Back to the tally"), Greeting}}});
+
+	// A leather clerk's visor with a brass band, worn over her hood.
+	auto* Shape = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+	auto Hat = [this, Shape](FVector Offset, FVector Scale, const TCHAR* Material) {
+		auto* Piece = NewObject<UStaticMeshComponent>(this);
+		Piece->SetupAttachment(Neck);
+		Piece->SetStaticMesh(Shape);
+		Piece->SetMaterial(0, LoadObject<UMaterialInterface>(nullptr, Material));
+		Piece->SetRelativeLocation(Offset);
+		Piece->SetRelativeScale3D(Scale);
+		Piece->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Piece->RegisterComponent();
+	};
+	Hat({10, 0, 25}, {.55, .50, .035}, TEXT("/Game/Supplies/M_Hide.M_Hide"));
+	Hat({7, 0, 29}, {.40, .38, .09}, TEXT("/Game/Supplies/M_Hide.M_Hide"));
+	Hat({7, 0, 27}, {.405, .385, .025}, TEXT("/Game/Vault/M_Bronze.M_Bronze"));
+}
+
 void AVaultSpeaker::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);

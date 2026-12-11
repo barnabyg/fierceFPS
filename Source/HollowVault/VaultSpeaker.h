@@ -59,6 +59,7 @@ class AVaultSpeaker : public AActor, public IVaultInteraction
 	GENERATED_BODY()
 public:
 	AVaultSpeaker();
+	void SetUpMara();
 	void Tick(float DeltaSeconds) override;
 	FVaultOffer Offer() const override;
 	void Use(APawn& User) override;
