@@ -17,7 +17,7 @@ $settings = [ordered]@{
 $set = foreach ($key in $settings.Keys) { "$key $($settings[$key])" }
 $scenario = if ($ChapelRoute) { 'RouteChapel' } else { 'Hound' }
 $fixture = if (!$ChapelRoute) { '-HoundRoom' }
-$commands = @('Scalability 3') + @($set) + @($settings.Keys) + @("Automation RunTests HollowVault.$scenario")
+$commands = @('Scalability 3') + @($set) + @($settings.Keys) + @("Automation SetFilter Product;RunTests HollowVault.$scenario")
 foreach ($run in 'Warmup', 'Pass1', 'Pass2') {
     $name = if ($ChapelRoute) { "RouteChapel$run" } else { "Cistern$run" }
     Invoke-Step $name $exe (@($fixture | Where-Object { $_ }) + @('-game', '-ProfileVault', '-unattended', '-nosplash', '-nosound',

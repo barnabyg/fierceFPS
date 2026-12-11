@@ -36,13 +36,13 @@ The split log geometry, flame shader, particle motion, lighting, synthesised foo
 
 ## Optional art rebuild
 
-Playing needs only the checked-in assets. For authoring, copy Scripts into a blank Unreal 5.8.3 content-only project with no Content/Camp directory. Use Blender 5.2 and a Python 3.12 environment with NumPy, SciPy and SoundFile. From that staging project root run
+Playing needs only the checked-in assets. For authoring, copy Scripts into a blank Unreal 5.9 content-only project with no Content/Camp directory. Use Blender 5.2 and a Python 3.12 environment with NumPy, SciPy and SoundFile. From that staging project root run
 
 ```powershell
 pwsh -File ./Scripts/FetchCamp.ps1
 blender -b -P Scripts/ShapeCamp.py
 python Scripts/CampSounds.py
-$ue = if ($env:UE_ROOT) { $env:UE_ROOT } else { 'C:/Program Files/Epic Games/UE_5.8' }
+$ue = & ./Scripts/Get-UnrealRoot.ps1
 $project = (Get-Item *.uproject).FullName
 & "$ue/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" $project -EnablePlugins=PythonScriptPlugin -run=pythonscript "-script=$pwd/Scripts/ImportCamp.py" -unattended -nullrhi '-ini:Engine:[ConsoleVariables]:Interchange.FeatureFlags.Import.FBX=0'
 ```

@@ -33,6 +33,6 @@ The checked-in assets suffice for play. To rebuild the additions, use a separate
 ```powershell
 blender -b --python-exit-code 1 -P Scripts/CarvePuzzle.py
 python Scripts/StoneSounds.py
-$ue = if ($env:UE_ROOT) { $env:UE_ROOT } else { 'C:/Program Files/Epic Games/UE_5.8' }
+$ue = & ./Scripts/Get-UnrealRoot.ps1
 & "$ue/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" "$pwd/HollowVault.uproject" -EnablePlugins=PythonScriptPlugin -run=pythonscript "-script=$pwd/Scripts/ImportPuzzle.py" -unattended -nullrhi '-ini:Engine:[ConsoleVariables]:Interchange.FeatureFlags.Import.FBX=0'
 ```

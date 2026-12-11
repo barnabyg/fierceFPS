@@ -9,16 +9,6 @@ function Invoke-ScenarioSuite([string[]]$Names, [scriptblock]$Run, [switch]$Fail
     if ($failures) { throw ($failures -join [Environment]::NewLine) }
 }
 
-# UE 5.8.3 binary headers under MSVC 14.51. Recheck on either upgrade.
-$engineOverrides = Get-Content "$PSScriptRoot/EngineOverrides.txt"
-function Test-EngineOverride([string]$Line, [string]$EngineRoot) {
-    $prefix = $EngineRoot.Replace('\', '/').TrimEnd('/') + '/Source/'
-    $normalized = $Line.TrimStart().Replace('\', '/')
-    if (!$normalized.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)) { return $false }
-    $relative = $normalized.Substring($prefix.Length)
-    return $relative -match "^(.+\.h\(\d+,\d+\): warning C4996: '[^']+':)" -and $engineOverrides -contains $Matches[1]
-}
-
 function Invoke-Step($name, $exe, [string[]]$arguments, [double]$minutes = 90, [switch]$ArtImport, $LogDirectory = $logs) {
     $start = [Diagnostics.ProcessStartInfo]::new($exe)
     $start.WorkingDirectory = $root
@@ -62,8 +52,6 @@ function Invoke-Step($name, $exe, [string[]]$arguments, [double]$minutes = 90, [
     # Engine-only exceptions and their review conditions are documented in README.md.
     $warnings = $output -split '\r?\n' | Where-Object {
         $_ -match '\b(?:warning|error)(?:\s+[A-Z]+\d+)?:' -and
-        $_ -notmatch '^\s*Warning: Visual Studio compiler 14\.51\.36260 is not a preferred version\s*$' -and
-        !(Test-EngineOverride -Line $_ -EngineRoot $engine) -and
         $_ -notmatch "^\s*Warning: Another instance of UAT at '[^']+' is running, and the -WaitForUATMutex parameter has been used\. Waiting for other UAT to finish\.\.\.\s*$" -and
         $_ -notmatch "LogEditorDataStorageUI: Warning: Unable to register widget factory '\w+' as purpose '0' isn't registered\."
     }
