@@ -468,6 +468,7 @@ public:
 			Test.TestTrue(TEXT("Both vials share one stack and full stamina preserves it"),
 			              Page.Pack && Page.Pack->Item == TEXT("Stamina draught") &&
 			                  Page.Pack->Attribute == TEXT("+40 stamina per dose") &&
+			                  Page.Pack->Appraisal == TEXT("6 marks each") &&
 			                  Page.Body.Contains(TEXT("full")) && Page.Rows.IsValidIndex(Page.Selected) &&
 			                  Page.Rows[Page.Selected] == TEXT("Stamina draught   x2"));
 			break;
@@ -506,6 +507,12 @@ public:
 		case S::OffHand: {
 			const auto Pack = HUD->MenuPage().Pack;
 			Test.TestTrue(TEXT("Pack shows the expected off hand"), Pack && Pack->OffHand == Step.Text);
+			break;
+		}
+		case S::Appraisal: {
+			const auto Pack = HUD->MenuPage().Pack;
+			Test.TestTrue(TEXT("Selected item shows its value per unit"),
+			              Pack && Pack->Appraisal == Step.Text);
 			break;
 		}
 		case S::SelectItem: {
@@ -1368,6 +1375,7 @@ bool FCisternTest::RunTest(const FString&)
 	                               {S::NextItem},
 	                               {S::Enter},
 	                               {S::Hand, 3, TEXT("Cistern dagger")},
+	                               {S::Appraisal, 0, TEXT("20 marks each")},
 	                               {S::Pack},
 	                               {S::Draw},
 	                               {S::View}};
@@ -1426,6 +1434,18 @@ bool FCisternTest::RunTest(const FString&)
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, ReturnedBlade));
 	// The checkpoint's drawn Sunbrand must work immediately after the second retry.
 	VaultWalk::QueueHound(*this);
+	static const FStep Salvage[] = {{S::View},
+	                                {S::Y, 0},
+	                                {S::X, 3200},
+	                                {S::AimAt, 0, TEXT(""), {3289, -80, 82}},
+	                                {S::Prompt, 0, TEXT("[E] Take Salvaged ferry fitting")},
+	                                {S::Use},
+	                                {S::Prompt},
+	                                {S::Pack},
+	                                {S::SelectItem, 0, TEXT("Salvaged ferry fitting")},
+	                                {S::Appraisal, 0, TEXT("10 marks each")},
+	                                {S::Pack}};
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, Salvage));
 
 	return true;
 }

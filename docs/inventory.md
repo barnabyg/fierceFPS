@@ -12,6 +12,20 @@ Close the pack, take the journal with E and press E again without moving. Collec
 
 When wounded, select Rowan tonic and press E or Enter. One dose leaves the selected stack only when health increases. See the [damage fixture](resources.md) for a repeatable check. To make another healing item, set `Healing` to the number of points per dose and leave `Pages` empty. For a stamina provision, set `StaminaRestore` to the amount per dose. Set `bStackable=True` to combine separate pickups of that definition in one pack row. Readable pages take priority.
 
+## Marks and appraisals
+
+From the repository root in PowerShell 7, launch the adventure with the [Windows prerequisites](../README.md).
+
+```powershell
+pwsh -File ./Scripts/Game.ps1 Play
+```
+
+Open the empty pack at camp. The purse shows 10 marks above the item details. Close and reopen it to check the balance. Take the Rowan tonic from the camp table and inspect it. Its appraisal reads **8 marks each** for any stack size.
+
+Follow the mural through to the Bell Cistern. Just inside, the stone plinth on the left holds the Cistern dagger and a small bronze mooring cleat. Aim at the cleat and press E to take the **Salvaged ferry fitting**. Inspect both items in the pack. The fitting is worth 10 marks each and the dagger is worth 20. Collecting either leaves the purse at 10. The Stamina draught in the Root Chapel is worth 6 marks per dose.
+
+In the treasury, take the Namesake and inspect it before using the outer gate. Its details show **Quest item** and **60 marks each**. The Field journal also carries the quest designation. For catalogue additions, set `BaseValue` to the whole-number appraisal for one unit and set `bQuestItem=True` on protected story objects. The purse belongs to the player's pack and restores with it on retry.
+
 ## Level increases
 
 To review both rewards and retry, use the Windows prerequisites above. From the repository root run
@@ -63,7 +77,7 @@ To write another book, add `Pages=("First passage.","Next passage.")` to an item
 
 The prop geometry, colour finishes, text and menu layout are original project work with no separate redistribution licence. The trestle reuses the [architecture kit](architecture.md) oak finish with Rob Tuytel's CC0 Medieval Wood maps from Poly Haven. Credit is optional and redistribution is permitted. Epic's engine font is subject to the [engine terms](../README.md#assets-and-rights).
 
-The meshes and materials are checked in. To regenerate them with Blender 5.2 and the installed Unreal Python plugin, keep the vault kit in place and run from the repository root.
+The meshes and materials are checked in. For the ferry fitting, generate the FBX with CarveSupplies.py and pass `-FerryAssets` on the Unreal import command below. To regenerate the original camp supplies with Blender 5.2 and the installed Unreal Python plugin, keep the vault kit in place and run from the repository root.
 
 ```powershell
 New-Item -ItemType Directory -Force Saved | Out-Null

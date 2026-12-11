@@ -34,6 +34,7 @@ void AVaultHUD::DrawPack(const FVaultPage& Page)
 	Meter(Vitals.bExhausted ? TEXT("EXHAUSTED") : TEXT("STAMINA"), Vitals.Stamina, Vitals.MaxStamina, 720,
 	      Sage);
 
+	PageCanvas.Label(Pack.Purse, 868 - PageCanvas.Width(Pack.Purse, 1.12f), 108, 1.12f, Gold, 190);
 	PageCanvas.Label(Pack.Filter.ToUpper(), 32, 108, 1.12f, Gold, 245);
 	const FString Count = FString::Printf(TEXT("%d / %d"), Page.Rows.Num(), Pack.TotalStacks);
 	PageCanvas.Label(Count, 358 - PageCanvas.Width(Count, 1), 110, 1, Muted, 80);
@@ -98,7 +99,8 @@ void AVaultHUD::DrawPack(const FVaultPage& Page)
 	}
 	if (!Pack.Item.IsEmpty())
 	{
-		PageCanvas.Label(Pack.Category.ToUpper(), 422, 301, .91f, Gold, 420);
+		PageCanvas.Label(Pack.Category.ToUpper(), 422, 301, .91f, Gold, 245);
+		PageCanvas.Label(Pack.Appraisal, 868 - PageCanvas.Width(Pack.Appraisal, 1.f), 300, 1.f, Gold, 185);
 		PageCanvas.Label(Pack.Item, 420, 319, 1.98f, Paper, 446);
 		PageCanvas.Box(422, 359, 446, 1, Rule);
 		const auto Lines = PageCanvas.Wrap(Page.Body, 1.06f, 446);
