@@ -178,7 +178,7 @@ for name in (
     lib.save_loaded_asset(mesh, False)
     u.log("Camp bounds " + name + " " + str(mesh.get_bounding_box()))
 
-for name in ("Crackle", "Draught", "Gallery", "Step0", "Step1", "Step2", "Step3"):
+for name in ["Crackle", "Draught", "Gallery"] + [f"Step{i}" for i in range(6)]:
     wave = load(name + ".wav")
     if not name.startswith("Step"):
         put(

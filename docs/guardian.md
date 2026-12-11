@@ -45,7 +45,7 @@ RetreatDistance measures the safe boundary from the home position towards the en
 
 The articulated mask, shroud, hands, effigies, eclipse, animation and four synthesised mono calls are original project work. No separate redistribution licence is granted. No external samples or new third-party artwork are used. Existing [vault](architecture.md), [puzzle](puzzle.md) and [supply](inventory.md) materials and the stone lift sound retain their documented sources, credits and terms. Engine terms are in the README.
 
-Play uses the checked-in assets. To rebuild them, use a disposable checkout, build the editor target first, then move Content/Keeper outside Content. From the root with Blender 5.2 and Python 3 on PATH run
+Play uses the checked-in assets. See the [sound rebuild steps](camp.md#rebuild-just-the-sound-effects) to regenerate just the audio. To rebuild the entire encounter, use a disposable checkout, build the editor target first, then move Content/Keeper outside Content. From the root with Blender 5.2 and Python 3 on PATH and NumPy, SciPy and SoundFile installed, run
 
 ```powershell
 blender -b --python-exit-code 1 -P Scripts/CarveKeeper.py

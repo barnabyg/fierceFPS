@@ -6,7 +6,9 @@ Use the [Windows prerequisites](../README.md) and stereo headphones. From the re
 pwsh -File ./Scripts/Game.ps1 Play
 ```
 
-Walk through the arch. Look across the blue shaft of light and follow the crackle to the left. Approach the stone ring, turn in place, then walk towards the sun emblem and return. Check that embers rise, shadows move gently, the path stays legible and the crackle changes sides when you turn. Listen for air above the right aisle and occasional distant impacts towards the gallery. Walk, sprint, crouch, jump and push against a wall. Steps should follow ground travel and stop when blocked or airborne.
+Walk through the arch. Look across the blue shaft of light and follow the crackle to the left. Approach the stone ring, turn in place, then walk towards the sun emblem and return. Check that embers rise, shadows move gently, the path stays legible and the crackle changes sides when you turn. Listen for air above the right aisle and occasional distant impacts towards the gallery.
+
+Walk with W, sprint with left Shift and crouch with left Ctrl. Listen for alternating boots, quicker and louder at a sprint and softer in a crouch. Jump with Space or push against a wall. No new steps should start while airborne or blocked. Approach the sun gate, press E and listen for one scrape that settles as the panel reaches the top.
 
 ## Review evidence
 
@@ -18,7 +20,7 @@ These views isolate the atmosphere work before the separate explorer and supplie
 ![Fire, split wood and camp gear](camp-Hearth.png)
 ![Lantern and gate](camp-Exit.png)
 
-[Listen to the stereo walkthrough](camp-walk.wav). In the 48 kHz master recording, I measured the mix above 1.8 kHz during stationary intervals to emphasise crackle. The left channel rose from about −70 dBFS at the entrance to −49 beside the fire. Near the gate the channels were almost level. On returning, the left led by 9.5 dB at 15.6–16.9 s. After turning around, the right led by 12.4 dB at 17.6–18.9 s. These measurements include other sounds.
+[Listen to the stereo walkthrough](camp-walk.wav). The first walk starts at 2 s. The 48 kHz master mix measured −36.1 dBFS RMS from 2–5 s, down from −32.3 dBFS on the previous run. These readings include the room and fire. Above 1.8 kHz the left channel led by about 20 dB at 15.6–16.9 s. After turning around, the right led by about 16 dB at 17.6–18.9 s.
 
 To repeat with graphics and audio output available, run `pwsh -File ./Scripts/Game.ps1 Test -Tests HollowVault.Camp -CaptureCamp`. This plays audio even when the window lacks focus. Inspect named views and moving samples under Saved/Screenshots/WindowsEditor and CampWalk.wav under Saved/BouncedWavFiles. Ordinary automated runs use fixed time and check movement silently. Capture runs use real time to keep audio aligned. Frame sampling can miss transient artefacts. Judge motion, sound balance and the visual target in free play.
 
@@ -31,8 +33,27 @@ The following assets are [CC0](https://creativecommons.org/publicdomain/zero/1.0
 - Kless Gyzen made [Rock Moss Set 01](https://polyhaven.com/a/rock_moss_set_01). Three stones appear at varied scales.
 - Dimitrios Savva made [Pine Bark](https://polyhaven.com/a/pine_bark), darkened here for the logs.
 - PagDev recorded [Fireplace Sound loop](https://opengameart.org/content/fireplace-sound-loop), mixed down to mono for spatial playback.
+- Fantozzi recorded [Fantozzi’s Footsteps](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone), uploaded by qubodup. The six stone takes supply the left and right sole contacts.
+- GboxMikeFozzy recorded [Footsteps](https://opengameart.org/content/footsteps-0). Takes 03, 04 and 06 supply the heel strikes. Both layers are filtered, retimed and mixed with short room reflections.
 
-The split log geometry, flame shader, particle motion, lighting, synthesised footfalls and room sounds are project work with no separate redistribution licence. Epic’s Plane and Sphere are referenced from the installed engine under the [engine terms](../README.md#assets-and-rights). Do not redistribute those engine assets separately.
+The split log geometry, flame shader, particle motion, lighting and synthesised room sounds are project work with no separate redistribution licence. Epic’s Plane and Sphere are referenced from the installed engine under the [engine terms](../README.md#assets-and-rights). Do not redistribute those engine assets separately.
+
+## Rebuild just the sound effects
+
+The game uses the checked-in assets. To regenerate the six steps, four combat effects, four Keeper calls and two stone sounds, copy Scripts into a blank Unreal 5.9 content-only project. From that project root, use PowerShell 7 and a Python 3.12 environment with NumPy 2.2.6, SciPy 1.15.3 and SoundFile 0.13.1.
+
+```powershell
+pwsh -File ./Scripts/FetchSteps.ps1
+python Scripts/StepSounds.py
+python Scripts/CombatSounds.py
+python Scripts/StoneSounds.py
+python Scripts/KeeperSounds.py
+$ue = & ./Scripts/Get-UnrealRoot.ps1
+$project = (Get-Item *.uproject).FullName
+& "$ue/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" $project -EnablePlugins=PythonScriptPlugin -run=pythonscript "-script=$pwd/Scripts/ImportSounds.py" -unattended -nullrhi
+```
+
+Audition the WAVs in Saved. Copy the generated sound assets from Content/Camp, Content/Supplies, Content/Puzzle and Content/Keeper into the matching game folders.
 
 ## Optional art rebuild
 

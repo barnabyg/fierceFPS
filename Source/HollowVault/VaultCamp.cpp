@@ -36,7 +36,7 @@ AVaultCamp::AVaultCamp()
 		Finishes.Add(Name, Asset<UMaterialInterface>(TEXT("/Game/Camp"), Name));
 
 	for (const TCHAR* Name : {TEXT("Crackle"), TEXT("Draught"), TEXT("Gallery"), TEXT("Step0"), TEXT("Step1"),
-	                          TEXT("Step2"), TEXT("Step3")})
+	                          TEXT("Step2"), TEXT("Step3"), TEXT("Step4"), TEXT("Step5")})
 		Sounds.Add(Name, Asset<USoundWave>(TEXT("/Game/Camp"), Name));
 }
 
@@ -182,19 +182,24 @@ void AVaultCamp::Footfalls()
 	Previous = Here;
 	if (!Player->GetCharacterMovement()->IsMovingOnGround() || Travel > 100 || Travel < .001f)
 	{
-		Distance = 0;
+		StepProgress = .5f;
 		return;
 	}
 	float Speed = Player->GetVelocity().Size2D();
-	float Stride = FMath::Clamp(60.f + Speed * .21f, 75.f, 180.f);
-	Distance += Travel;
-	if (Distance < Stride)
+	// Count fractions of a step so slowing down cannot trigger an extra footfall.
+	float Stride = FMath::Clamp(60.f + Speed * .23f, 75.f, 185.f);
+	StepProgress += Travel / Stride;
+	if (StepProgress < 1)
 		return;
-	Distance -= Stride;
-	auto* Sound = Sounds.FindChecked(*FString::Printf(TEXT("Step%d"), Step % 4)).Get();
-	Step = (Step + 1) % 4;
-	UGameplayStatics::PlaySound2D(this, Sound, FMath::Clamp(Speed / 520.f, .19f, .84f),
-	                              FMath::FRandRange(.9f, 1.08f));
+	StepProgress -= 1;
+	// Recordings are paired L/R. Avoid the last take on each foot.
+	int& Take = LastTake[Foot];
+	Take = Take < 0 ? FMath::RandRange(0, 2) : (Take + FMath::RandRange(1, 2)) % 3;
+	auto* Sound = Sounds.FindChecked(*FString::Printf(TEXT("Step%d"), 2 * Take + Foot)).Get();
+	Foot = 1 - Foot;
+	const float Pace = FMath::Clamp(Speed / 550.f, 0.f, 1.f);
+	UGameplayStatics::PlaySound2D(this, Sound, .09f + .59f * Pace,
+	                              .91f + .13f * Pace + FMath::FRandRange(-.025f, .025f));
 }
 
 void AVaultCamp::Tick(float DeltaSeconds)

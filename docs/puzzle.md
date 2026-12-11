@@ -28,7 +28,7 @@ Run `pwsh -File ./Scripts/Game.ps1 Test -Tests HollowVault.Puzzle -CapturePuzzle
 
 The triptych, drums, stands, seal, enamel finishes and synthesised mono sounds are original project work. No external samples, fonts or images were added. No separate redistribution licence is granted for original work. The chamber reuses the [vault materials](architecture.md) under their existing terms. The dust geometry references Epic's BasicShapes sphere under the engine terms in the README.
 
-The checked-in assets suffice for play. To rebuild the additions, use a separate checkout, build the editor target through the test command above and move Content/Puzzle outside Content before importing. Run the following from the root with Blender 5.2 and Python 3 on PATH. The import uses Unreal's bundled Python plugin. VaultCuts.py contains the shared centimetre-scale carving and UV helpers.
+The checked-in assets suffice for play. See the [sound rebuild steps](camp.md#rebuild-just-the-sound-effects) for audio alone. To rebuild the full chamber, use a separate checkout, build the editor target through the test command above and move Content/Puzzle outside Content before importing. Run the following from the root with Blender 5.2 and Python 3 on PATH, with NumPy, SciPy and SoundFile installed. The import uses Unreal's bundled Python plugin. VaultCuts.py contains the shared centimetre-scale carving and UV helpers.
 
 ```powershell
 blender -b --python-exit-code 1 -P Scripts/CarvePuzzle.py

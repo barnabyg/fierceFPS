@@ -1,6 +1,6 @@
 # The echo stone
 
-Use the [Windows, PowerShell 7 and Unreal 5.8 prerequisites](../README.md#play-the-traversal-room). From the repository root run
+Use the [Windows, PowerShell 7 and Unreal 5.9 prerequisites](../README.md#play-on-windows). From the repository root run
 
 ```powershell
 pwsh -File ./Scripts/Game.ps1 Play -CombatRoom
@@ -17,7 +17,7 @@ Aim the centre dot at the stone. The bar at the top of the screen should read **
 
 ## Review evidence
 
-[Listen to the game mix](combat-echo.wav). The sequence covers the quick action, block, power action and unblocked return. The sampled 1280 × 720 frames show distinct poses and readable health and stamina. The raised guard briefly covers the centre mark. Check other aspect ratios, physical mouse response and subjective sound balance in play.
+[Listen to the game mix](combat-echo.wav). The sequence covers the quick action, block, power action and unblocked return. The sampled 1280 Ã— 720 frames show distinct poses and readable health and stamina. The raised guard briefly covers the centre mark. Check other aspect ratios, physical mouse response and subjective sound balance in play.
 
 ![Quick contact](combat-Quick.jpg)
 ![Prevented damage](combat-Block.jpg)
@@ -36,4 +36,4 @@ A target needs visibility collision and a UVaultVitality component. Set Label an
 
 The dagger mesh and portrait, poses, stone arrangement and four sounds are original project work with no additional attribution or separate redistribution licence. The stone reuses the [vault materials](architecture.md) and Epic cube under the [engine terms](../README.md#assets-and-rights). The recording includes the existing [camp mix](camp.md). No external sound samples or paid tools are needed.
 
-Scripts/CombatSounds.py synthesises noise and tones and imports them using Unreal Python. To regenerate, run it with the PythonScriptPlugin commandlet in a blank UE 5.9 project and copy Bruise, Chime, Resound and Rush from Content/Supplies to the same game path. The imported assets are checked in.
+Scripts/CombatSounds.py renders the swing, hit, block and wound effects offline. Listen for a brief rush on a miss, a heavier impact on contact and a bright metallic ring on a block. The imported assets are checked in. Follow the [sound rebuild steps](camp.md#rebuild-just-the-sound-effects) to regenerate them.

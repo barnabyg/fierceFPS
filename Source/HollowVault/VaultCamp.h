@@ -32,8 +32,9 @@ private:
 	UPROPERTY()
 	TObjectPtr<UInstancedStaticMeshComponent> Dust;
 	FVector Previous = FVector::ZeroVector;
-	float Distance = 0;
-	int Step = 0;
+	float StepProgress = .5f;
+	int Foot = 0;
+	int LastTake[2] = {-1, -1};
 	void Footfalls();
 	void Ambience(FName Name, FVector Position, float Radius, float Falloff, float Volume);
 };

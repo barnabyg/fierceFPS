@@ -3,6 +3,9 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "Components/StaticMeshComponent.h"
+#include "Kismet/GameplayStatics.h"
+#include "Sound/SoundAttenuation.h"
+#include "Sound/SoundWave.h"
 
 AVaultDoor::AVaultDoor()
 {
@@ -16,6 +19,7 @@ AVaultDoor::AVaultDoor()
 void AVaultDoor::Configure(UStaticMesh* Mesh, float Height, FString LockedReason)
 {
 	Panel->SetStaticMesh(Mesh);
+	LiftSound = LoadObject<USoundWave>(nullptr, TEXT("/Game/Puzzle/Lift.Lift"));
 	ClosedZ = GetActorLocation().Z;
 	Travel = Height;
 	LockReason = MoveTemp(LockedReason);
@@ -44,6 +48,11 @@ void AVaultDoor::Open()
 		return;
 	bOpening = true;
 	SetActorTickEnabled(true);
+	auto* Range = NewObject<USoundAttenuation>(this);
+	Range->Attenuation.bSpatialize = true;
+	Range->Attenuation.AttenuationShapeExtents = FVector(350, 0, 0);
+	Range->Attenuation.FalloffDistance = 1400;
+	UGameplayStatics::PlaySoundAtLocation(this, LiftSound, Panel->Bounds.Origin, 1, 1, 0, Range);
 }
 void AVaultDoor::Tick(float DeltaSeconds)
 {

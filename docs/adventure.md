@@ -93,7 +93,7 @@ The following six directories supplied the original four-room build. The [expans
 | Directory | Origin and terms |
 | --- | --- |
 | Vault | Original architecture and finishes with [five credited Poly Haven texture sets](architecture.md#source-and-rights). |
-| Camp | [Individual sources and artists](camp.md#sources-and-rights) cover Poly Haven props, rock and bark plus [PagDev’s fireplace loop](https://opengameart.org/content/fireplace-sound-loop). Flame, split logs, lighting, movement and synthesised sounds are project work. |
+| Camp | [Individual sources and artists](camp.md#sources-and-rights) cover Poly Haven props, rock and bark, PagDev’s fireplace loop and the current CC0 footstep recordings by Fantozzi and GboxMikeFozzy. Flame, split logs, lighting, movement and synthesised sounds are project work. |
 | Explorer | [Original traveller](dialogue.md#art-and-rights), motion and finishes. |
 | Puzzle | [Original drums, reliefs, dust and sounds](puzzle.md) with vault materials. |
 | Keeper | [Original articulated figure, scenery and calls](guardian.md#assets-and-rights) with the existing stone and supply finishes. |
