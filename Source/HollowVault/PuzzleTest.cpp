@@ -810,6 +810,14 @@ public:
 				Tap(EKeys::Escape);
 				return false;
 			}
+			if (bCheckingQuit)
+			{
+				Test.TestTrue(TEXT("Quit asks before ending the session"),
+				              HUD->MenuPage().Kind == EVaultPage::Notice && Player->IsPaused());
+				Tap(EKeys::Escape);
+				bCheckingQuit = false;
+				return false;
+			}
 			if (World->RealTimeSeconds < PauseUntil)
 			{
 				if (!bTriedInput)
@@ -820,15 +828,22 @@ public:
 					if (FParse::Param(FCommandLine::Get(), TEXT("CaptureGuardian")))
 						FScreenshotRequest::RequestScreenshot(TEXT("Pause.png"), false, false);
 				}
+				if (!bTestedQuit && World->RealTimeSeconds > PauseUntil - 2)
+				{
+					Tap(EKeys::Q);
+					bCheckingQuit = bTestedQuit = true;
+				}
 				return false;
 			}
-			Test.TestTrue(TEXT("Pause identifies draw and stow for all three main hands"),
-			              HUD->MenuPage().Rows.Contains(TEXT("R   Draw or stow the equipped weapon")));
+			Test.TestTrue(
+			    TEXT("Pause identifies draw and stow for all three main hands"),
+			    HUD->MenuPage().Combat.Contains(FVaultBinding{TEXT("R"), TEXT("Draw or stow weapon")}));
 			Test.TestTrue(TEXT("Controls describe blocking from any direction"),
-			              HUD->MenuPage().Rows.Contains(TEXT("Hold right mouse   Block from any direction")));
+			              HUD->MenuPage().Combat.Contains(
+			                  FVaultBinding{TEXT("Hold right mouse"), TEXT("Block from any direction")}));
 			Test.TestTrue(TEXT("Escape shows controls and freezes incoming damage despite menu input"),
 			              HUD->MenuPage().Title == TEXT("Paused") &&
-			                  HUD->MenuPage().Help.Contains(TEXT("Resume")) &&
+			                  HUD->MenuPage().Help.Contains(FVaultBinding{TEXT("Esc"), TEXT("Resume")}) &&
 			                  HUD->Resources().Health == Health);
 			Tap(EKeys::Escape);
 			break;
@@ -905,6 +920,7 @@ public:
 
 private:
 	double PauseUntil = 0;
+	bool bCheckingQuit = false, bTestedQuit = false;
 	bool bTriedInput = false;
 	bool bCanLevel = false;
 	bool bGuarding = false;

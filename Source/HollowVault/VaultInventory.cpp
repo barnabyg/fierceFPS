@@ -162,7 +162,8 @@ FVaultPage UVaultInventory::Page() const
 {
 	FVaultPage View;
 	View.Title = TEXT("Inventory");
-	View.Help = TEXT("Tab / Esc   Close");
+	View.Kind = EVaultPage::Pack;
+	View.Help = {{TEXT("Tab / Esc"), TEXT("Close")}};
 	auto& Details = View.Pack.Emplace();
 	const auto* MainHand = FindItem(Equipped);
 	Details.MainHand = MainHand ? MainHand->Label : TEXT("Empty");
@@ -185,8 +186,10 @@ FVaultPage UVaultInventory::Page() const
 		View.Title = Item.Label;
 		View.Body = Item.Pages[Leaf];
 		View.Folio = FString::Printf(TEXT("%d   /   %d"), Leaf + 1, Item.Pages.Num());
-		View.Help = Item.Pages.Num() > 1 ? TEXT("Up / Down   Turn page       Esc / Tab   Back to pack")
-		                                 : TEXT("Esc / Tab   Back to pack");
+		View.Kind = EVaultPage::Reading;
+		View.Help = {{TEXT("Esc / Tab"), TEXT("Back to pack")}};
+		if (Item.Pages.Num() > 1)
+			View.Help.Insert(FVaultBinding{TEXT("Up / Down"), TEXT("Turn page")}, 0);
 		return View;
 	}
 	Details.Item = Item.Label;
@@ -250,10 +253,10 @@ FVaultPage UVaultInventory::Page() const
 		else
 			Details.Action = TEXT("Equip");
 	}
-	View.Help = TEXT("Up / Down   Inspect      Left / Right   Category      ");
+	View.Help = {{TEXT("Left / Right"), TEXT("Category")}, {TEXT("Up / Down"), TEXT("Inspect")}};
 	if (!Details.Action.IsEmpty())
-		View.Help += TEXT("E   ") + Details.Action + TEXT("      ");
-	View.Help += TEXT("Tab / Esc   Close");
+		View.Help.Add({TEXT("E / Enter"), Details.Action});
+	View.Help.Add({TEXT("Tab / Esc"), TEXT("Close")});
 	return View;
 }
 void UVaultInventory::Select(int32 Delta)

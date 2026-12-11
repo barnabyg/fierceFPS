@@ -43,7 +43,7 @@ For equipment, set the optional [held model](equipment.md) on the definition.
 
 ## Extend item actions
 
-Use the character's `UVaultInventory` component. `Has(Item)` checks ownership by definition ID. `Consume(Item)` spends one unit from the first matching stack and returns false if none remains. Handle selected-item actions in `Confirm`, show the binding in `Page().Help` and spend an item only when its effect succeeds. Gate separate world actions with `AVaultCharacter::HasMenu()`.
+Use the character's `UVaultInventory` component. `Has(Item)` checks ownership by definition ID. `Consume(Item)` spends one unit from the first matching stack and returns false if none remains. Handle selected-item actions in `Confirm` and spend an item only when its effect succeeds. Add each available key and action to `Page().Help` as an `FVaultBinding`. The HUD draws those bindings in order in the footer. Gate separate world actions with `AVaultCharacter::HasMenu()`.
 
 ## Read the journal and a longer sample
 

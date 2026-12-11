@@ -123,7 +123,7 @@ public:
 		case 10:
 			Test.TestTrue(TEXT("Ending names the recovered relic and offers quit"),
 			              Page.Title == TEXT("Adventure complete") && Page.Body.Contains(TEXT("Namesake")) &&
-			                  Page.Help.Contains(TEXT("Esc")));
+			                  Page.Help.Contains(FVaultBinding{TEXT("Esc"), TEXT("Quit game")}));
 			Tap(EKeys::E);
 			Tap(EKeys::Tab);
 			Key(EKeys::W, true);

@@ -1,5 +1,6 @@
 #include "VaultHUD.h"
 #include "VaultInteraction.h"
+#include "VaultMenuCanvas.h"
 #include "VaultGameMode.h"
 #include "VaultVitality.h"
 #include "Engine/World.h"
@@ -67,21 +68,12 @@ void AVaultHUD::DrawHUD()
 	Super::DrawHUD();
 	if (auto* Hero = Cast<AVaultCharacter>(PlayerOwner->GetPawn()); Hero && Hero->CanRetry())
 	{
-		DrawRect(FLinearColor(.012f, .006f, .009f, .68f), 0, 0, Canvas->ClipX, Canvas->ClipY);
-		const float S = FMath::Min(Canvas->ClipX / 720.f, Canvas->ClipY / 540.f);
-		const float X = Canvas->ClipX * .5f, Y = Canvas->ClipY * .5f;
-		const FLinearColor Gold(.95f, .63f, .24f), Ivory(1, .92f, .78f);
-		auto Center = [&](const FString& Text, float Offset, float Scale, FLinearColor Color) {
-			auto* Font = GEngine->GetMediumFont();
-			float Width, Height;
-			GetTextSize(Text, Width, Height, Font, S * Scale);
-			DrawText(Text, Color, X - Width * .5f, Y + Offset * S - Height * .5f, Font, S * Scale);
-		};
-		DrawRect(FLinearColor(.015f, .012f, .01f, .90f), X - 236 * S, Y - 85 * S, 472 * S, 170 * S);
-		DrawRect(Gold, X - 236 * S, Y - 85 * S, 472 * S, S);
-		Center(TEXT("You have fallen"), -43, 2, Gold);
-		Center(TEXT("Retry restores the gear and progress you had here."), 1, 1, Ivory);
-		Center(InteractionPrompt(), 46, 1.25f, Gold);
+		FVaultPage Fall;
+		Fall.Kind = EVaultPage::Notice;
+		Fall.Title = TEXT("You have fallen");
+		Fall.Body = TEXT("Retry restores the gear and progress you had at this checkpoint.");
+		Fall.Help = {{TEXT("Enter"), TEXT("Retry from ") + Hero->CheckpointName()}};
+		DrawPage(Fall);
 		return;
 	}
 	const auto Page = MenuPage();
@@ -90,7 +82,7 @@ void AVaultHUD::DrawHUD()
 		DrawPack(Page);
 		return;
 	}
-	if (Page.Folio.IsEmpty())
+	if (Page.Title.IsEmpty() || Page.Kind == EVaultPage::Dialogue)
 		DrawMeters();
 	if (!Page.Title.IsEmpty())
 	{
@@ -179,80 +171,92 @@ void AVaultHUD::DrawMeters()
 }
 void AVaultHUD::DrawPage(const FVaultPage& Page)
 {
-	UFont* Font = GEngine->GetMediumFont();
+	using namespace VaultInk;
 	const float S = FMath::Min(Canvas->ClipX / 720.f, Canvas->ClipY / 540.f);
-	const float X = Canvas->ClipX * .025f, W = 400 * S;
-	const FLinearColor Gold(.9f, .58f, .21f), Ivory(1, .92f, .76f);
-	auto Width = [&](const FString& Text) {
-		float A, B;
-		GetTextSize(Text, A, B, Font, S);
-		return A;
-	};
-	TArray<FString> Words, Lines;
-	Page.Body.ParseIntoArrayWS(Words);
-	FString Line;
-	for (const FString& Word : Words)
-	{
-		const FString Candidate = Line.IsEmpty() ? Word : Line + TEXT(" ") + Word;
-		if (!Line.IsEmpty() && Width(Candidate) > W - 44 * S)
-		{
-			Lines.Add(Line);
-			Line = Word;
-		}
-		else
-			Line = Candidate;
-	}
-	if (!Line.IsEmpty())
-		Lines.Add(Line);
-	if (!Page.Folio.IsEmpty())
-	{
-		const float Left = Canvas->ClipX * .5f - 256 * S, Top = Canvas->ClipY * .5f - 198 * S;
-		const float Margin = Left + 38 * S;
-		const FLinearColor Rule(.34f, .19f, .07f);
-		DrawRect(FLinearColor(0, 0, 0, .43f), 0, 0, Canvas->ClipX, Canvas->ClipY);
-		DrawRect(FLinearColor(.031f, .021f, .015f, .98f), Left, Top, 512 * S, 396 * S);
-		DrawRect(Gold, Left, Top, 512 * S, 1.5f * S);
-		DrawRect(Rule, Left + 12 * S, Top + 2 * S, S, 394 * S);
-		DrawText(Page.Title, Gold, Margin, Top + 24 * S, Font, 1.8f * S);
-		DrawText(Page.Folio, Gold, Left + 474 * S - Width(Page.Folio), Top + 35 * S, Font, S);
-		DrawRect(Rule, Margin, Top + 72 * S, 436 * S, S);
-		const float BodyScale = FMath::Min(1.16f, 242.f / (24.f * FMath::Max(1, Lines.Num())));
-		float Baseline = Top + 94 * S;
-		for (const auto& Text : Lines)
-		{
-			DrawText(Text, Ivory, Margin, Baseline, Font, S * BodyScale);
-			Baseline += 24 * S * BodyScale;
-		}
-		DrawRect(Rule, Margin, Top + 340 * S, 436 * S, S);
-		DrawText(Page.Help, Gold, Margin, Top + 358 * S, Font, S);
-		return;
-	}
+	const float VW = Canvas->ClipX / S, VH = Canvas->ClipY / S;
+	const bool Dialogue = Page.Kind == EVaultPage::Dialogue;
+	const bool Reading = Page.Kind == EVaultPage::Reading;
+	const bool Paused = Page.Kind == EVaultPage::Pause;
+	const bool Ending = Page.Kind == EVaultPage::Ending;
+	const float W = Paused ? 640 : Reading ? 516 : Dialogue ? 430 : 460;
+	const float Margin = Reading ? 38 : 25;
+	const float Measure = W - 2 * Margin;
+	const float BodySize = Reading ? 1.27f : 1.12f;
+	FVaultMenuCanvas Draw{*this, *Canvas, 0, 0, S};
+	const auto Lines = Draw.Wrap(Page.Body, BodySize, Measure);
+	const float Leading = Reading ? 27.f : 22.f;
+	const float BodyH = Lines.Num() * Leading;
 	const int32 Count = FMath::Min(6, Page.Rows.Num());
-	const int32 First = FMath::Clamp(Page.Selected - Count + 1, 0, Page.Rows.Num() - Count);
-	const float H = (110 + 24 * Lines.Num() + 29 * Count) * S;
-	float Y = Canvas->ClipY * .92f - H;
-	DrawRect(FLinearColor(.012f, .016f, .019f, .94f), X, Y, W, H);
-	DrawRect(Gold, X, Y, W, S);
-	DrawText(Page.Title, Gold, X + 20 * S, Y + 13 * S, Font, S * 1.55f);
-	Y += 53 * S;
-	for (const FString& Text : Lines)
+	const float HeaderH = Reading ? 94 : Ending ? 102 : 72;
+	const float ContentEnd = HeaderH + BodyH;
+	float H = ContentEnd + 65;
+	if (Paused)
+		H += 28 + 25 * FMath::Max(Page.Exploration.Num(), Page.Combat.Num());
+	else if (Dialogue)
+		H += Count * 30 + 12;
+	else if (Reading)
+		H = FMath::Max(H + 16, 325.f);
+
+	Draw.X = (Dialogue ? 22.f : (VW - W) * .5f) * S;
+	Draw.Y = (Dialogue ? VH - H - 24 : (VH - H) * .5f) * S;
+	if (!Dialogue)
+		DrawRect(FLinearColor(.003f, .009f, .01f, .65f), 0, 0, Canvas->ClipX, Canvas->ClipY);
+	Draw.Frame(W, H);
+	if (Ending)
 	{
-		DrawText(Text, Ivory, X + 20 * S, Y, Font, S);
-		Y += 24 * S;
+		Draw.Seal(W / 2, 28, 17);
+		const float TitleW = Draw.Width(Page.Title, 2.18f);
+		Draw.Label(Page.Title, (W - TitleW) / 2, 51, 2.18f, Paper, Measure);
 	}
-	Y += 9 * S;
-	for (int32 I = First; I < First + Count; ++I)
+	else
 	{
-		const bool Chosen = I == Page.Selected;
-		if (Chosen)
+		Draw.Seal(Margin + 12, 34, 13);
+		const float FolioW = Reading ? Draw.Width(Page.Folio, 1.f) + 16 : 0;
+		Draw.Label(Page.Title, Margin + 39, 12, 2.1f, Paper, Measure - 39 - FolioW);
+		if (Reading)
+			Draw.Label(Page.Folio, W - Margin - FolioW + 16, 27, 1.f, Gold, FolioW);
+	}
+	Draw.Box(Margin, HeaderH - (Reading ? 32 : 12), Measure, 1, Rule);
+	FLinearColor BodyInk = Paper;
+	if (Reading)
+	{
+		// A warm leaf sits inside the same dark binding as the pack.
+		Draw.Box(12, 67, W - 24, H - 125, FLinearColor(.71f, .59f, .40f));
+		Draw.Box(18, 67, 1, H - 125, FLinearColor(.40f, .29f, .17f));
+		BodyInk = FLinearColor(.033f, .021f, .012f);
+	}
+	for (int32 I = 0; I < Lines.Num(); ++I)
+		Draw.Label(Lines[I], Margin, HeaderH + Leading * I, BodySize, BodyInk, Measure);
+
+	if (Paused)
+	{
+		const float T = ContentEnd + 9;
+		const float ColW = (Measure - 26) / 2;
+		auto Controls = [&](float L, const FString& Name, const TArray<FVaultBinding>& Rows) {
+			Draw.Label(Name, L, T, 1.f, Gold, ColW);
+			Draw.Box(L, T + 21, ColW, 1, Rule);
+			for (int32 I = 0; I < Rows.Num(); ++I)
+			{
+				const float RowY = T + 29 + I * 25;
+				const float KeyW = L == Margin ? 84 : 108;
+				Draw.Label(Rows[I].Key, L, RowY, 1.f, Muted, KeyW - 6);
+				Draw.Label(Rows[I].Action, L + KeyW, RowY, 1.04f, Paper, ColW - KeyW);
+			}
+		};
+		Controls(Margin, TEXT("EXPLORATION"), Page.Exploration);
+		Controls(Margin + ColW + 26, TEXT("COMBAT"), Page.Combat);
+	}
+	else if (Dialogue)
+	{
+		const int32 First = FMath::Clamp(Page.Selected - Count + 1, 0, Page.Rows.Num() - Count);
+		for (int32 I = First; I < First + Count; ++I)
 		{
-			DrawRect(FLinearColor(.12f, .075f, .033f), X + 10 * S, Y, W - 20 * S, 27 * S);
-			DrawRect(Gold, X + 10 * S, Y, 2 * S, 27 * S);
+			const float Top = ContentEnd + 8 + (I - First) * 30;
+			if (I == Page.Selected)
+				Draw.Selection(Margin - 4, Top, Measure + 8, 28);
+			Draw.Label(Page.Rows[I], Margin + 16, Top + 4, 1.07f, I == Page.Selected ? Paper : Muted,
+			           Measure - 16);
 		}
-		const auto& Row = Page.Rows[I];
-		DrawText(Row, Chosen ? Gold : Ivory, X + 21 * S, Y + 5 * S, Font,
-		         S * FMath::Min(1.f, (W - 44 * S) / FMath::Max(1.f, Width(Row))));
-		Y += 29 * S;
 	}
-	DrawText(Page.Help, Gold, X + 20 * S, Y + 14 * S, Font, S * .9f);
+	Draw.Footer(Page.Help, Margin, H - 48, Measure);
 }

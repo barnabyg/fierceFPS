@@ -47,8 +47,8 @@ FVaultPage AVaultDeparture::Page() const
 	Ending.Title = TEXT("Adventure complete");
 	Ending.Body = TEXT("You step into the morning with the Namesake relic. For the first time since the "
 	                   "vault was sealed, the families in the valley can read the names of their lost.");
-	Ending.Help = TEXT("Esc   Quit game");
-	Ending.Folio = TEXT("End");
+	Ending.Kind = EVaultPage::Ending;
+	Ending.Help = {{TEXT("Esc"), TEXT("Quit game")}};
 	return Ending;
 }
 

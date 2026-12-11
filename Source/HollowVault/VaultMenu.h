@@ -10,12 +10,30 @@ struct FVaultPackDetails
 	int32 TotalStacks = 0;
 };
 
+enum class EVaultPage
+{
+	Dialogue,
+	Pack,
+	Reading,
+	Pause,
+	Notice,
+	Ending
+};
+
+struct FVaultBinding
+{
+	FString Key, Action;
+	bool operator==(const FVaultBinding& Other) const = default;
+};
+
 struct FVaultPage
 {
+	EVaultPage Kind = EVaultPage::Dialogue;
 	FString Title, Body;
 	TArray<FString> Rows;
 	int32 Selected = 0;
-	FString Help;
+	TArray<FVaultBinding> Help;
+	TArray<FVaultBinding> Exploration, Combat;
 	FString Folio;
 	TOptional<FVaultPackDetails> Pack;
 };

@@ -139,7 +139,8 @@ public:
 			Tap(EKeys::Tab);
 			break;
 		case 16:
-			Test.TestTrue(TEXT("Pack offers reading"), Page.Help.Contains(TEXT("Read")));
+			Test.TestTrue(TEXT("Pack offers reading"),
+			              Page.Help.Contains(FVaultBinding{TEXT("E / Enter"), TEXT("Read")}));
 			Tap(EKeys::Enter);
 			break;
 		case 17:
@@ -261,7 +262,8 @@ public:
 			Tap(EKeys::Up);
 			break;
 		case 45:
-			Test.TestTrue(TEXT("Owned equipment offers selection"), Page.Help.Contains(TEXT("Equip")));
+			Test.TestTrue(TEXT("Owned equipment offers selection"),
+			              Page.Help.Contains(FVaultBinding{TEXT("E / Enter"), TEXT("Equip")}));
 			Tap(EKeys::Enter);
 			break;
 		case 46:
