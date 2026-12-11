@@ -42,6 +42,7 @@ private:
 	void BuildAntechamber();
 	void BuildTreasury(double EntranceX, bool Standalone = false);
 	void BuildRoutes();
+	void BuildRegistry();
 	void BuildTraversalRoom();
 	void BuildInteractionRoom();
 };

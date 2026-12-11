@@ -122,7 +122,9 @@ void UVaultDialogue::BeginConversation(const FVaultConversation& Script)
 	if (!Hero || !Script.Lines.Contains(Greeting) || !Hero->OpenMenu(*this))
 		return;
 	Conversation = Script;
-	Current = Greeting;
+	Current = Hero->HasDiscovered(Script.RevisitAfter) && Script.Lines.Contains(TEXT("Revisit"))
+	              ? FName(TEXT("Revisit"))
+	              : Greeting;
 	Selected = 0;
 }
 FVaultPage UVaultDialogue::Page() const
@@ -153,6 +155,7 @@ void UVaultDialogue::Confirm()
 		return;
 	}
 	Current = Replies[Selected].Next;
+	CastChecked<AVaultCharacter>(GetOwner())->Discover(Conversation.Lines.FindChecked(Current).Discovery);
 	Selected = 0;
 }
 void UVaultDialogue::Cancel()

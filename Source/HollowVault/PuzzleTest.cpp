@@ -268,6 +268,9 @@ public:
 	}
 	bool Update() override
 	{
+		// A failed prerequisite can make the next Esc open Pause and freeze the route clock.
+		if (Test.HasAnyErrors())
+			return true;
 		auto* World = GEngine->GetCurrentPlayWorld();
 		auto* Player = World ? World->GetFirstPlayerController() : nullptr;
 		auto* HUD = Player ? Cast<AVaultHUD>(Player->GetHUD()) : nullptr;
@@ -431,8 +434,9 @@ public:
 			Next = World->TimeSeconds + .03;
 			break;
 		case S::Prompt:
-			Test.TestEqual(*FString::Printf(TEXT("Prompt at step %d, eye %s"), Stage, *Eye.ToString()),
-			               HUD->InteractionPrompt(), FString(Step.Text));
+			if (!Test.TestEqual(*FString::Printf(TEXT("Prompt at step %d, eye %s"), Stage, *Eye.ToString()),
+			                    HUD->InteractionPrompt(), FString(Step.Text)))
+				return true;
 			break;
 		case S::AimAt:
 			Player->SetControlRotation((Step.Target - Eye).Rotation());
@@ -507,6 +511,20 @@ public:
 		case S::OffHand: {
 			const auto Pack = HUD->MenuPage().Pack;
 			Test.TestTrue(TEXT("Pack shows the expected off hand"), Pack && Pack->OffHand == Step.Text);
+			break;
+		}
+		case S::ItemCategory: {
+			const auto Pack = HUD->MenuPage().Pack;
+			Test.TestTrue(TEXT("Pack identifies the selected item's category"),
+			              Pack && Pack->Category == Step.Text);
+			break;
+		}
+		case S::MissingItem: {
+			const auto Page = HUD->MenuPage();
+			const FString Prefix = FString(Step.Text) + TEXT("   x");
+			Test.TestTrue(*FString::Printf(TEXT("%s is absent from the pack"), Step.Text),
+			              Page.Pack && !Page.Rows.ContainsByPredicate(
+			                               [&](const FString& Row) { return Row.StartsWith(Prefix); }));
 			break;
 		}
 		case S::Appraisal: {
@@ -850,9 +868,13 @@ public:
 			}
 			Key(Moving, false);
 			Moving = FKey();
-			Test.TestTrue(TEXT("Locked passage blocks movement"), Step.Action == S::GateBlocked
-			                                                          ? Eye.X > 8700 && Eye.X < 8800
-			                                                          : Eye.X > 2870 && Eye.X < 3000);
+			if (Step.Value)
+				Test.TestTrue(TEXT("The closed gate stops the player at its face"),
+				              FMath::Abs(Eye.X - Step.Value) < 18);
+			else
+				Test.TestTrue(TEXT("Locked passage blocks movement"), Step.Action == S::GateBlocked
+				                                                          ? Eye.X > 8700 && Eye.X < 8800
+				                                                          : Eye.X > 2870 && Eye.X < 3000);
 			break;
 		case S::Turn:
 			Player->SetControlRotation(FRotator(0, Step.Value, 0));

@@ -4,7 +4,10 @@
 #include "GameFramework/Character.h"
 #include "VaultInventory.h"
 #include "VaultDoor.h"
+#include "VaultRegistryLift.h"
 #include "VaultCharacter.generated.h"
+
+enum class EFloodLevel : uint8;
 
 struct FVaultExperience
 {
@@ -34,6 +37,15 @@ public:
 		Introductions.Add(Enemy.GetClass());
 	}
 	void AwardExperience(FName Source, int32 Amount);
+	void Discover(FName Source)
+	{
+		if (!Source.IsNone())
+			Progression.Awards.Add(Source);
+	}
+	bool HasDiscovered(FName Source) const
+	{
+		return Progression.Awards.Contains(Source);
+	}
 	FString LevelNotice() const;
 	const FVaultExperience& Experience() const
 	{
@@ -100,6 +112,8 @@ private:
 		TMap<TWeakObjectPtr<class AVaultPickup>, bool> Taken;
 		TMap<TWeakObjectPtr<class UVaultVitality>, int32> EnemyHealth;
 		TMap<TWeakObjectPtr<AVaultDoor>, FVaultDoorState> Doors;
+		TMap<TWeakObjectPtr<class AVaultFloodedLock>, EFloodLevel> FloodLevels;
+		TMap<TWeakObjectPtr<AVaultRegistryLift>, FVaultLiftState> Lifts;
 	};
 	FVaultExperience Progression;
 	TSet<UClass*> Introductions;

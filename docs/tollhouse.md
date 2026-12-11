@@ -11,4 +11,14 @@ pwsh -File ./Scripts/Game.ps1 Play
 3. Read the notched boarding tally with E. It counts twelve passengers. Ask Mara where the names went and follow her directions to the **Flooded Lock** and **Registry** signs at the far end of the hall. You can read either sign, reopen the tally and speak to Mara again.
 4. Return through the same arch. On the direct stair to the Bridge of Names, look left for **Last ferry** on the first level stretch of the deck. Read the unlettered stone below the lintel. From the bell you can also reach the bridge by the armoury and chapel.
 
+## Flooded Lock and Ferry Grave
+
+From the Tollhouse, take the signed Flooded Lock doorway. The freight hatch in the west wall has its bar on the far side. Read the lock marks beside the water. Shut the intake wheel and look at the bronze gauge bands. Open the outfall wheel. As the water drops below the towpath, its timber gate lifts. Cross the lower walkway into the wreck.
+
+Speak to Tor at the stern, ask about the roll and follow the deck to the bow seat. Pick up the oilskin roll and open it in the pack to read the twelve names. The bronze ferry fitting on the same seat is salvage. Follow the short cargo ramp past the bow, lift the freight hatch bar and walk back to Mara. The open hatch works in both directions.
+
+To check retry at the Bell Cistern checkpoint, return to the armoury and let its sentinel defeat you. Press Enter. The roll should be back on the bow seat, the water high and the freight hatch barred. The `HollowVault.Ferry` scenario makes this journey twice across a retry.
+
 The player-controller scenario `HollowVault.Tollhouse` follows this walk from a new game. `HollowVault.RouteDirect` and `HollowVault.RouteChapel` cover both original journeys to departure.
+
+The [Registry and Counterweight Shaft](registry.md) lead from the second signed door to Edda and the return lift.

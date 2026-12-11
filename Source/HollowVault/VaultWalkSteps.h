@@ -22,6 +22,8 @@ enum class EStep
 	ChooseRow,
 	MissingRow,
 	Appraisal,
+	ItemCategory,
+	MissingItem,
 	NoDraught,
 	ExhaustOnBridge,
 	WatchSeal,
