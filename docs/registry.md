@@ -10,7 +10,7 @@ Take Sunbrand from the camp table before leaving for the Bell Cistern. At Maraï¿
 
 Inspect the burial tablets at the far end of the gallery. Compare the ruled spaces with the tally and read when the barrow was sealed.
 
-Turn into the shaft beside the tablets and climb the stone stair. Find Edda by her silver plaits, bell crown and handbell. Speak to her, leave with Esc before asking for the rite, and speak to her again. She still offers to teach it. Ask for the lesson, then return to her. She remembers teaching you and can repeat the words.
+Turn into the shaft beside the tablets and climb the stone stair. Find Edda by her silver plaits, bell crown and handbell. Speak to her, leave with Esc before asking for the rite, and speak to her again. She still offers to teach it. Ask for the lesson, then return to her. She remembers teaching you and can repeat the words. After you toll the burial bell, visit again. Edda remembers hearing the last stroke. Retrying from the Belfry threshold brings back her offer to rehearse the rite.
 
 Step onto the timber lift next to the upper landing. Face the bronze brake handle and press E to release the counterweight. Watch the overhead sheave turn and the iron weight rise as you descend. Step off through the low doorway and follow the gallery back to Mara. The same brake raises the restored lift on a later visit.
 

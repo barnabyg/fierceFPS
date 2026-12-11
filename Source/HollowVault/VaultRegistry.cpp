@@ -1,4 +1,5 @@
 #include "VaultGameMode.h"
+#include "VaultBelfry.h"
 #include "VaultStonework.h"
 #include "VaultInkMoth.h"
 #include "VaultSpeaker.h"
@@ -75,6 +76,7 @@ void AVaultGameMode::BuildRegistry()
 	Edda->DressBellTender();
 	Edda->Conversation.Speaker = TEXT("Edda");
 	Edda->Conversation.RevisitAfter = TEXT("Edda.Rite");
+	Edda->Conversation.OutcomeGreeting = VaultBelfry::Rite;
 	Edda->Conversation.Lines = {
 	    {TEXT("Greeting"),
 	     {TEXT("I am Edda, the bell tender. I waited with my hand on the rope until the barrow doors closed. "
@@ -83,6 +85,10 @@ void AVaultGameMode::BuildRegistry()
 	    {TEXT("Revisit"),
 	     {TEXT("You know the rite. Shall we go over it once more before you take the roll to the Belfry?"),
 	      {{TEXT("Repeat the burial rite."), TEXT("Instructions")}}}},
+	    {VaultBelfry::Rite,
+	     {TEXT("I heard the last stroke from here. Twelve for the passengers and one for the crossing. "
+	           "I can leave the rope now."),
+	      {}}},
 	    {TEXT("Instructions"),
 	     {TEXT("Take the passenger roll to the Mourning Belfry. Read each name aloud, then toll the bell. "
 	           "A stroke for each life. One last stroke for the crossing."),

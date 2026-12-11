@@ -26,23 +26,65 @@ const FStep Rite[] = {{S::Use},
                       {S::Capture, 0, TEXT("BelfryMara.png")},
                       {S::Use},
                       {S::ReadText, 0, TEXT("Ivar")},
-                      {S::Dismiss},
-                      {S::View},
-                      {S::Y, -1750},
-                      {S::X, 5300},
-                      {S::Y, -1170},
-                      {S::X, 5100},
-                      {S::Y, -150},
-                      {S::X, 5500},
-                      {S::AimAt, 0, TEXT(""), {5500, -254, 190}},
-                      {S::Prompt, 0, TEXT("[E] Read ferry stone")},
-                      {S::Use},
-                      {S::ReadText, 0, TEXT("Signe, Bera")},
-                      {S::ReadText, 0, TEXT("Ivar")},
-                      {S::Dismiss},
-                      {S::View},
-                      {S::Y, 0}};
+                      {S::Dismiss}};
+const FStep Stair[] = {{S::View},
+                       {S::Y, -1750},
+                       {S::X, 5300},
+                       {S::Y, -1170},
+                       {S::X, 5100},
+                       {S::Y, -150},
+                       {S::X, 5500},
+                       {S::AimAt, 0, TEXT(""), {5500, -254, 190}},
+                       {S::Prompt, 0, TEXT("[E] Read ferry stone")},
+                       {S::Use},
+                       {S::ReadText, 0, TEXT("Signe, Bera")},
+                       {S::ReadText, 0, TEXT("Ivar")},
+                       {S::Dismiss},
+                       {S::View},
+                       {S::Y, 0}};
 
+// Enter from the Tollhouse aisle with the lift lowered and return to the Belfry door.
+void QueueEdda(FAutomationTestBase& Test, bool bTolled)
+{
+	static const FStep RideUp[] = {{S::View},
+	                               {S::X, 4050},
+	                               {S::Y, -1870},
+	                               {S::X, 4250},
+	                               {S::Y, -2490},
+	                               {S::X, 4870},
+	                               {S::AimAt, 0, TEXT(""), {4805, -2375, 114}},
+	                               {S::Prompt, 0, TEXT("[E] Raise lift")},
+	                               {S::Use},
+	                               {S::Wait, 3.3},
+	                               {S::View},
+	                               {S::X, 5100},
+	                               {S::AimAt, 0, TEXT(""), {5180, -2370, 458}},
+	                               {S::Prompt, 0, TEXT("[E] Talk to Edda")}};
+	QueueSteps(Test, RideUp);
+	static const FStep Heard[] = {{S::Use}, {S::ReadText, 0, TEXT("I heard the last stroke")}};
+	static const FStep Waiting[] = {{S::Use}, {S::ReadText, 0, TEXT("You know the rite")}};
+	QueueSteps(Test, bTolled ? MakeArrayView(Heard) : MakeArrayView(Waiting));
+	static const FStep RideDown[] = {{S::Dismiss},
+	                                 {S::View},
+	                                 {S::X, 4870},
+	                                 {S::AimAt, 0, TEXT(""), {4805, -2375, 466}},
+	                                 {S::Prompt, 0, TEXT("[E] Lower lift")},
+	                                 {S::Use},
+	                                 {S::Wait, 3.3},
+	                                 {S::View},
+	                                 {S::X, 4250},
+	                                 {S::Y, -1870},
+	                                 {S::X, 4050},
+	                                 {S::Y, -1750}};
+	QueueSteps(Test, RideDown);
+}
+void QueueRite(FAutomationTestBase& Test, bool bVisitEdda = false)
+{
+	QueueSteps(Test, Rite);
+	if (bVisitEdda)
+		QueueEdda(Test, true);
+	QueueSteps(Test, Stair);
+}
 void QueueThreshold(FAutomationTestBase& Test)
 {
 	static const FStep Approach[] = {
@@ -84,7 +126,7 @@ bool FBelfryTest::RunTest(const FString&)
 	for (int Attempt = 0; Attempt < 2; ++Attempt)
 	{
 		QueueBell(*this);
-		QueueSteps(*this, Rite);
+		QueueRite(*this, Attempt == 0);
 		static const FStep LoseRite[] = {
 		    {S::X, 6370},
 		    {S::AwaitRetry, 0, TEXT("[Enter] Retry from the Mourning Belfry")},
@@ -106,9 +148,15 @@ bool FBelfryTest::RunTest(const FString&)
 		    {S::Y, -1750},
 		    {S::X, 4650}};
 		QueueSteps(*this, LoseRite);
+		if (Attempt == 0)
+		{
+			QueueEdda(*this, false);
+			static const FStep ReturnToWarden[] = {{S::X, 4650}};
+			QueueSteps(*this, ReturnToWarden);
+		}
 	}
 	QueueBell(*this);
-	QueueSteps(*this, Rite);
+	QueueRite(*this);
 	static const FStep Bridge[] = {
 	    {S::X, 6080}, {S::Fight, 0, TEXT("Vault hound")},
 	    {S::Y, 0},    {S::X, 7500},
@@ -166,7 +214,7 @@ bool FBelfryRelicTest::RunTest(const FString&)
 	                             {S::Pack}};
 	QueueSteps(*this, Fall);
 	QueueBell(*this);
-	QueueSteps(*this, Rite);
+	QueueRite(*this);
 	static const FStep Leave[] = {{S::X, 9680},
 	                              {S::Pack},
 	                              {S::SelectItem, 0, TEXT("Namesake relic")},
