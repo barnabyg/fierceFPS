@@ -73,7 +73,8 @@ enum class EStep
 	HealthChoice,
 	StaminaChoice,
 	Maxima,
-	Healed,
+	FullHealth,
+	FullStamina,
 	FixtureWound,
 	AimAt,
 	HealthAtCover,
@@ -715,8 +716,15 @@ public:
 		case S::FixtureWound:
 			Tap(EKeys::H);
 			break;
-		case S::Healed:
-			Test.TestEqual(TEXT("A tonic can heal above the starting maximum"), HUD->Resources().Health, 110);
+		case S::FullHealth:
+			Test.TestEqual(TEXT("Health fills to the increased maximum"), HUD->Resources().Health,
+			               HUD->Resources().MaxHealth);
+			break;
+		case S::FullStamina:
+			Test.TestEqual(TEXT("Stamina fills to the increased maximum"), HUD->Resources().Stamina,
+			               static_cast<float>(HUD->Resources().MaxStamina));
+			Test.TestFalse(TEXT("Full stamina clears exhaustion"), HUD->Resources().bExhausted);
+			Test.TestEqual(TEXT("Choosing stamina preserves the wound"), HUD->Resources().Health, 80);
 			break;
 		case S::RememberLevel: {
 			const auto Pack = HUD->MenuPage().Pack;
@@ -1282,19 +1290,24 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FProgressionTest, "HollowVault.Progression",
                                  EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
 bool FProgressionTest::RunTest(const FString&)
 {
-	static const FStep Deferred[] = {{S::Pack},
+	static const FStep Deferred[] = {{S::FixtureWound},
+	                                 {S::Pack},
 	                                 {S::Progress, 2, TEXT("Level 3    XP capped")},
 	                                 {S::Maxima, 100, TEXT("100")},
 	                                 {S::Capture, 0, TEXT("LevelChoices.png")},
 	                                 {S::HealthChoice},
 	                                 {S::Progress, 1, TEXT("Level 3    XP capped")},
 	                                 {S::Maxima, 110, TEXT("100")},
-	                                 {S::Use},
-	                                 {S::Healed},
+	                                 {S::FullHealth},
 	                                 {S::Pack},
-	                                 {S::Pack},
+	                                 {S::FixtureWound},
+	                                 {S::X, 7500},
+	                                 {S::ExhaustOnBridge},
 	                                 {S::StaminaChoice},
+	                                 {S::FullStamina},
 	                                 {S::Maxima, 110, TEXT("110")},
+	                                 {S::Use},
+	                                 {S::FullHealth},
 	                                 {S::Pack},
 	                                 {S::Pack},
 	                                 {S::HealthChoice},

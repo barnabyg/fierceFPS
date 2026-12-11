@@ -23,7 +23,7 @@ pwsh -File ./Scripts/Game.ps1 Play -ResourceRoom
 1. Open Tab at camp. Expect level 1 and zero XP. The level-up row first appears when you earn a point. Close the pack, take Sunbrand and draw it with R.
 2. Solve the mural by turning the left stone once, the centre three times and the right once. A brief level 2 notice appears. Leave the choice unspent. Trying a solved stone again leaves the reward unchanged.
 3. Walk through the seal and defeat the keeper. The final hit opens the treasury and shows the level 3 notice. Open Tab. The header shows the XP cap. The **Level up** row above the pack controls shows two available points and the keys for health and stamina.
-4. Press 1 to increase maximum health to 110. The row now offers one point. Drink a tonic to heal into the extra capacity. Close Tab, reopen it and press 2 to increase maximum stamina to 110. The row disappears after the last point is spent.
+4. With some health missing (press H outside the pack if needed), open the pack and press 1. Health should immediately read 110 / 110, with one point left. Close the pack and sprint until exhausted. Open the pack and press 2. Stamina should immediately read 110 / 110, exhaustion should clear and the level-up row should disappear.
 5. Close the pack and press H four times. The resource fixture supplies two tonics and the H key deals 30 damage per press. Press Enter to retry. Expect the mural reward and its pending choice, both maxima at 100, a live keeper and a locked treasury. Defeat the keeper again to regain the second choice.
 
 Each award has a stable discovery or encounter ID. The character grants it once per checkpoint history. Each 100 XP earns one increase, up to level 3.

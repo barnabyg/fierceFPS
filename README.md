@@ -24,7 +24,7 @@ Allow time for the first build and shaders. Click the game window to capture the
 | Talk, take or operate | Aim the centre dot at something nearby and press E. |
 | Pack and conversation | Tab opens the pack. Up and Down select an item or a reply. Left and Right filter pack categories. E or Enter confirms. Esc backs out one screen. The pack leaves the world running. |
 | Drink | In Tab select Rowan tonic for health or Stamina draught for stamina. Press E or Enter. A full resource preserves the dose. |
-| Level increase | Open Tab and find the **Level up** row above the pack controls. Press 1 for +10 maximum health or 2 for +10 maximum stamina. Each press spends one point. Close the pack to save unspent points for later. |
+| Level increase | Open Tab and find the **Level up** row above the pack controls. Press 1 for health or 2 for stamina. Spending a point raises the chosen maximum by 10 and immediately fills that stat. Close the pack to save unspent points for later. |
 | Weapons | Take a weapon, equip it in Tab, then press R to draw or stow. Click left to strike, hold and release for a stronger strike, or hold right to block from any direction. |
 | Shield | Equip or unequip the round shield in Tab. It stays on the off hand when you switch weapons. With a weapon drawn, hold right mouse to guard. See the [armoury comparison](docs/armoury.md#compare-the-shield-and-weapon-block). |
 | Foe health | Aim the centre dot at a foe within 20 m to see its name, health bar and current / maximum health at the top of the screen. |
