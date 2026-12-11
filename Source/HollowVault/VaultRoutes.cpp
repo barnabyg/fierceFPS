@@ -1,4 +1,7 @@
 #include "VaultGameMode.h"
+#include "VaultInscription.h"
+#include "VaultSpeaker.h"
+#include "Components/TextRenderComponent.h"
 #include "VaultDoor.h"
 #include "VaultHound.h"
 #include "VaultSentinel.h"
@@ -33,8 +36,8 @@ struct FRouteStonework
 		                                      *FString::Printf(TEXT("/Game/Vault/M_%s.M_%s"), Name, Name));
 	}
 
-	void Piece(UStaticMesh* Shape, FVector Centre, FVector Size, UMaterialInterface* Material,
-	           FRotator Rotation = FRotator::ZeroRotator) const
+	UStaticMeshComponent* Piece(UStaticMesh* Shape, FVector Centre, FVector Size,
+	                            UMaterialInterface* Material, FRotator Rotation = FRotator::ZeroRotator) const
 	{
 		auto* Mesh = NewObject<UStaticMeshComponent>(&Room);
 		Mesh->SetMobility(EComponentMobility::Static);
@@ -43,6 +46,7 @@ struct FRouteStonework
 		Mesh->SetCollisionProfileName(TEXT("BlockAll"));
 		Mesh->SetWorldTransform(FTransform(Rotation, Centre, Size / 100.));
 		Mesh->RegisterComponent();
+		return Mesh;
 	}
 	void Box(FVector Min, FVector Max, UMaterialInterface* Material) const
 	{
@@ -77,7 +81,7 @@ struct FRouteStonework
 		{
 			const double Yaw = Bay * 30.;
 			Place(TEXT("DrumBay"), Centre, Yaw);
-			if (Bay == 0 || Bay == 3 || Bay == 6)
+			if (Bay % 3 == 0)
 				Place(TEXT("Causeway"), Centre, Yaw);
 			else
 				Place(TEXT("BlindWall"), Centre, Yaw);
@@ -93,6 +97,69 @@ struct FRouteStonework
 		Light({4390, 245, 355}, {.52f, .68f, 1}, 3800, 870);
 		Light({4740, -160, 240}, {.50f, .71f, .88f}, 1850, 575);
 		Light({3250, -170, 168}, {1, .67f, .33f}, 570, 325);
+	}
+
+	void Sign(FVector Position, const TCHAR* Name, float LetterHeight) const
+	{
+		auto* Letters = NewObject<UTextRenderComponent>(&Room);
+		Letters->SetMobility(EComponentMobility::Static);
+		Letters->SetWorldLocationAndRotation(Position, FRotator(0, 90, 0));
+		Letters->SetHorizontalAlignment(EHTA_Center);
+		Letters->SetWorldSize(LetterHeight);
+		Letters->SetTextRenderColor(FColor(240, 212, 157));
+		Letters->SetText(FText::FromString(Name));
+		Letters->RegisterComponent();
+	}
+	void Inscription(FVector Position, FVector Size, UMaterialInterface* Finish, const TCHAR* Title,
+	                 const TCHAR* Words) const
+	{
+		auto* Plaque = Room.GetWorld()->SpawnActor<AVaultInscription>(Position, FRotator::ZeroRotator);
+		Plaque->Carve(Title, Words, Size, Finish);
+	}
+	void Tollhouse() const
+	{
+		// The fourth spoke ends in a 10 m fare hall. Two short doorways run south from its far wall.
+		Box({3500, -2310, -34}, {4500, -985, 0}, Floor);
+		Box({3480, -2310, 0}, {3500, -990, 410}, Stone);
+		Box({4500, -2310, 0}, {4520, -990, 410}, Stone);
+		Box({3500, -1015, 0}, {3830, -990, 410}, Stone);
+		Box({4170, -1015, 0}, {4500, -990, 410}, Stone);
+		Box({3830, -1015, 300}, {4170, -990, 410}, Timber);
+		Sign({4000, -987, 317}, TEXT("TOLLHOUSE"), 25);
+		Box({3480, -2310, 410}, {4520, -990, 435}, Timber);
+		Box({3500, -2310, 0}, {4500, -2290, 410}, Stone);
+		Box({3950, -2290, 0}, {4050, -1980, 410}, Stone);
+		Box({3500, -2000, 0}, {3640, -1985, 410}, Stone);
+		Box({3860, -2000, 0}, {4140, -1985, 410}, Stone);
+		Box({4360, -2000, 0}, {4500, -1985, 410}, Stone);
+		Box({3500, -2000, 245}, {4500, -1985, 310}, Timber);
+		Sign({3750, -1979, 262}, TEXT("FLOODED LOCK"), 19);
+		Sign({4250, -1979, 262}, TEXT("REGISTRY"), 19);
+		Inscription({3580, -1980, 150}, {94, 13, 57}, Timber, TEXT("Flooded Lock sign"),
+		            TEXT("Water gate. Beyond the Flooded Lock lies the wreck of the last ferry."));
+		Inscription({4090, -1980, 150}, {91, 13, 57}, Timber, TEXT("Registry sign"),
+		            TEXT("Registry. Take your boarding tally to the tablet keepers for a burial entry."));
+		// An oak fare counter with a bronze rail and the clerk's notched board.
+		Box({4140, -1520, 76}, {4470, -1465, 88}, Timber);
+		for (double X : {4150., 4450.})
+			Box({X, -1514, 0}, {X + 12, -1473, 76}, Timber);
+		Box({4140, -1466, 72}, {4470, -1461, 77}, Bronze);
+		Inscription({4210, -1490, 94}, {80, 39, 10}, Timber, TEXT("boarding tally"),
+		            TEXT("Last ferry. Twelve strokes in Mara's hand, one fare for each passenger. The "
+		                 "strip has no space for names. Those were written on the passenger roll."));
+		for (int Mark = 0; Mark < 12; ++Mark)
+		{
+			const double X = 4178. + Mark * 5. + (Mark / 4) * 3.;
+			Piece(Cube, {X, -1490, 99.1}, {1.7, 17, .25}, Bronze)
+			    ->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		}
+		// The worn rope drops from a ceiling beam to a loose end beside the desk.
+		Piece(Cylinder, {4410, -1550, 276}, {4, 4, 268}, Timber);
+		Piece(Cylinder, {4402, -1549, 128}, {4, 4, 35}, Timber, {0, 0, 29});
+		Light({4000, -930, 221}, {1, .70f, .36f}, 2000, 690);
+		Light({4165, -1390, 267}, {1, .66f, .32f}, 4400, 750);
+		Light({3750, -2040, 199}, {.36f, .68f, .84f}, 1950, 600);
+		Light({4250, -2040, 199}, {.91f, .70f, .42f}, 1750, 600);
 	}
 
 	void Bridge() const
@@ -274,9 +341,16 @@ void AVaultGameMode::BuildRoutes()
 	const FRouteStonework Rooms{*Room, Block, Kit.FindChecked(TEXT("Cylinder")),
 	                            Kit.FindChecked(TEXT("Cone"))};
 	Rooms.Cistern();
+	Rooms.Tollhouse();
+	auto* Clerk = GetWorld()->SpawnActor<AVaultSpeaker>(FVector(4210, -1600, 0), FRotator(0, 90, 0));
+	Clerk->SetUpMara();
 	auto* Hound = GetWorld()->SpawnActor<AVaultHound>(FVector(4055, 0, 43), FRotator(0, 180, 0));
 	Hound->Life->RewardSource = TEXT("Cistern.Hound");
 	Rooms.Bridge();
+	Rooms.Inscription({5500, -254, 190}, {134, 18, 67}, Rooms.Stone, TEXT("ferry stone"),
+	                  TEXT("The lintel reads 'Last ferry'. Below it the stone is blank. Every other stone "
+	                       "on the Bridge of Names carries a line of names."));
+	Rooms.Sign({5500, -250, 224}, TEXT("LAST FERRY"), 13);
 	Rooms.Armoury();
 	Rooms.Rack();
 	auto* Axe = GetWorld()->SpawnActor<AVaultPickup>(FVector(5090, 1940, 82), FRotator::ZeroRotator);

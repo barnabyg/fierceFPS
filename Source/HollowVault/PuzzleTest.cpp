@@ -91,6 +91,7 @@ enum class EStep
 	StopSidestep,
 	Fight,
 	BridgeParty,
+	ReadText,
 	AwaitRetry
 };
 struct FStep
@@ -655,6 +656,10 @@ public:
 		case S::Clue:
 			Test.TestTrue(TEXT("Runa explains the mural"), HUD->MenuPage().Body.Contains(TEXT("mural")));
 			break;
+		case S::ReadText:
+			Test.TestTrue(*FString::Printf(TEXT("Can read '%s'"), Step.Text),
+			              HUD->MenuPage().Body.Contains(Step.Text));
+			break;
 		case S::ReadJournal:
 			Test.TestTrue(TEXT("Journal explains the order"),
 			              HUD->MenuPage().Body.Contains(TEXT("left to right")));
@@ -1008,6 +1013,74 @@ void VaultWalk::QueueGuardPairs(FAutomationTestBase& Test)
 			ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(Test, Recover));
 		}
 	}
+}
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTollhouseTest, "HollowVault.Tollhouse",
+                                 EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
+bool FTollhouseTest::RunTest(const FString&)
+{
+	VaultWalk::QueueGreeting(*this);
+	static const FStep RevisitRuna[] = {{S::Y, -220},
+	                                    {S::Speaker},
+	                                    {S::Use},
+	                                    {S::NextItem},
+	                                    {S::Use},
+	                                    {S::ReadText, 0, TEXT("my brother")},
+	                                    {S::ReadText, 0, TEXT("last ferry")},
+	                                    {S::Dismiss},
+	                                    {S::View},
+	                                    {S::Y, 0}};
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, RevisitRuna));
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, Supplies));
+	VaultWalk::QueueApproach(*this);
+	VaultWalk::QueueHound(*this);
+	static const FStep Visit[] = {{S::Y, 0},
+	                              {S::X, 4000},
+	                              {S::Y, -1390},
+	                              {S::X, 4210},
+	                              {S::AimAt, 0, TEXT(""), {4210, -1490, 95}},
+	                              {S::Prompt, 0, TEXT("[E] Read boarding tally")},
+	                              {S::Use},
+	                              {S::ReadText, 0, TEXT("twelve")},
+	                              {S::ReadText, 0, TEXT("passenger roll")},
+	                              {S::Dismiss},
+	                              {S::Use},
+	                              {S::ReadText, 0, TEXT("twelve")},
+	                              {S::Dismiss},
+	                              {S::View},
+	                              {S::X, 4050},
+	                              {S::Y, -1600},
+	                              {S::AimAt, 0, TEXT(""), {4210, -1600, 100}},
+	                              {S::Prompt, 0, TEXT("[E] Talk to Mara")},
+	                              {S::Use},
+	                              {S::ReadText, 0, TEXT("clerk")},
+	                              {S::Use},
+	                              {S::ReadText, 0, TEXT("Flooded Lock")},
+	                              {S::ReadText, 0, TEXT("Registry")},
+	                              {S::Dismiss},
+	                              {S::Use},
+	                              {S::ReadText, 0, TEXT("clerk")},
+	                              {S::Dismiss},
+	                              {S::View},
+	                              {S::Y, -1870},
+	                              {S::X, 3580},
+	                              {S::AimAt, 0, TEXT(""), {3580, -1980, 150}},
+	                              {S::Prompt, 0, TEXT("[E] Read Flooded Lock sign")},
+	                              {S::View},
+	                              {S::X, 4090},
+	                              {S::AimAt, 0, TEXT(""), {4090, -1980, 150}},
+	                              {S::Prompt, 0, TEXT("[E] Read Registry sign")},
+	                              {S::View},
+	                              {S::X, 4000},
+	                              {S::Y, 0},
+	                              {S::X, 5500},
+	                              {S::Y, -152},
+	                              {S::AimAt, 0, TEXT(""), {5500, -254, 190}},
+	                              {S::Prompt, 0, TEXT("[E] Read ferry stone")},
+	                              {S::Use},
+	                              {S::ReadText, 0, TEXT("blank")},
+	                              {S::Dismiss}};
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, Visit));
+	return true;
 }
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDirectRouteTest, "HollowVault.RouteDirect",
                                  EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
