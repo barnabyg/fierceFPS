@@ -1,5 +1,6 @@
 #include "VaultGameMode.h"
 #include "VaultDoor.h"
+#include "VaultSentinel.h"
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -158,8 +159,12 @@ struct FRouteStonework
 			Piece(Cube, {3660, Y + 55, 93}, {20, 18, 165}, Timber, FRotator(0, 0, 19));
 			Piece(Cube, {3660, Y, 126}, {20, 157, 18}, Iron, FRotator(0, 0, 8));
 		}
-		Box({4690, 1870, 0}, {4890, 2000, 82}, Stone);
-		Box({4710, 1890, 82}, {4870, 1980, 90}, Iron);
+		auto* Forge = NewObject<UStaticMeshComponent>(&Room);
+		Forge->SetMobility(EComponentMobility::Static);
+		Forge->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Armoury/Forge.Forge")));
+		Forge->SetWorldLocation({4790, 1935, 0});
+		Forge->RegisterComponent();
+		Box({4690, 1880, 0}, {4890, 1985, 76}, Stone);
 		auto* Embers = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Camp/M_Ember.M_Ember"));
 		for (int Coal = 0; Coal < 6; ++Coal)
 			Piece(Cube, {4730. + 23 * Coal, 1930. + 12 * (Coal % 2), 99}, {25, 26, 15}, Embers,
@@ -175,6 +180,25 @@ struct FRouteStonework
 		Light({3835, 927, 143}, {1, .57f, .22f}, 1350, 520);
 		Light({4100, 1550, 308}, {.45f, .55f, .73f}, 3800, 830);
 		Light({4790, 1890, 135}, {1, .29f, .075f}, 3100, 760);
+		// Grazing cool light separates the raised mace and visor from the forge shadow.
+		Light({4940, 1530, 218}, {.55f, .68f, .84f}, 720, 365);
+	}
+
+	void Rack() const
+	{
+		// The rear wall closes the fourth side. Players can walk inside after the grille rises.
+		Box({4985, 1795, 0}, {5010, 2010, 275}, Timber);
+		Box({5290, 1795, 0}, {5315, 2010, 275}, Timber);
+		Box({4985, 1795, 235}, {5315, 2010, 265}, Timber);
+		Box({5020, 1910, 70}, {5280, 1980, 80}, Timber);
+		for (double X : {5032., 5268.})
+			Box({X - 7, 1920, 0}, {X + 7, 1970, 74}, Iron);
+		Light({5150, 1850, 208}, {1, .70f, .37f}, 690, 345);
+		// A fallen lintel slopes towards the forge, clear of the standing approach.
+		Piece(Cube, {4640, 1695, 345}, {52, 585, 45}, Timber, FRotator(0, 9, -13));
+		Box({3860, 1105, 69}, {3940, 1155, 81}, Timber);
+		for (double X : {3870., 3930.})
+			Box({X - 5, 1110, 0}, {X + 5, 1150, 69}, Iron);
 	}
 
 	void Chapel() const
@@ -236,6 +260,13 @@ void AVaultGameMode::BuildRoutes()
 	Rooms.Cistern();
 	Rooms.Bridge();
 	Rooms.Armoury();
+	Rooms.Rack();
+	auto* Grille = GetWorld()->SpawnActor<AVaultDoor>(FVector(5150, 1800, 0), FRotator::ZeroRotator);
+	Grille->Configure(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Armoury/RackGrille.RackGrille")), 242,
+	                  TEXT("Bound to the sentinel"));
+	auto* Sentinel = GetWorld()->SpawnActor<AVaultSentinel>(FVector(4770, 1620, 96), FRotator(0, 180, 0));
+	Sentinel->RackGate = Grille;
+	Sentinel->RewardId = TEXT("Armoury.Sentinel");
 	Rooms.Chapel();
 	Rooms.Overlook();
 	Checkpoints = {{{3100, 0, 0}, TEXT("Bell Cistern")}, {{7500, 0, 0}, TEXT("the keeper approach")}};

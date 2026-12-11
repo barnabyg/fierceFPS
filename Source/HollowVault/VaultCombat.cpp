@@ -138,7 +138,12 @@ void AVaultCharacter::Contact()
 	                                     FCollisionQueryParams(NAME_None, false, this));
 	auto* Target = Result.GetActor() ? Result.GetActor()->FindComponentByClass<UVaultVitality>() : nullptr;
 	NoticeTime = .85f;
-	if (Target && Target->Hit(bPower ? Item->PowerDamage : Item->QuickDamage, Item->Stagger))
+	if (Target && Target->Deflect.IsBound() && Target->Deflect.Execute(Item->Stagger, GetActorLocation()))
+	{
+		Notice = FString::Printf(TEXT("%s   Shield held"), *Target->Label);
+		Cue(Chime, .78f);
+	}
+	else if (Target && Target->Hit(bPower ? Item->PowerDamage : Item->QuickDamage, Item->Stagger))
 	{
 		Notice = FString::Printf(TEXT("%s   Hit   %d health"), *Target->Label, Target->Health);
 		Cue(Resound, bPower ? .74f : 1);
