@@ -8,7 +8,9 @@ Runa came to recover a silver relic engraved with the names of the valley’s lo
 
 Use Windows 11 x64, a DX12 graphics card, Git, PowerShell 7.2 or later, Epic's Unreal Engine 5.8.3 with Windows support, and Visual Studio Community 2026 with **Game development with C++**, x64 MSVC and Windows SDK 10.0.22621.0. These tools are free for eligible individual developers. Install Unreal in its default location or set UE_ROOT to the directory containing Engine. The art is checked in.
 
-From the repository root, build, cook, test and launch the Windows adventure with
+Double-click `run.bat` in the repository root to start the game. It opens the local packaged build if available. On a fresh checkout it builds and launches the game through Unreal.
+
+To build, cook, test and launch a Windows package, run this from the repository root
 
 ```powershell
 pwsh -File ./Scripts/Game.ps1 Package -Tests HollowVault.Route -Launch
