@@ -1,5 +1,5 @@
 #requires -Version 7.2
-param([string]$UE = $(if ($env:UE_ROOT) { $env:UE_ROOT } else { 'C:/Program Files/Epic Games/UE_5.8' }))
+param([string]$UE = (& "$PSScriptRoot/Get-UnrealRoot.ps1"))
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/Checks.ps1"
 & "$PSScriptRoot/Game.ps1" Test -Tests HollowVault.Camp -UE $UE
@@ -49,7 +49,7 @@ function Measure-Route([string]$Mode, [switch]$Views) {
     $settings['r.Lumen.DiffuseIndirect.Allow'] = 1
     $settings['r.RayTracing'] = 0
     $settings['r.Nanite.ProjectEnabled'] = 1
-    $commands = @('Scalability 3') + @($set) + @($settings.Keys) + @('Automation RunTests HollowVault.Camp')
+    $commands = @('Scalability 3') + @($set) + @($settings.Keys) + @('Automation SetFilter Product;RunTests HollowVault.Camp')
     $extra = if ($Views) { '-ReviewViews', '-UseFixedTimeStep', '-FPS=60' } else { '-ProfileVault' }
     $name = if ($Views) { "View$Mode" } else { "Time$Mode" }
     $start = [datetime]::UtcNow

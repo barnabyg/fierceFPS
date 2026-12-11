@@ -30,7 +30,7 @@ The geometry, metal finishes and layout are original project work. No separate r
 - Amal Kumar supplied [Monastery Stone Floor](https://polyhaven.com/a/monastery_stone_floor) and [Mossy Stone Wall](https://polyhaven.com/a/mossy_stone_wall).
 - Dario Barresi photographed [Rock Face 03](https://polyhaven.com/a/rock_face_03) and Rico Cilliers processed it.
 
-The checked-in assets are sufficient to play. To rebuild the original art in a separate checkout, use Blender 5.2 and the Python plugin shipped with UE 5.8.3. Begin with an empty Content/Vault directory. From the root run
+The checked-in assets are sufficient to play. To rebuild the original art in a separate checkout, use Blender 5.2 and the Python plugin shipped with UE 5.9. Begin with an empty Content/Vault directory. From the root run
 
 ```powershell
 New-Item -ItemType Directory -Force Saved | Out-Null
@@ -44,7 +44,7 @@ foreach ($name in 'medieval_blocks_03','medieval_wood','monastery_stone_floor','
     }
 }
 blender -b -P Scripts/CarveVault.py
-$ue = if ($env:UE_ROOT) { $env:UE_ROOT } else { 'C:/Program Files/Epic Games/UE_5.8' }
+$ue = & ./Scripts/Get-UnrealRoot.ps1
 & "$ue/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" "$pwd/HollowVault.uproject" -EnablePlugins=PythonScriptPlugin -run=pythonscript "-script=$pwd/Scripts/ImportVault.py" -unattended -nullrhi '-ini:Engine:[ConsoleVariables]:Interchange.FeatureFlags.Import.FBX=0'
 ```
 

@@ -2,12 +2,12 @@
 param([switch]$Variant)
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
-$ue = if ($env:UE_ROOT) { $env:UE_ROOT } else { 'C:/Program Files/Epic Games/UE_5.8' }
+$ue = & "$PSScriptRoot/../Get-UnrealRoot.ps1"
 # The running game's class defaults hold references to these meshes. Replacing
 # rooted objects in a commandlet can crash UE. Import in an empty project.
 $stage = "$root/Saved/Hands-$([guid]::NewGuid())"
 New-Item -ItemType Directory -Path "$stage/Saved", "$stage/Content" | Out-Null
-'{"FileVersion":3,"EngineAssociation":"5.8"}' | Set-Content "$stage/Art.uproject"
+'{"FileVersion":3,"EngineAssociation":"5.9"}' | Set-Content "$stage/Art.uproject"
 $modelArgs = if ($Variant) { @("--", "--frost") } else { @() }
 . "$PSScriptRoot/../Checks.ps1"
 $logs = "$stage/Saved"

@@ -36,4 +36,4 @@ A target needs visibility collision and a UVaultVitality component. Set Label an
 
 The dagger mesh and portrait, poses, stone arrangement and four sounds are original project work with no additional attribution or separate redistribution licence. The stone reuses the [vault materials](architecture.md) and Epic cube under the [engine terms](../README.md#assets-and-rights). The recording includes the existing [camp mix](camp.md). No external sound samples or paid tools are needed.
 
-Scripts/CombatSounds.py synthesises noise and tones and imports them using Unreal Python. To regenerate, run it with the PythonScriptPlugin commandlet in a blank UE 5.8.3 project and copy Bruise, Chime, Resound and Rush from Content/Supplies to the same game path. The imported assets are checked in.
+Scripts/CombatSounds.py synthesises noise and tones and imports them using Unreal Python. To regenerate, run it with the PythonScriptPlugin commandlet in a blank UE 5.9 project and copy Bruise, Chime, Resound and Rush from Content/Supplies to the same game path. The imported assets are checked in.
