@@ -66,6 +66,7 @@ try {
         Interaction  = @{ Fixture = '-InteractionRoom'; Capture = if ($CaptureInteractions) { '-CaptureInteractions' } }
         Architecture = @{ Fixture = '-OpenVault'; Capture = if ($CaptureArchitecture) { '-CaptureArchitecture' } }
         Gate         = @{  }
+        Progression  = @{ Fixture = '-ResourceRoom'; Capture = if ($CaptureGuardian) { '-CaptureGuardian' } }
         Puzzle       = @{ Capture = if ($CapturePuzzle) { '-CapturePuzzle' } }
         Adventure    = @{  }
         Retry        = @{ Capture = if ($CaptureGuardian) { '-CaptureGuardian' } }

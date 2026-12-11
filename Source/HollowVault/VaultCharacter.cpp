@@ -34,6 +34,8 @@ void AVaultCharacter::SetupPlayerInputComponent(UInputComponent* Input)
 	Input->BindAction("Primary", IE_Released, this, &AVaultCharacter::Strike);
 	Input->BindAction("Draw", IE_Pressed, this, &AVaultCharacter::ToggleDraw);
 	Input->BindAction("Inventory", IE_Pressed, this, &AVaultCharacter::ToggleInventory);
+	Input->BindKey(EKeys::One, IE_Pressed, this, &AVaultCharacter::ChooseIncrease);
+	Input->BindKey(EKeys::Two, IE_Pressed, this, &AVaultCharacter::ChooseIncrease);
 	Input->BindKey(EKeys::Left, IE_Pressed, this, &AVaultCharacter::PreviousCategory);
 	Input->BindKey(EKeys::Right, IE_Pressed, this, &AVaultCharacter::NextCategory);
 	Input->BindAction("Previous", IE_Pressed, this, &AVaultCharacter::Previous);
@@ -62,11 +64,39 @@ void AVaultCharacter::BeginPlay()
 	if (FParse::Param(FCommandLine::Get(), TEXT("ResourceRoom")))
 		Inventory->Collect({TEXT("Fixture.Tonics"), TEXT("Potion"), 2});
 }
+FString FVaultExperience::Description() const
+{
+	const FString Points =
+	    Level() == Cap ? TEXT("XP capped") : FString::Printf(TEXT("%d / %d XP"), XP % Threshold, Threshold);
+	return FString::Printf(TEXT("Level %d    %s    %d %s"), Level(), *Points, Pending,
+	                       Pending == 1 ? TEXT("choice") : TEXT("choices"));
+}
+void AVaultCharacter::AwardExperience(FName Source, int32 Amount)
+{
+	if (Amount <= 0 || Source.IsNone() || Progression.Awards.Contains(Source))
+		return;
+	Progression.Awards.Add(Source);
+	const int32 Before = Progression.Level();
+	const int32 Remaining = (FVaultExperience::Cap - 1) * FVaultExperience::Threshold - Progression.XP;
+	Progression.XP += FMath::Min(Amount, Remaining);
+	if (Progression.Level() > Before)
+	{
+		Progression.Pending += Progression.Level() - Before;
+		NoticeLevelUntil = GetWorld()->GetTimeSeconds() + 3;
+	}
+}
+FString AVaultCharacter::LevelNotice() const
+{
+	return GetWorld()->GetTimeSeconds() < NoticeLevelUntil
+	           ? FString::Printf(TEXT("Level %d reached    /    Tab to choose an increase"),
+	                             Progression.Level())
+	           : FString();
+}
 bool AVaultCharacter::Heal(int32 Amount)
 {
-	if (Amount <= 0 || IsDefeated() || HitPoints == 100)
+	if (Amount <= 0 || IsDefeated() || HitPoints >= Progression.MaxHealth)
 		return false;
-	HitPoints += FMath::Min(Amount, 100 - HitPoints);
+	HitPoints += FMath::Min(Amount, Progression.MaxHealth - HitPoints);
 	return true;
 }
 void AVaultCharacter::FixtureDamage()
@@ -93,11 +123,11 @@ void AVaultCharacter::RememberSeal(AVaultKeeper& Keeper, FVector ReturnPoint)
 {
 	if (Encounter.IsValid())
 		return;
-	// The entrance and solved seal stay open permanently. The treasury cannot
-	// open until victory, so those actors already retain their checkpoint state.
+	// The entrance and solved seal stay open permanently.
 	Encounter = &Keeper;
 	Seal = ReturnPoint;
 	SavedPack = Inventory->Snapshot();
+	SavedProgression = Progression;
 	for (TActorIterator<AVaultPickup> Pickup(GetWorld()); Pickup; ++Pickup)
 		if (!Pickup->IsHidden())
 			Available.Add(*Pickup);
@@ -117,6 +147,8 @@ void AVaultCharacter::Retry()
 	GetController()->SetControlRotation(FRotator::ZeroRotator);
 	GetController()->SetIgnoreLookInput(false);
 	Inventory->Restore(SavedPack);
+	Progression = SavedProgression;
+	NoticeLevelUntil = 0;
 	for (auto Pickup : Available)
 		if (Pickup.IsValid())
 			Pickup->SetTaken(false);
@@ -166,7 +198,7 @@ void AVaultCharacter::Tick(float DeltaSeconds)
 	{
 		const float Rest = FMath::Max(0.f, DeltaSeconds - RecoveryDelay);
 		RecoveryDelay = FMath::Max(0.f, RecoveryDelay - DeltaSeconds);
-		Energy = FMath::Min(100.f, Energy + 25.f * Rest);
+		Energy = FMath::Min(static_cast<float>(Progression.MaxStamina), Energy + 25.f * Rest);
 		if (Energy >= 30)
 			bExhausted = false;
 	}
@@ -221,6 +253,16 @@ void AVaultCharacter::ToggleDraw()
 		CancelCombat();
 		Inventory->ToggleDraw();
 	}
+}
+void AVaultCharacter::ChooseIncrease(FKey Key)
+{
+	if (ActiveMenu != Inventory.Get() || Inventory->IsReading() || Progression.Pending <= 0)
+		return;
+	if (Key == EKeys::One)
+		Progression.MaxHealth += 10;
+	else
+		Progression.MaxStamina += 10;
+	--Progression.Pending;
 }
 void AVaultCharacter::ToggleInventory()
 {

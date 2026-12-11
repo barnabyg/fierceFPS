@@ -39,7 +39,7 @@ public:
 	TObjectPtr<class AVaultDoor> Gate;
 	UPROPERTY(EditAnywhere)
 	float RetreatDistance = 600;
-	// Retry restores the initial encounter while the keeper still lives.
+	// The seal checkpoint precedes this encounter.
 	void ResetEncounter();
 	void BeginPlay() override;
 	void Tick(float Delta) override;
