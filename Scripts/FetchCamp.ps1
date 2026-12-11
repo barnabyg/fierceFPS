@@ -26,3 +26,4 @@ foreach ($id in 'stone_fire_pit', 'wooden_lantern_01', 'rock_moss_set_01', 'wood
     }
 }
 Invoke-WebRequest https://opengameart.org/sites/default/files/fire.wav -OutFile Saved/fire.wav -TimeoutSec 180
+& "$PSScriptRoot/FetchSteps.ps1"

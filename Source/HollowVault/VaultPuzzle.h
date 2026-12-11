@@ -60,8 +60,6 @@ private:
 	TObjectPtr<class AVaultDoor> Passage;
 	UPROPERTY()
 	TObjectPtr<class UInstancedStaticMeshComponent> Dust;
-	UPROPERTY()
-	TObjectPtr<USoundWave> Lift;
 	bool bSolved = false;
 	float Elapsed = 0;
 };

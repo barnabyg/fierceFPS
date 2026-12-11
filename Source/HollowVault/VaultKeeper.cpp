@@ -48,7 +48,6 @@ void AVaultKeeper::BeginPlay()
 {
 	Life->Health = Form.Health;
 	Super::BeginPlay();
-	GateSound = LoadObject<USoundWave>(nullptr, TEXT("/Game/Puzzle/Lift.Lift"));
 	WakeSound = LoadObject<USoundWave>(nullptr, TEXT("/Game/Keeper/Wake.Wake"));
 	WarningSound = LoadObject<USoundWave>(nullptr, TEXT("/Game/Keeper/Call.Call"));
 	FallSound = LoadObject<USoundWave>(nullptr, TEXT("/Game/Keeper/Fall.Fall"));
@@ -102,7 +101,6 @@ void AVaultKeeper::React(int32 Remaining, int32 Stagger)
 	{
 		Gate->Unlock();
 		Gate->Open();
-		UGameplayStatics::PlaySoundAtLocation(this, GateSound, Gate->GetActorLocation(), 1, 1, 0, Range);
 	}
 }
 void AVaultKeeper::Tick(float Delta)

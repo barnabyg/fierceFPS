@@ -81,7 +81,5 @@ private:
 	TObjectPtr<USoundWave> FallSound;
 	UPROPERTY()
 	TObjectPtr<USoundWave> BreathSound;
-	UPROPERTY()
-	TObjectPtr<USoundWave> GateSound;
 	void Call(USoundWave* Sound, float Volume = 1);
 };

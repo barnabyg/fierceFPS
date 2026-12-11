@@ -20,7 +20,8 @@ void AVaultCharacter::CreateSounds()
 void AVaultCharacter::Cue(USoundBase* Sound, float Pitch)
 {
 	const auto* Item = Inventory->ReadyItem();
-	UGameplayStatics::PlaySound2D(this, Sound, 1, Pitch * (Item ? Item->ActionPitch : 1));
+	const float Variation = FMath::FRandRange(.965f, 1.035f);
+	UGameplayStatics::PlaySound2D(this, Sound, 1, Pitch * (Item ? Item->ActionPitch : 1) * Variation);
 }
 void AVaultCharacter::CancelCombat()
 {

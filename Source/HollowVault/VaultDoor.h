@@ -39,6 +39,8 @@ public:
 private:
 	UPROPERTY()
 	TObjectPtr<UStaticMeshComponent> Panel;
+	UPROPERTY()
+	TObjectPtr<class USoundWave> LiftSound;
 	void Tick(float DeltaSeconds) override;
 	void PositionPanel();
 	FString LockReason;

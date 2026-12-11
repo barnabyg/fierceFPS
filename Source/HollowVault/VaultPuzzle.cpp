@@ -93,7 +93,6 @@ void AVaultPuzzle::Build()
 	CastChecked<UStaticMeshComponent>(GetRootComponent())
 	    ->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Puzzle/Mural.Mural")));
 	Dust->SetMaterial(0, LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Puzzle/M_Powder.M_Powder")));
-	Lift = LoadObject<USoundWave>(nullptr, TEXT("/Game/Puzzle/Lift.Lift"));
 	const FVector Origin = GetActorLocation();
 	Passage = GetWorld()->SpawnActor<AVaultDoor>(Origin, FRotator::ZeroRotator);
 	Passage->Configure(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Puzzle/Seal.Seal")), 290,
@@ -120,7 +119,6 @@ void AVaultPuzzle::CheckMarks()
 		Hero->AwardExperience(TEXT("Mural"), 100);
 	Passage->Unlock();
 	Passage->Open();
-	PlayStone(this, Lift, GetActorLocation() + FVector(-40, 0, 150), 1.5f);
 	for (int i = 0; i < 90; ++i)
 		Dust->AddInstance(FTransform(FRotator::ZeroRotator, FVector(-100, 0, 284), FVector(.001)));
 	SetActorTickEnabled(true);
