@@ -6,6 +6,8 @@ param(
     [switch]$CaptureHound,
     [switch]$HoundRoom,
     [switch]$CombatRoom,
+    [switch]$ArmouryRoom,
+    [switch]$CaptureArmoury,
     [switch]$CaptureCombat,
     [switch]$TreasuryRoom,
     [switch]$CaptureTreasury,
@@ -57,14 +59,15 @@ try {
         Invoke-Step Analysis "$batch/Build.bat" @('HollowVaultEditor', 'Win64', 'Development', $project,
             '-WaitMutex', '-StaticAnalyzer=Default', '-StaticAnalyzerProjectOnly')
     }
-    if (@($HoundRoom, $CombatRoom, $TreasuryRoom, $ResourceRoom, $TraversalRoom, $InteractionRoom, $OpenVault, $DialogueRoom | Where-Object { $_ }).Count -gt 1) { throw "Choose one room" }
-    $room = if ($HoundRoom) { '-HoundRoom' } elseif ($CombatRoom) { '-CombatRoom' } elseif ($TreasuryRoom) { '-TreasuryRoom' } elseif ($ResourceRoom) { '-ResourceRoom' } elseif ($DialogueRoom) { '-DialogueRoom' } elseif ($InteractionRoom) { '-InteractionRoom' } elseif ($TraversalRoom) { '-TraversalRoom' } elseif ($OpenVault) { '-OpenVault' }
+    if (@($HoundRoom, $ArmouryRoom, $CombatRoom, $TreasuryRoom, $ResourceRoom, $TraversalRoom, $InteractionRoom, $OpenVault, $DialogueRoom | Where-Object { $_ }).Count -gt 1) { throw "Choose one room" }
+    $room = if ($HoundRoom) { '-HoundRoom' } elseif ($ArmouryRoom) { '-ArmouryRoom' } elseif ($CombatRoom) { '-CombatRoom' } elseif ($TreasuryRoom) { '-TreasuryRoom' } elseif ($ResourceRoom) { '-ResourceRoom' } elseif ($DialogueRoom) { '-DialogueRoom' } elseif ($InteractionRoom) { '-InteractionRoom' } elseif ($TraversalRoom) { '-TraversalRoom' } elseif ($OpenVault) { '-OpenVault' }
     if ($Action -eq 'Play') {
         if ($FrostKeeper) { $room += " -FrostKeeper" }
         if ($SampleBook) { $room += " -SampleBook" }
         Start-Process "$editor.exe" -WorkingDirectory $root -ArgumentList """$project"" -game -windowed $room"
     }
     $cases = [ordered]@{
+        Sentinel     = @{ Fixture = '-ArmouryRoom'; Capture = if ($CaptureArmoury) { '-CaptureArmoury' } }
         Traversal    = @{ Fixture = '-TraversalRoom'; Capture = if ($CaptureTraversal) { '-CaptureTraversal' } }
         Interaction  = @{ Fixture = '-InteractionRoom'; Capture = if ($CaptureInteractions) { '-CaptureInteractions' } }
         Architecture = @{ Fixture = '-OpenVault'; Capture = if ($CaptureArchitecture) { '-CaptureArchitecture' } }
@@ -101,7 +104,7 @@ try {
         # Cooked builds omit the editor HTML report template. Require the named success event there.
         $export = if (!$packaged) { @("-ReportExportPath=$report") }
         # Record the offscreen mix in real time. Unreal otherwise mutes unfocused windows.
-        $timing = if ($capture -in '-CaptureCamp', '-CaptureCombat') {
+        $timing = if ($capture -in '-CaptureCamp', '-CaptureCombat', '-CaptureArmoury') {
             @('-AudioMixer', '-ini:Engine:[Audio]:UnfocusedVolumeMultiplier=1.0')
         }
         else { @('-nosound', '-UseFixedTimeStep', '-FPS=60') }

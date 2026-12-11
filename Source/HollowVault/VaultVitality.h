@@ -7,6 +7,7 @@
 DECLARE_MULTICAST_DELEGATE_TwoParams(FVaultHit, int32, int32);
 
 DECLARE_MULTICAST_DELEGATE_OneParam(FVaultCheckpointRestore, int32);
+DECLARE_DELEGATE_RetVal_TwoParams(bool, FVaultDeflect, int32, const FVector&);
 
 UCLASS(ClassGroup = Vault, meta = (BlueprintSpawnableComponent))
 class UVaultVitality : public UActorComponent
@@ -19,6 +20,7 @@ public:
 	int32 Health = 100;
 	FVaultHit OnHit;
 	FVaultCheckpointRestore OnCheckpointRestore;
+	FVaultDeflect Deflect;
 	bool Hit(int32 Amount, int32 Stagger)
 	{
 		if (Health <= 0 || Amount <= 0)

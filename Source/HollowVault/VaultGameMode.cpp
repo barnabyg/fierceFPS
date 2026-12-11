@@ -42,6 +42,20 @@ AVaultGameMode::AVaultGameMode()
 void AVaultGameMode::InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage)
 {
 	Super::InitGame(MapName, Options, ErrorMessage);
+	if (FParse::Param(FCommandLine::Get(), TEXT("ArmouryRoom")))
+	{
+		BuildRoutes();
+		auto* Exposure = GetWorld()->SpawnActor<APostProcessVolume>();
+		Exposure->bUnbound = true;
+		Exposure->Settings.bOverride_AutoExposureBias = true;
+		Exposure->Settings.AutoExposureBias = -1.7f;
+		Exposure->Settings.bOverride_MotionBlurAmount = true;
+		Exposure->Settings.MotionBlurAmount = 0;
+		auto* Sword = GetWorld()->SpawnActor<AVaultPickup>(FVector(3900, 1130, 83), FRotator::ZeroRotator);
+		Sword->Configure({TEXT("Practice.Sun"), TEXT("Sword"), 1});
+		Start = GetWorld()->SpawnActor<APlayerStart>(FVector(4000, 1070, 100), FRotator(0, 90, 0));
+		return;
+	}
 	if (FParse::Param(FCommandLine::Get(), TEXT("TreasuryRoom")))
 	{
 		BuildTreasury(4400, true);
