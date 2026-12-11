@@ -265,29 +265,48 @@ FVaultPage AVaultCharacter::MenuPage() const
 	if (!bPaused)
 		return ActiveMenu ? ActiveMenu->Page() : FVaultPage{};
 	FVaultPage Page;
+	if (bConfirmQuit)
+	{
+		Page.Kind = EVaultPage::Notice;
+		Page.Title = TEXT("Leave the vault?");
+		Page.Body = TEXT("Quitting ends this run. Your gear, progress and checkpoint will be lost.");
+		Page.Help = {{TEXT("Esc"), TEXT("Back to pause")}, {TEXT("Q"), TEXT("Quit game")}};
+		return Page;
+	}
+	Page.Kind = EVaultPage::Pause;
 	Page.Title = TEXT("Paused");
 	Page.Body = Inventory->Has(TEXT("Namesake"))
 	                ? TEXT("Carry the Namesake through the outer gate beside the shrine.")
 	                : TEXT("Bring the Namesake home. Runa and her supplies are by the campfire. Beyond the "
 	                       "mural, the keeper guards the treasury.");
-	Page.Rows = {TEXT("WASD   Walk       Mouse   Look       E   Use"),
-	             TEXT("Shift   Sprint       Ctrl   Crouch       Space   Jump"),
-	             TEXT("Tab   Pack       Arrows   Browse       E / Enter   Use item"),
-	             TEXT("R   Draw or stow the equipped weapon"),
-	             TEXT("Left click   Strike       Hold and release   Power strike"),
-	             TEXT("Hold right mouse   Block from any direction")};
-	Page.Selected = INDEX_NONE;
-	Page.Help = TEXT("Esc   Resume       Q   Quit and lose this run");
+	Page.Exploration = {{TEXT("WASD"), TEXT("Walk")},         {TEXT("Mouse"), TEXT("Look")},
+	                    {TEXT("Left Shift"), TEXT("Sprint")}, {TEXT("Left Ctrl"), TEXT("Crouch")},
+	                    {TEXT("Space"), TEXT("Jump")},        {TEXT("E"), TEXT("Interact")},
+	                    {TEXT("Tab"), TEXT("Open pack")}};
+	Page.Combat = {{TEXT("R"), TEXT("Draw or stow weapon")},
+	               {TEXT("Left click"), TEXT("Strike")},
+	               {TEXT("Hold left, release"), TEXT("Power strike")},
+	               {TEXT("Hold right mouse"), TEXT("Block from any direction")}};
+	Page.Help = {{TEXT("Esc"), TEXT("Resume")}, {TEXT("Q"), TEXT("Quit game")}};
 	return Page;
 }
 void AVaultCharacter::QuitPaused()
 {
-	if (bPaused)
+	if (!bPaused)
+		return;
+	if (bConfirmQuit)
 		UKismetSystemLibrary::QuitGame(this, Cast<APlayerController>(GetController()), EQuitPreference::Quit,
 		                               false);
+	else
+		bConfirmQuit = true;
 }
 void AVaultCharacter::Cancel()
 {
+	if (bConfirmQuit)
+	{
+		bConfirmQuit = false;
+		return;
+	}
 	if (ActiveMenu)
 	{
 		ActiveMenu->Cancel();

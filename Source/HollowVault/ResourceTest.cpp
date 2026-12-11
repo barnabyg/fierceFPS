@@ -105,7 +105,8 @@ public:
 			Tap(EKeys::Tab);
 			break;
 		case 12:
-			Test.TestTrue(TEXT("Tonic offers use"), Page.Help.Contains(TEXT("Drink")));
+			Test.TestTrue(TEXT("Tonic offers use"),
+			              Page.Help.Contains(FVaultBinding{TEXT("E / Enter"), TEXT("Drink")}));
 			Capture(TEXT("Wounded.png"));
 			Tap(EKeys::Right);
 			break;

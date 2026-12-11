@@ -169,6 +169,7 @@ private:
 	void Next();
 	void Confirm();
 	bool bPaused = false;
+	bool bConfirmQuit = false;
 	void QuitPaused();
 	void Cancel();
 	void StartJump();
