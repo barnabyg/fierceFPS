@@ -43,17 +43,13 @@ finishes = {
     name: lib.load_asset(f"/Game/{folder}/M_{name}")
     for folder, names in (
         ("Vault", ("Granite", "Iron", "Bronze", "Oak")),
-        ("Supplies", ("Paper",)),
         ("Cistern", ("CastBronze",)),
-        ("Puzzle", ("Amber",)),
     )
     for name in names
 }
 finishes["Wave"] = wave
 for name in (
     "BurialBell",
-    "BellWarden",
-    "TollHammer",
     "TollWave",
     "PierCollar",
     "ClerkShelves",

@@ -11,11 +11,11 @@ AVaultBellWarden::AVaultBellWarden()
 {
 	Tags.Add(TEXT("BellWarden"));
 	PrimaryActorTick.bCanEverTick = true;
-	auto* Casing = CreateDefaultSubobject<UBoxComponent>(TEXT("Bronze casing"));
-	Casing->SetBoxExtent({43, 52, 109});
-	Casing->SetCollisionProfileName(TEXT("BlockAllDynamic"));
-	Casing->CanCharacterStepUpOn = ECB_No;
-	SetRootComponent(Casing);
+	auto* Hull = CreateDefaultSubobject<UBoxComponent>(TEXT("Bronze casing"));
+	Hull->SetBoxExtent({43, 52, 109});
+	Hull->SetCollisionProfileName(TEXT("BlockAllDynamic"));
+	Hull->CanCharacterStepUpOn = ECB_No;
+	SetRootComponent(Hull);
 	Life = CreateDefaultSubobject<UVaultVitality>(TEXT("Life"));
 	Life->Label = TEXT("Bell Warden");
 	Life->Health = 60;
@@ -23,19 +23,34 @@ AVaultBellWarden::AVaultBellWarden()
 	Life->RewardSource = TEXT("Belfry.Warden");
 	Life->RewardXP = 25;
 
-	auto CastPart = [this](const TCHAR* Name, const TCHAR* Path, FVector Offset) {
-		auto* Part = CreateDefaultSubobject<UStaticMeshComponent>(Name);
-		Part->SetupAttachment(RootComponent);
-		Part->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, Path));
+	auto CastPart = [this](const TCHAR* Name, USceneComponent* Parent, FVector Offset, int32 Index = 0) {
+		const FString PartName = FString::Printf(TEXT("%s%d"), Name, Index);
+		auto* Part = CreateDefaultSubobject<UStaticMeshComponent>(*PartName);
+		Part->SetupAttachment(Parent);
+		Part->SetStaticMesh(
+		    LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Belfry/Warden/%s"), Name)));
 		Part->SetRelativeLocation(Offset);
 		Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		return Part;
 	};
-	Armour = CastPart(TEXT("Riveted bell armour"), TEXT("/Game/Belfry/BellWarden.BellWarden"), {0, 0, -109});
-	Hammer = CastPart(TEXT("Striker arm"), TEXT("/Game/Belfry/TollHammer.TollHammer"), {0, -55, 45});
-	Wave = CastPart(TEXT("Floor resonance"), TEXT("/Game/Belfry/TollWave.TollWave"), {0, 0, -106});
-	Hammer->SetupAttachment(Armour);
-	Hammer->SetRelativeLocation({0, -55, 154});
+	Pedestal = CastPart(TEXT("Pedestal"), Hull, {0, 0, -109});
+	Casing = CastPart(TEXT("Carillon"), Pedestal, {0, 0, 86});
+	Crown = CastPart(TEXT("Mourner"), Casing, {0, 0, 85});
+	for (int32 I = 0; I < 2; ++I)
+	{
+		const FVector Pin(0, I ? -59 : 59, 69);
+		auto& Arm = Arms[I];
+		Arm.Cap = CastPart(TEXT("Canopy"), Casing, Pin, I);
+		Arm.Upper = CastPart(TEXT("Hinge"), Casing, Pin, I);
+		Arm.Cuff = CastPart(TEXT("Bracer"), Arm.Upper, {0, 0, -40}, I);
+		Arm.Hand = CastPart(TEXT("Knuckles"), Arm.Cuff, {0, 0, -37}, I);
+	}
+	CastPart(TEXT("Clapper"), Arms[0].Hand, FVector::ZeroVector);
+	Wave = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Floor resonance"));
+	Wave->SetupAttachment(Hull);
+	Wave->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Belfry/TollWave.TollWave")));
+	Wave->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Wave->SetRelativeLocation({0, 0, -106});
 	Wave->SetCastShadow(false);
 	Wave->ComponentTags.Add(TEXT("FloorPulse"));
 	Call = LoadObject<USoundBase>(nullptr, TEXT("/Game/Belfry/HammerCall.HammerCall"));
@@ -58,12 +73,29 @@ void AVaultBellWarden::Restore(int32 Health)
 	Stroke = EStroke::Waiting;
 	Age = 0;
 	bWavePassed = false;
-	Hammer->SetRelativeRotation(FRotator::ZeroRotator);
 	Wave->SetVisibility(false);
-	Armour->SetRelativeRotation(FRotator(Health > 0 ? 0 : 84, 0, 0));
-	Armour->SetRelativeLocation({0, 0, Health > 0 ? -109. : -72.});
+	Pedestal->SetRelativeLocationAndRotation({0, 0, Health > 0 ? -109. : -65.},
+	                                         FRotator(Health > 0 ? 0 : 90, 164, 0));
+	Pose(0, 0);
+	if (Health <= 0)
+	{
+		Arms[0].Pose(15, -8, 21, 5);
+		Arms[1].Pose(-12, 6, 9, 5);
+	}
 	SetActorEnableCollision(Health > 0);
 	SetActorTickEnabled(Health > 0);
+}
+void AVaultBellWarden::Pose(float Raise, float StrokeDepth)
+{
+	// The outer bell stays on the flags. Drop the shoulder pin with the inner
+	// drum so the clapper lip (82 cm below the hand) lands flat at the peal.
+	Casing->SetRelativeLocationAndRotation({0, 0, 86 + 5 * (Raise - StrokeDepth)},
+	                                       FRotator(6 * Raise - 10 * StrokeDepth, 0, 0));
+	Crown->SetRelativeRotation(FRotator(-5 - 7 * Raise - 5 * StrokeDepth, 8 * Raise - 4 * StrokeDepth, 0));
+	Arms[0].Pose(21 + 7 * Raise - 7 * StrokeDepth, 13 + 74 * Raise - 5 * StrokeDepth,
+	             73 + 64 * Raise - 20 * StrokeDepth, 18 + 96 * Raise - 8 * StrokeDepth);
+	Arms[1].Pose(-19 - 20 * StrokeDepth, 5 - 22 * Raise + 17 * StrokeDepth,
+	             52 + 30 * Raise - 21 * StrokeDepth, 13 + 28 * Raise - 17 * StrokeDepth);
 }
 void AVaultBellWarden::Hit(int32 Remaining, int32)
 {
@@ -98,7 +130,8 @@ void AVaultBellWarden::Tick(float Delta)
 		break;
 	case EStroke::Lift: {
 		const float T = FMath::Min(1.f, Age / 1.65f);
-		Hammer->SetRelativeRotation(FRotator(-108 * T, 0, 0));
+		const float Drop = FMath::Square(FMath::Clamp((Age - 1.4f) / .25f, 0.f, 1.f));
+		Pose(FMath::SmoothStep(0.f, 1.34f, Age) - Drop, Drop);
 		const double Radius = .65 + .18 * FMath::Sin(T * PI);
 		Wave->SetRelativeScale3D({Radius, Radius, 1});
 		if (T < 1)
@@ -109,7 +142,8 @@ void AVaultBellWarden::Tick(float Delta)
 		break;
 	}
 	case EStroke::Pulse: {
-		Hammer->SetRelativeRotation(FRotator(FMath::Lerp(-108.f, 18.f, FMath::Min(1.f, Age / .18f)), 0, 0));
+		const float Rebound = FMath::Clamp(Age / .34f, 0.f, 1.f);
+		Pose(0, 1 - .34f * FMath::Sin(PI * Rebound));
 		const double Radius = 65 + 640 * Age;
 		Wave->SetRelativeScale3D({Radius / 100., Radius / 100., 1});
 		if (!bWavePassed && FVector::Dist2D(Player, GetActorLocation()) <= Radius)
@@ -135,7 +169,7 @@ void AVaultBellWarden::Tick(float Delta)
 		break;
 	}
 	case EStroke::Recover:
-		Hammer->SetRelativeRotation(FRotator(FMath::Max(0.f, 18.f - Age * 4), 0, 0));
+		Pose(0, 1 - FMath::SmoothStep(.2f, 5.6f, Age));
 		if (Age < 6)
 			return;
 		Stroke = EStroke::Waiting;
