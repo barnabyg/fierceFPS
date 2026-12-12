@@ -39,13 +39,13 @@ bool Blocked(const UWorld& World, FVector Start, FVector End, const FCollisionQu
 	                                FCollisionShape::MakeSphere(12), Query);
 }
 
-TOptional<FTransform> ChoosePortrait(const AVaultPosedSpeaker& Speaker, const FVector& Approach,
+TOptional<FTransform> ChoosePortrait(const AVaultPosedSpeaker& Speaker, const FVector& PortraitViewpoint,
                                      FCollisionQueryParams Query)
 {
 	Query.AddIgnoredActor(&Speaker);
 	const FTransform& Seat = Speaker.GetActorTransform();
 	const auto& Frame = Speaker.Presentation();
-	const double NearSide = Seat.InverseTransformPosition(Approach).Y > Frame.Lens.Y ? 43. : -43.;
+	const double NearSide = Seat.InverseTransformPosition(PortraitViewpoint).Y > Frame.Lens.Y ? 43. : -43.;
 	for (double Side : {0., NearSide, -NearSide})
 	{
 		const FVector Lens = Seat.TransformPosition(Frame.Lens + FVector(0, Side, 0));
