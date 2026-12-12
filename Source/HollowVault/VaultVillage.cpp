@@ -53,9 +53,9 @@ struct FHollowmere : FVaultStonework
 
 		const FVector Fire(-2300, -280, 300);
 		Piece(Cylinder, Fire + FVector(0, 0, 16), {100, 100, 34}, Iron)->SetVisibility(false);
-		auto* Hearth = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Camp/Hearth.Hearth"));
+		auto* HearthMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Camp/Hearth.Hearth"));
 		auto* Ring = NewObject<UStaticMeshComponent>(&Room);
-		Ring->SetStaticMesh(Hearth);
+		Ring->SetStaticMesh(HearthMesh);
 		Ring->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		Ring->SetWorldLocation(Fire);
 		Ring->RegisterComponent();
