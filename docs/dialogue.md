@@ -32,12 +32,12 @@ Keep text short enough to fit a single panel. Check each branch at the smallest
 target resolution. A visit starts on Greeting unless a discovery unlocks
 Revisit or the outcome greeting. Replies can record discoveries.
 
-`AVaultSpeaker` owns collision, interaction and the script. `AVaultSeatedSpeaker`
-supplies the shared seat, legs, torso and head animation for Mara, Tor and Edda.
-Both the camp and the dialogue room spawn `AVaultRuna`. During a visit,
-`UVaultDialogue::ActiveSpeaker()` gives the actor, so presentation code can
-identify Runa independently of the displayed name. It returns null once the
-menu closes or the actor is gone.
+`AVaultSpeaker` owns collision, interaction and the script. The legacy
+`AVaultSeatedSpeaker` supplies the shared seat, legs, torso and head animation.
+Fitted speakers such as `AVaultRuna` use `AVaultPosedSpeaker` and a
+[pose and portrait preset](speaker-presentation.md). During a visit,
+`UVaultDialogue::ActiveSpeaker()` identifies the participant independently of
+the displayed name. It returns null once the menu closes or the actor is gone.
 
 ## Art and rights
 

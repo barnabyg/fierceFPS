@@ -1,4 +1,5 @@
 #include "VaultSpeaker.h"
+#include "Presentation/Runa.h"
 #include "VaultCharacter.h"
 #include "VaultBelfry.h"
 #include "Components/BoxComponent.h"
@@ -57,7 +58,7 @@ AVaultSeatedSpeaker::AVaultSeatedSpeaker()
 
 AVaultRuna::AVaultRuna()
 {
-	Dress();
+	Dress(TEXT("Runa"), VaultPresentation::Runa());
 	Conversation.Speaker = TEXT("Runa");
 	Conversation.Lines.Add(Greeting,
 	                       FVaultLine{TEXT("Mind the blood. I can still read the old marks, but I "

@@ -4,6 +4,7 @@
 #include "GameFramework/Actor.h"
 #include "VaultInteraction.h"
 #include "VaultMenu.h"
+#include "VaultPresentation.h"
 #include "VaultSpeaker.generated.h"
 
 USTRUCT(BlueprintType)
@@ -98,20 +99,33 @@ private:
 	TObjectPtr<UStaticMeshComponent> HeadMesh;
 };
 
-UCLASS()
-class AVaultRuna : public AVaultSpeaker
+UCLASS(Abstract)
+class AVaultPosedSpeaker : public AVaultSpeaker
 {
 	GENERATED_BODY()
 public:
-	AVaultRuna();
-	inline static const FVector EyeAnchor{20, 0, 112};
 	void Tick(float DeltaSeconds) override;
+	const FVaultPresentation& Presentation() const
+	{
+		return PoseSettings;
+	}
+
+protected:
+	void Dress(const TCHAR* Folder, const FVaultPresentation& Settings);
 
 private:
-	void Dress();
+	FVaultPresentation PoseSettings;
 	float Attention = 0;
 	FRotator Gaze = FRotator::ZeroRotator;
 	FRotator Turn = FRotator::ZeroRotator;
 	UPROPERTY()
 	TObjectPtr<class UPoseableMeshComponent> BodyPose;
+};
+
+UCLASS()
+class AVaultRuna : public AVaultPosedSpeaker
+{
+	GENERATED_BODY()
+public:
+	AVaultRuna();
 };

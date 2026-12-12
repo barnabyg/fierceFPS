@@ -39,29 +39,33 @@ bool Blocked(const UWorld& World, FVector Start, FVector End, const FCollisionQu
 	                                FCollisionShape::MakeSphere(12), Query);
 }
 
-TOptional<FTransform> ChoosePortrait(const AVaultRuna& Runa, FCollisionQueryParams Query)
+TOptional<FTransform> ChoosePortrait(const AVaultPosedSpeaker& Speaker, const FVector& Approach,
+                                     FCollisionQueryParams Query)
 {
-	Query.AddIgnoredActor(&Runa);
-	const FTransform& Seat = Runa.GetActorTransform();
-	const FVector Eyes = Seat.TransformPosition(AVaultRuna::EyeAnchor);
-	const FVector Arm = Seat.TransformPosition({25, 4, 71});
-	for (double Side : {0., -43., 43.})
+	Query.AddIgnoredActor(&Speaker);
+	const FTransform& Seat = Speaker.GetActorTransform();
+	const auto& Frame = Speaker.Presentation();
+	const double NearSide = Seat.InverseTransformPosition(Approach).Y > Frame.Lens.Y ? 43. : -43.;
+	for (double Side : {0., NearSide, -NearSide})
 	{
-		const FVector Lens = Seat.TransformPosition({128, Side, 133});
-		if (Blocked(*Runa.GetWorld(), Lens, Eyes, Query) || Blocked(*Runa.GetWorld(), Lens, Arm, Query))
+		const FVector Lens = Seat.TransformPosition(Frame.Lens + FVector(0, Side, 0));
+		auto Hidden = [&](const FVector& Point) {
+			return Blocked(*Speaker.GetWorld(), Lens, Seat.TransformPosition(Point), Query);
+		};
+		if (Hidden(Frame.Eyes) || Frame.Details.ContainsByPredicate(Hidden))
 			continue;
-		FRotator Aim = (Seat.TransformPosition({21, 0, 93}) - Lens).Rotation();
-		Aim.Yaw -= 16;
+		FRotator Aim = (Seat.TransformPosition(Frame.Target) - Lens).Rotation();
+		Aim.Yaw += Frame.YawOffset;
 		return FTransform(Aim, Lens);
 	}
 	return {};
 }
 } // namespace
 
-bool AVaultCharacter::FrameRuna(FMinimalViewInfo& View)
+bool AVaultCharacter::FrameSpeaker(FMinimalViewInfo& View)
 {
-	const auto* Runa = Cast<AVaultRuna>(Dialogue->ActiveSpeaker());
-	if (!Runa)
+	const auto* Speaker = Cast<AVaultPosedSpeaker>(Dialogue->ActiveSpeaker());
+	if (!Speaker)
 		return false;
 
 	constexpr double Duration = .38;
@@ -69,8 +73,8 @@ bool AVaultCharacter::FrameRuna(FMinimalViewInfo& View)
 	if (PortraitEnd < 0)
 	{
 		// Choose once, including the fallback to the unmodified gameplay camera.
-		FCollisionQueryParams Query(SCENE_QUERY_STAT(RunaPortrait), false, this);
-		Portrait = ChoosePortrait(*Runa, Query);
+		FCollisionQueryParams Query(SCENE_QUERY_STAT(SpeakerPortrait), false, this);
+		Portrait = ChoosePortrait(*Speaker, View.Location, Query);
 		PortraitEnd = Now;
 		// Cut straight to the clear angle if a blend would pass through a prop or the hood.
 		if (Portrait && !Blocked(*GetWorld(), View.Location, Portrait->GetLocation(), Query))
@@ -81,7 +85,7 @@ bool AVaultCharacter::FrameRuna(FMinimalViewInfo& View)
 	const float Blend = FMath::SmoothStep(PortraitEnd - Duration, PortraitEnd, Now);
 	View.Location = FMath::Lerp(View.Location, Portrait->GetLocation(), Blend);
 	View.Rotation = FQuat::Slerp(View.Rotation.Quaternion(), Portrait->GetRotation(), Blend).Rotator();
-	View.FOV = FMath::Lerp(View.FOV, 57.f, Blend);
+	View.FOV = FMath::Lerp(View.FOV, Speaker->Presentation().FieldOfView, Blend);
 	return true;
 }
 
@@ -89,7 +93,7 @@ void AVaultCharacter::CalcCamera(float Delta, FMinimalViewInfo& View)
 {
 	Super::CalcCamera(Delta, View);
 	const float Draw = Inventory->DrawAmount();
-	const bool InPortrait = FrameRuna(View);
+	const bool InPortrait = FrameSpeaker(View);
 	const bool Visible = !InPortrait && !IsDefeated() && Draw > 0 && Inventory->HeldModel();
 	Grip->SetVisibility(Visible, true);
 	Reach->SetVisibility(Visible);

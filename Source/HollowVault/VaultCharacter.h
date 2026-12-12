@@ -172,7 +172,7 @@ private:
 	bool bMovementHeld = false;
 	double PortraitEnd = -1;
 	TOptional<FTransform> Portrait;
-	bool FrameRuna(FMinimalViewInfo& View);
+	bool FrameSpeaker(FMinimalViewInfo& View);
 	void CreateHands();
 	void ToggleDraw();
 	UPROPERTY()
