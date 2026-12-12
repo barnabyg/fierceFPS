@@ -34,6 +34,8 @@ public:
 		Player->GetPlayerViewPoint(Eye, Look);
 		if (!Deadline)
 		{
+			if (bCapture)
+				UAudioMixerBlueprintLibrary::StartRecordingOutput(World, 30);
 			if (!bReturn)
 				Test.TestTrue(TEXT("Start on the high approach to Hollowmere"), Eye.X < -3500 && Eye.Z > 440);
 			Player->SetControlRotation({0, bReturn ? 180. : 0., 0});
@@ -73,6 +75,10 @@ public:
 		if ((bReturn ? Eye.X > -2700 : Eye.X < -12) && World->TimeSeconds < Deadline)
 			return false;
 		SendVaultKey(Player, EKeys::W, false);
+		if (bCapture)
+			UAudioMixerBlueprintLibrary::StopRecordingOutput(
+			    World, EAudioRecordingExportType::WavFile,
+			    bReturn ? TEXT("VillageClimb") : TEXT("VillageApproach"), TEXT(""));
 		Test.TestTrue(
 		    *FString::Printf(TEXT("Walk between the square and Runa's camp at %s"), *Eye.ToString()),
 		    bReturn ? Eye.X <= -2700 && Eye.Z > 440 : FMath::Abs(Eye.X) < 40 && Eye.Z < 170);
@@ -229,6 +235,14 @@ bool FCampTest::RunTest(const FString&)
 	QueueDescent(*this);
 	ADD_LATENT_AUTOMATION_COMMAND(FVisitFire(*this));
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkBarrow(*this, true));
+	// Circle behind the well, between the stalls and barrow, then past the shop to the boarded cottage.
+	static const FStep Market[] = {
+	    {EStep::View},           {EStep::X, -3450},       {EStep::Y, 565},   {EStep::X, -1840},
+	    {EStep::EyeHeight, 455}, {EStep::Y, -485},        {EStep::X, -3380}, {EStep::Y, -870},
+	    {EStep::Turn, 180},      {EStep::Blocked, -3438}, {EStep::View},     {EStep::Y, 0},
+	    {EStep::X, -2700},       {EStep::EyeHeight, 455},
+	};
+	QueueSteps(*this, Market);
 	return true;
 }
 #endif

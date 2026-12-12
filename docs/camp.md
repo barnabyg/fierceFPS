@@ -8,6 +8,8 @@ pwsh -File ./Scripts/Game.ps1 Play
 
 ## Hollowmere and the barrow
 
+Follow the flagged road through the firs to the striped awnings. Walk around the well on the market side and return past the fire. The cottages with shuttered windows are scenery. Look for the shop sign and the bronze sun over the steps. See the [village walkthrough and packaged measurements](hollowmere.md).
+
 Press Tab at the village approach. You should have 10 marks. Close the pack and walk straight between the fire and the well. The shop site is on the left. Follow the road under the sun emblem and down the stone steps. Runa waits by the fire on your left. Her table supplies are free.
 
 For a round trip, take Sunbrand and solve the [mural](puzzle.md). Defeat the hound and take the salvaged ferry fitting from the table just beyond the seal. Retrace your steps past Runa and climb the stairs to the square. Check the pack for the fitting and the same balance. Go back down. The gate and seal should still be open, the hound should stay down and the table should have no second fitting. You can also make this trip carrying the Namesake. Visiting the square keeps the run and your latest checkpoint active.
