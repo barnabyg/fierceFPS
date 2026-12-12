@@ -7,7 +7,6 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
-#include "Materials/MaterialInterface.h"
 #include "Sound/SoundBase.h"
 #include "UObject/ConstructorHelpers.h"
 
@@ -24,32 +23,30 @@ AVaultWisp::AVaultWisp()
 	Heart->SetCollisionProfileName(TEXT("BlockAllDynamic"));
 	Crown = CreateDefaultSubobject<USceneComponent>(TEXT("Crown"));
 	Crown->SetupAttachment(Heart);
-	static ConstructorHelpers::FObjectFinder<UStaticMesh> Sphere(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
-	static ConstructorHelpers::FObjectFinder<UStaticMesh> Calyx(TEXT("/Game/Supplies/WispCalyx.WispCalyx"));
-	static ConstructorHelpers::FObjectFinder<UMaterialInterface> Pearl(TEXT("/Game/Supplies/M_Ice.M_Ice"));
-	static ConstructorHelpers::FObjectFinder<UMaterialInterface> Bone(TEXT("/Game/Puzzle/M_Ivory.M_Ivory"));
-	auto Part = [this](FName Name, UStaticMesh* Shape, UMaterialInterface* Finish, FVector Offset,
-	                   FVector Size, FRotator Tilt) {
+	auto Part = [this](FName Name, const TCHAR* Asset) {
 		auto* Mesh = CreateDefaultSubobject<UStaticMeshComponent>(Name);
 		Mesh->SetupAttachment(Crown);
-		Mesh->SetStaticMesh(Shape);
-		Mesh->SetMaterial(0, Finish);
-		Mesh->SetRelativeTransform(FTransform(Tilt, Offset, Size / 100));
+		Mesh->SetStaticMesh(
+		    LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Supplies/Wisp/%s"), Asset)));
 		Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Mesh->SetCastShadow(false);
 		return Mesh;
 	};
-	Part(TEXT("Seed"), Sphere.Object, Pearl.Object, FVector::ZeroVector, {32, 32, 49}, FRotator::ZeroRotator);
-	Part(TEXT("Calyx"), Calyx.Object, Bone.Object, FVector::ZeroVector, {100, 100, 100},
-	     FRotator::ZeroRotator);
-	Bolt = Part(TEXT("Seedlight"), Sphere.Object, Pearl.Object, FVector::ZeroVector, {20, 20, 32},
-	            FRotator::ZeroRotator);
+	Core = Part(TEXT("Core"), TEXT("Heart"));
+	Roots = Part(TEXT("Calyx"), TEXT("Root"));
+	for (int32 I = 0; I < UE_ARRAY_COUNT(Sepals); ++I)
+	{
+		Sepals[I] = Part(*FString::Printf(TEXT("Sepal%d"), I), TEXT("Sepal"));
+		Sepals[I]->SetRelativeLocation({0, 0, -19});
+	}
+	Bolt = Part(TEXT("Seedlight"), TEXT("Seed"));
 	Bolt->SetAbsolute(true, true, true);
 	Bolt->SetVisibility(false);
 	Glow = CreateDefaultSubobject<UPointLightComponent>(TEXT("Lumen"));
 	Glow->SetupAttachment(Crown);
 	Glow->SetLightColor(FLinearColor(.38f, .9f, 1.f));
-	Glow->SetIntensity(450);
-	Glow->SetAttenuationRadius(450);
+	Glow->SetAttenuationRadius(250);
+	Pose(0);
 	Glow->SetCastShadows(false);
 	static ConstructorHelpers::FObjectFinder<USoundBase> Tone(TEXT("/Game/Supplies/RootCall.RootCall"));
 	static ConstructorHelpers::FObjectFinder<USoundBase> Air(TEXT("/Game/Supplies/Rush.Rush"));
@@ -70,17 +67,15 @@ void AVaultWisp::Hit(int32 Remaining, int32 Stagger)
 	{
 		Windup = 0;
 		Rest = .35f * Stagger;
-		Glow->SetIntensity(450);
-		Crown->SetRelativeScale3D(FVector::OneVector);
 	}
 }
 void AVaultWisp::Restore(int32 Remaining)
 {
 	Windup = Flight = Phase = 0;
-	Crown->SetRelativeScale3D(FVector::OneVector);
+	Bloom = 0;
 	Rest = 1;
 	Bolt->SetVisibility(false);
-	Glow->SetIntensity(450);
+	Pose(0);
 	SetActorHiddenInGame(!Remaining);
 	SetActorEnableCollision(Remaining > 0);
 	SetActorTickEnabled(Remaining > 0);
@@ -110,10 +105,32 @@ void AVaultWisp::Fly(float Delta)
 	if (Flight <= 0)
 		Bolt->SetVisibility(false);
 }
+void AVaultWisp::Pose(float Delta)
+{
+	// Open in time with the glass call. The sepals fold back more slowly than the light fades.
+	const float Charge = FMath::Min(1.f, Windup / 1.4f);
+	Bloom = FMath::Max(Charge, Bloom - 1.8f * Delta);
+	const float Open = FMath::SmoothStep(0.f, 1.f, Bloom);
+	Glow->SetIntensity(90 + 700 * Charge * Charge);
+	Core->SetRelativeScale3D(FVector(1 + .52f * Open));
+	Core->SetRelativeRotation(FRotator(0, -Phase * 42 - Open * 36, 0));
+	Roots->SetRelativeRotation(FRotator(0, 12 * FMath::Sin(Phase * 2), 0));
+	for (int32 I = 0; I < UE_ARRAY_COUNT(Sepals); ++I)
+	{
+		const float Angle = 360.f * I / UE_ARRAY_COUNT(Sepals);
+		const float Sway = FMath::Sin(Phase * 2.4f + FMath::DegreesToRadians(Angle));
+		Sepals[I]->SetRelativeRotation(FRotator(3 + 2 * Sway - 21 * Open, Angle, 5 * Sway));
+	}
+}
 void AVaultWisp::Tick(float Delta)
 {
 	Super::Tick(Delta);
 	Phase += Delta;
+	Advance(Delta);
+	Pose(Delta);
+}
+void AVaultWisp::Advance(float Delta)
+{
 	Crown->SetRelativeLocation({0, 0, 8 * FMath::Sin(Phase * 2.4f)});
 	Crown->SetRelativeRotation(FRotator(0, Phase * 26, 7 * FMath::Sin(Phase)));
 	auto* Hero = Cast<AVaultCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
@@ -138,10 +155,7 @@ void AVaultWisp::Tick(float Delta)
 	if (Windup < 1.f)
 		Direction = (Target - Origin).GetSafeNormal();
 	Windup += Delta;
-	const float Charge = FMath::Min(1.f, Windup / 1.4f);
-	Glow->SetIntensity(450 + 4400 * Charge * Charge);
-	Crown->SetRelativeScale3D(FVector(1 + .55f * Charge));
-	if (Charge < 1)
+	if (Windup < 1.4f)
 		return;
 	Bolt->SetWorldLocation(Origin);
 	Bolt->SetWorldRotation(FRotationMatrix::MakeFromZ(Direction).Rotator());
@@ -150,6 +164,4 @@ void AVaultWisp::Tick(float Delta)
 	Flight = 2.1f;
 	Windup = 0;
 	Rest = 2.8f;
-	Glow->SetIntensity(450);
-	Crown->SetRelativeScale3D(FVector::OneVector);
 }

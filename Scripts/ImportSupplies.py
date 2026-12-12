@@ -76,7 +76,7 @@ if "-BridgeAssets" in u.SystemLibrary.get_command_line():
     for stone in ("Ashlar", "Flagstone", "Granite", "Moss"):
         mats[stone] = lib.load_asset("/Game/Vault/M_" + stone)
 if "-ChapelAssets" in u.SystemLibrary.get_command_line():
-    names = ("RootPhial", "ApseRoots", "WispCalyx")
+    names = ("RootPhial", "ApseRoots")
     mats["Ivory"] = lib.load_asset("/Game/Puzzle/M_Ivory")
     lib.save_loaded_asset(load("RootCall.wav"), False)
     mats["Glaze"] = lib.load_asset("/Game/Puzzle/M_Glaze")
