@@ -63,6 +63,10 @@ void AVaultInkMoth::Pose(float Fold, float Pitch)
 	WingL->SetRelativeRotation(FRotator(0, 0, Fold));
 	WingR->SetRelativeRotation(FRotator(0, 0, -Fold));
 }
+double AVaultInkMoth::InkSpread() const
+{
+	return Shadow->IsVisible() ? Shadow->GetComponentScale().Y : 0;
+}
 void AVaultInkMoth::Restore(int32 Health)
 {
 	Flight = EFlight::Roost;
@@ -118,13 +122,19 @@ void AVaultInkMoth::Tick(float Delta)
 		Shadow->SetWorldScale3D(FVector(Spread, Spread, 1));
 		if (Age < 1.45f)
 			return;
-		UGameplayStatics::PlaySoundAtLocation(this, Swoop, GetActorLocation(), .8f, 1.45f);
 		Flight = EFlight::Dive;
 		break;
 	}
 	case EFlight::Dive: {
 		const float T = FMath::Min(1.f, Age / .42f);
 		SetActorLocation(FMath::Lerp(Home, Landing, T * T));
+		// The gold outline folds in with the rush. Keep its centre fixed
+		// until the feet touch down, even if the player steps clear.
+		constexpr float RushAt = .15f;
+		if (Age >= RushAt && Age - Delta < RushAt)
+			UGameplayStatics::PlaySoundAtLocation(this, Swoop, GetActorLocation(), .8f, 1.45f);
+		const float Fold = FMath::SmoothStep(RushAt, .27f, Age);
+		Shadow->SetWorldScale3D({1.36, 1.36 - .82 * Fold, 1});
 		const float Flare = FMath::SmoothStep(.74f, 1.f, T);
 		Pose(72 - 75 * Flare, (-18 - 19 * FMath::Sin(PI * T)) * (1 - Flare));
 		if (T < 1)

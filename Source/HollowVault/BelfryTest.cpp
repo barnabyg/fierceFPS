@@ -111,6 +111,22 @@ void QueueBell(FAutomationTestBase& Test)
 }
 } // namespace BelfryWalk
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGuardCues, "HollowVault.GuardCues",
+                                 EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
+bool FGuardCues::RunTest(const FString&)
+{
+	using namespace BelfryWalk;
+	QueueTollhouse(*this);
+	QueueFerry(*this, true);
+	QueueRegistry(*this, false, true);
+	QueueThreshold(*this);
+	QueueSteps(*this, Enter);
+	static const FStep Aisle[] = {{S::X, 5080}};
+	QueueSteps(*this, Aisle);
+	QueuePulseGuards(*this);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FBelfryTest, "HollowVault.Belfry",
                                  EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
 bool FBelfryTest::RunTest(const FString&)

@@ -56,6 +56,10 @@ AVaultBellWarden::AVaultBellWarden()
 	Call = LoadObject<USoundBase>(nullptr, TEXT("/Game/Belfry/HammerCall.HammerCall"));
 	Impact = LoadObject<USoundBase>(nullptr, TEXT("/Game/Belfry/BurialPeal.BurialPeal"));
 }
+double AVaultBellWarden::WaveRadius() const
+{
+	return Wave->IsVisible() ? Wave->Bounds.BoxExtent.X : 0;
+}
 bool AVaultBellWarden::IsStanding() const
 {
 	return Life->Health > 0;

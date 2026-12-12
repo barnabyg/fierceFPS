@@ -58,11 +58,14 @@ if ($CaptureCast) {
     $cast = @{
         Mara = 'Tollhouse'; Edda = 'Registry'; Tor = 'Ferry'; Oak = 'Gate'
         Hound = 'Hound'; Sentinel = 'Sentinel'; Warden = 'RelicBelfry'; Keeper = 'Guardian'
+        GuardCues = 'GuardCues'
         Crab = 'Crab'; Moth = 'Registry'; Wisp = 'Chapel'; Crossing = 'RelicBelfry'
     }
     if (!$cast.ContainsKey($CaptureCast)) { throw "Choose a cast member from $($cast.Keys -join ', ')" }
     $Tests = "HollowVault.$($cast[$CaptureCast])"
-    $subjects = if ($CaptureCast -eq 'Crossing') { 'Keeper', 'Moth', 'Edda', 'Crab', 'Tor', 'Warden' } else { $CaptureCast }
+    $subjects = if ($CaptureCast -eq 'Crossing') { 'Keeper', 'Moth', 'Edda', 'Crab', 'Tor', 'Warden' }
+    elseif ($CaptureCast -eq 'GuardCues') { 'Snap', 'Dive', 'Pulse' }
+    else { $CaptureCast }
 }
 $root = Split-Path $PSScriptRoot
 $project = "$root/HollowVault.uproject"
@@ -100,6 +103,7 @@ try {
         Puzzle       = @{ Capture = if ($CapturePuzzle) { '-CapturePuzzle' } }
         Chapel       = @{ Fixture = '-ChapelRoom'; Capture = if ($CaptureChapel) { '-CaptureChapel' } }
         RouteChapel  = @{ Capture = if ($CaptureRoutes) { '-CaptureRoutes' } }
+        GuardCues    = @{  }
         Belfry       = @{  }
         RelicBelfry  = @{ Capture = if ($CaptureBelfry) { '-CaptureBelfry' } }
         Registry     = @{ Capture = if ($CaptureRegistry) { '-CaptureRegistry' } }

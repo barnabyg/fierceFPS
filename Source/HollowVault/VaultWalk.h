@@ -15,7 +15,11 @@ void QueueRetryVictory(FAutomationTestBase& Test);
 void QueueToSquare(FAutomationTestBase& Test);
 void QueueToCistern(FAutomationTestBase& Test);
 // From the Tollhouse entrance aisle (4000, -1390), recover the passenger roll and return there via the hatch.
-void QueueFerry(FAutomationTestBase& Test);
+void QueueFerry(FAutomationTestBase& Test, bool bGuardSnap = false);
+// Stand in the attack path and compare a held guard with a fresh tap on the next strike.
+void QueueSnapGuards(FAutomationTestBase& Test);
+void QueueDiveGuards(FAutomationTestBase& Test);
+void QueuePulseGuards(FAutomationTestBase& Test);
 // From the intake marks with Sunbrand drawn, evade the pincer and cut the flank.
 void QueueCrab(FAutomationTestBase& Test, bool bReviewSnap);
 // Fresh approach from camp, facing +X. Ends inside the solved seal.
@@ -30,7 +34,7 @@ void QueueInkMoth(FAutomationTestBase& Test, bool WatchRise);
 // Enter the bell floor, shelter against the pulse and defeat its guardian.
 void QueueBellWarden(FAutomationTestBase& Test);
 // From the Tollhouse entrance aisle. Learn the rite and ride the lift back to the same aisle.
-void QueueRegistry(FAutomationTestBase& Test, bool WatchRise = false);
+void QueueRegistry(FAutomationTestBase& Test, bool WatchRise = false, bool bGuardDive = false);
 // From the keeper landing with Sunbrand drawn. Ends inside the treasury facing +X.
 void QueueVictory(FAutomationTestBase& Test);
 // Compare axe and dagger guard costs at the restored sparring checkpoint.

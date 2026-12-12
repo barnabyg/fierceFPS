@@ -1,6 +1,6 @@
 # When to right click
 
-[Watch all four encounters at game speed](guard-cues.mp4). The first two show a missed guard followed by a catch. The last two show the swing, a block and a counterattack.
+[Watch the hound, wisp, sentinel and keeper at game speed](guard-cues.mp4). The first two show a missed guard followed by a catch. The last two show the swing, a block and a counterattack.
 
 From the repository root on Windows with [the game prerequisites](../README.md#play-on-windows), use PowerShell 7.
 
@@ -16,6 +16,26 @@ Pick up Sunbrand with **E**, draw with **R** and walk towards the suspended bell
 | 8 s · [Root wisp](chapel.md) | A blue spiral separates from the flower. Watch it grow as it travels. Click at about 1.4 m. | With 3 m left to travel, 12 damage | Move behind a pillar or sidestep after it takes aim. |
 | 16 s · [Oathbound sentinel](armoury.md) | Let the mace rise past the helm. Click when it starts down. | While the mace is rising, 24 damage | Back out of reach or stagger the sentinel with the axe. |
 | 21 s · [Barrow keeper](guardian.md) | Wait through the rising call and watch both hands start down. | While the hands are rising, 20 damage | Move behind the sweep or withdraw to the bridge. |
+
+## Last Crossing
+
+[Watch the three attacks at normal speed](crossing-guards.mp4). The player draws Sunbrand without a shield and deliberately holds too early on the first attack in each pair. Health drops to 84, then 60 and finally 36. Each miss leaves 100 stamina. A fresh tap catches the next attack, preserving health and leaving 85 stamina.
+
+| Encounter | Too early | When to right click | If you prefer to move |
+| --- | --- | --- | --- |
+| 0 s · [Silt Crab](crab.md) | As the pincer reaches full height, 16 damage | Watch the ivory tips start to swing forward after the two taps. The claw closes on the snap. | Step diagonally past the claw, turn and cut the exposed gills. |
+| 3.7 s · [Ink Moth](moth.md) | As the wings fold above the fully spread mark, 24 damage | Look down. Click when the gold outline pinches inward and you hear the rush. The mark vanishes as the feet land. | Step off the ink during the wingbeats. The centre stays put even as the outline narrows. |
+| 10.1 s · [Bell Warden](belfry.md) | While the wave is still about 3.5 m away, 24 damage | Follow the bright front edge across the flags. Click with about 1.5 m left. The peal starts the wave and your distance changes the time it takes to reach you. | Keep a stone pier between you and the Warden until the wave passes. |
+
+To try it in the adventure, use PowerShell 7 from the repository root with the [Windows prerequisites](../README.md#play-on-windows).
+
+```powershell
+pwsh -File ./Scripts/Game.ps1 Play
+```
+
+From Hollowmere follow the barrow steps to Runa. Take Sunbrand with **E**, draw with **R** and follow the [Tollhouse route](tollhouse.md). At the intake, aim down and hold right mouse through the first snap. Look for **Guard expired** and **Too early**. Release and tap on the next lunge for **Blocked**. Dodge the third snap to reach the flank. Try the same pair of guards in the Registry and the Belfry using the cues above.
+
+With FFmpeg and libx264 on PATH, `pwsh -File ./Scripts/Game.ps1 Test -CaptureCast GuardCues` records the controller walk to `Saved/Checks` as `Snap.mp4`, `Dive.mp4` and `Pulse.mp4`. The silent clips use D3D12 at 1280 × 720, Epic quality and 30 fps sampled from 60 Hz Unreal Editor gameplay. The edit skips the waits between dives and between waves. The first dive follows the moth. The second watches the mark underfoot. In the aisle a pier partly hides the hammer, but the wave is clear. The camera turns down quickly to follow it. The [closer view](warden-review.md) shows the hammer landing at the peal. This walk checks that both damage and a catch happen when the leading edge reaches the player. The separate Belfry and RelicBelfry walks cover both branch orders, shelter behind the pier and the rite.
 
 ## Review and repeat
 

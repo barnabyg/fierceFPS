@@ -2,6 +2,8 @@
 
 [Watch the warning, snap and recovery](crab/Crab.mp4) · [Original Crossing walk](cast-baseline/Crab.mp4)
 
+For a [timed block](guard-cues.md#last-crossing), wait through both knocks and the raised claw. Right click as the ivory tips start forward. Holding from the top of the lift costs 16 health. A catch spends 15 stamina with Sunbrand alone. The recorded art comparison below predates the change to the forward sweep.
+
 ## Visit the intake
 
 With PowerShell 7.2+, Unreal 5.9 and the [Windows build prerequisites](../README.md#play-on-windows), run from the repository root.
