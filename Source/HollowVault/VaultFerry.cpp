@@ -41,8 +41,7 @@ void BuildFerryGrave(const FVaultStonework& Stonework)
 	Stonework.Light({2340, -3440, 108}, {1, .65f, .36f}, 4800, 970);
 	Stonework.Light({2230, -2730, 151}, {.60f, .78f, .89f}, 4200, 800);
 	auto& World = *Stonework.Room.GetWorld();
-	auto* Tor = World.SpawnActor<AVaultSeatedSpeaker>(FVector(2250, -3680, -80), FRotator(0, 90, 0));
-	Tor->DressFerryman();
+	auto* Tor = World.SpawnActor<AVaultTor>(FVector(2250, -3680, -80), FRotator(0, 90, 0));
 	Tor->Conversation = {TEXT("Tor"),
 	                     {{TEXT("Greeting"),
 	                       {TEXT("I was the ferryman. The bell never answered our last crossing. Ivar tied "

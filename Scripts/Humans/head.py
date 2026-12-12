@@ -5,7 +5,7 @@ from random import Random
 
 import numpy as np
 from mathutils import Vector
-from Humans import age, coil, millinery
+from Humans import age, coil, millinery, ferryman
 from Humans.body import blend, cm, source, weights, obj
 from Humans.textures import load, save
 
@@ -133,6 +133,9 @@ def eyes(part):
         "ffffff",
         lambda i, p: {"eye_L" if p.x > 0 else "eye_R": 1},
     )
+    if part.spec["hair"]["style"] == "beard":
+        # The beard style supplies its own bushier, greying brows.
+        return
     brow = part.material("Brow", 0.72, texture="eyebrow001", masked=True)
     points, faces = proxy(part.figure, "eyebrow001")
     for p in points:
@@ -210,6 +213,13 @@ def portrait(part):
         )
         if shape["age"] and p.z > 0.8:
             age.profile(p, x, z, shape["age"])
+        if shape["crook"] and p.z > 0.8:
+            # Healed bridge with a displaced ridge and a slight counterturn
+            # at the tip. Leave both inner eye corners on the original rim.
+            ridge = exp(-((x / 1.42) ** 2) - ((z - 66.13) / 1.24) ** 2)
+            tip = exp(-((x / 1.88) ** 2) - ((z - 64.1) / 0.99) ** 2)
+            p.x += shape["crook"] * (0.094 * ridge - 0.035 * tip)
+            p.z += abs(shape["crook"]) * 0.086 * ridge
         points.append(figure.face(cm(p)))
     part.surface(points, faces, skin, part.spec["skin"]["face"], bind)
     # The lash roots follow the same lid edge and weights through a blink.
@@ -256,7 +266,7 @@ def strands(part):
     tint = np.array(list(bytes.fromhex(part.spec["hair"]["tint"]))) / 255
     base = (
         [0.91, 0.94, 1.0]
-        if part.spec["hair"]["style"] == "coil"
+        if part.spec["hair"]["style"] in {"coil", "beard"}
         else [0.49, 0.60, 0.68]
     )
     rgba[:, :, :3] = shade[:, :, None] * base * tint
@@ -648,10 +658,15 @@ def plait(part, hair, locks):
 def build(part):
     portrait(part)
     millinery.build(part)
+    if "storm-brim" in part.spec["layers"]:
+        ferryman.brim(part)
     style = part.spec["hair"]["style"]
     if style == "none":
         return
     hair, locks = strands(part)
+    if style == "beard":
+        ferryman.beard(part, hair, locks, card, smooth)
+        return
     if style == "coil":
         coil.build(part, hair, locks, card)
         return

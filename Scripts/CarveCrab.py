@@ -1,4 +1,4 @@
-"""Silt Crab, lock machinery, wreck planking and Tor's tarred hat, in centimetres."""
+"""Silt Crab, lock machinery and wreck planking, in centimetres."""
 
 from array import array
 from math import cos, exp, sin, tau
@@ -144,12 +144,6 @@ limb(
     "Ivory",
 )
 export("Pincer")
-
-# Tarred, broad-brimmed storm hat. The long skirt hangs down behind the hood.
-plate([(-4, 0, -2, 27, 24), (1, 0, 2, 26, 23), (2, 0, 4, 17, 17)], "Hide")
-plate([(2, 0, 3, 17, 16), (2, 0, 13, 15, 14), (2, 0, 18, 9, 9)], "Oak")
-plate([(2, 0, 4, 17, 16), (2, 0, 6, 17, 16)], "Bronze")
-export("StormHat")
 
 # Curved lapstrake planks with snapped ends. Each section follows the ferry's narrowing bow.
 for side in (-1, 1):

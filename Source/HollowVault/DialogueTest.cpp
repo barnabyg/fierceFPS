@@ -327,17 +327,25 @@ public:
 		case WalkUp + 5:
 			Test.TestTrue(TEXT("Second speaker offers talk"), HUD->InteractionPrompt().Contains(TEXT("Tor")));
 			Tap(EKeys::E);
+			Next += .6;
 			break;
 		case WalkUp + 6:
-			Test.TestTrue(TEXT("Tor retains normal first-person framing"), View.Matches(Before));
+			Test.TestTrue(TEXT("Tor gets a close portrait without moving the player"),
+			              FVector::Dist(Eye, Before.Eye) > 25 && View.FOV < Before.FOV &&
+			                  View.Body.Equals(Before.Body, .1));
+			Reading = View;
+			Capture(TEXT("TorGreeting.png"));
 			Test.TestEqual(TEXT("Different speaker"), Page.Title, FString(TEXT("Tor")));
-			Tap(EKeys::E);
 			break;
 		case WalkUp + 7:
+			Tap(EKeys::E);
+			break;
+		case WalkUp + 8:
+			Test.TestTrue(TEXT("Tor keeps his portrait for the reply"), View.Matches(Reading));
 			Test.TestTrue(TEXT("Different conversation"), Page.Body.Contains(TEXT("ferry")));
 			Tap(EKeys::Escape);
 			break;
-		case WalkUp + 8:
+		case WalkUp + 9:
 			Test.TestTrue(TEXT("Leaving Tor restores aim and controls"),
 			              Page.Title.IsEmpty() && View.Matches(Before) && !Player->IsLookInputIgnored() &&
 			                  !Player->IsMoveInputIgnored());

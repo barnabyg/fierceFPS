@@ -29,7 +29,7 @@ Speak to Tor at the stern, ask about the roll and follow the deck to the bow sea
 
 ![The split mast and torn sail mark the stranded ferry](FerryWreck.jpg)
 
-![Tor sits beside the oar in a belted oilskin](FerryTor.jpg)
+[![Tor sits beside the oar in a belted oilskin](tor/Approach.jpg)](tor.md)
 
 To check retry at the Bell Cistern checkpoint, return to the armoury and let its sentinel defeat you. Press Enter. The roll should be back on the bow seat, the water high, the crab guarding the intake again and the freight hatch barred. The `HollowVault.Ferry` scenario makes this journey twice across a retry.
 

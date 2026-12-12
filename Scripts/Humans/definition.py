@@ -44,6 +44,11 @@ def load(path: Path) -> dict:
     shape = spec.get("shape") if isinstance(spec, dict) else None
     if isinstance(shape, dict):
         shape.setdefault("age", 0)
+        shape.setdefault("crook", 0)
+    layers = spec.get("layers") if isinstance(spec, dict) else None
+    finishes = dict(wool=finish, leather=finish, brass=finish)
+    if isinstance(layers, list) and ("oilskin" in layers or "storm-brim" in layers):
+        finishes["oilskin"] = finish
     skin = spec.get("skin") if isinstance(spec, dict) else None
     if isinstance(skin, dict):
         skin.setdefault("lines", 0)
@@ -58,6 +63,7 @@ def load(path: Path) -> dict:
                 breadth=(0.85, 1.25),
                 jaw=(0.75, 1.35),
                 nose=(0.6, 1.6),
+                crook=(-1, 1),
                 cheeks=(-2, 2),
                 mouth=(-2, 2),
                 brows=[(-0.5, 0.9)],
@@ -72,20 +78,35 @@ def load(path: Path) -> dict:
                 detail=(0, 2),
                 roughness=(0, 1),
             ),
-            hair=dict(style={"plait", "swept", "coil", "none"}, tint="hex", brow="hex"),
+            hair=dict(
+                style={"plait", "swept", "coil", "beard", "none"},
+                tint="hex",
+                brow="hex",
+            ),
             pose=dict(
                 seat={"crate", "external"},
                 knees=[(-54, -28)],
                 pitch=(-15, 12),
                 lean=(-6, 10),
                 rise=(-4, 7),
-                arms={"supported", "resting"},
+                arms={"supported", "resting", "braced"},
             ),
-            layers=frozenset(("mantle", "scarf", "hood", "cap", "coat", "dress")),
+            layers=frozenset(
+                (
+                    "mantle",
+                    "scarf",
+                    "hood",
+                    "cap",
+                    "coat",
+                    "dress",
+                    "oilskin",
+                    "storm-brim",
+                )
+            ),
             accessories=frozenset(
                 ("bag", "clasp", "spectacles", "tally-chain", "fillet")
             ),
-            finishes=dict(wool=finish, leather=finish, brass=finish),
+            finishes=finishes,
         ),
         path.stem,
     )
@@ -104,5 +125,21 @@ def load(path: Path) -> dict:
     ):
         raise ValueError(
             f"{path.stem}.layers dress needs resting arms and no other layers"
+        )
+    layers = set(spec["layers"])
+    if "oilskin" in layers and (
+        layers - {"oilskin", "storm-brim"}
+        or spec["pose"]["arms"] == "supported"
+        or "bag" in spec["accessories"]
+    ):
+        raise ValueError(
+            f"{path.stem}.layers oilskin needs resting or braced arms, no bag and only the optional storm-brim"
+        )
+    if "storm-brim" in layers and (
+        {"cap", "hood"}.intersection(layers)
+        or spec["hair"]["style"] not in {"beard", "none"}
+    ):
+        raise ValueError(
+            f"{path.stem}.layers storm-brim needs beard or no hair and no other headwear"
         )
     return spec

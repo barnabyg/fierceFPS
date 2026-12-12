@@ -77,26 +77,6 @@ public:
 	FVaultConversation Conversation;
 };
 
-UCLASS()
-class AVaultSeatedSpeaker : public AVaultSpeaker
-{
-	GENERATED_BODY()
-public:
-	AVaultSeatedSpeaker();
-	void DressFerryman();
-	void Tick(float DeltaSeconds) override;
-
-private:
-	UPROPERTY()
-	TObjectPtr<USceneComponent> Chest;
-	UPROPERTY()
-	TObjectPtr<USceneComponent> Neck;
-	UPROPERTY()
-	TObjectPtr<class UStaticMeshComponent> MantleMesh;
-	UPROPERTY()
-	TObjectPtr<UStaticMeshComponent> HeadMesh;
-};
-
 UCLASS(Abstract)
 class AVaultPosedSpeaker : public AVaultSpeaker
 {
@@ -134,6 +114,14 @@ class AVaultEdda : public AVaultPosedSpeaker
 	GENERATED_BODY()
 public:
 	AVaultEdda();
+};
+
+UCLASS()
+class AVaultTor : public AVaultPosedSpeaker
+{
+	GENERATED_BODY()
+public:
+	AVaultTor();
 };
 
 UCLASS()

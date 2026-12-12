@@ -2,14 +2,10 @@
 #include "Presentation/Edda.h"
 #include "Presentation/Mara.h"
 #include "Presentation/Runa.h"
+#include "Presentation/Tor.h"
 #include "VaultCharacter.h"
 #include "VaultBelfry.h"
 #include "Components/BoxComponent.h"
-#include "Components/StaticMeshComponent.h"
-#include "Engine/StaticMesh.h"
-#include "Engine/World.h"
-#include "Materials/MaterialInterface.h"
-#include "UObject/ConstructorHelpers.h"
 
 namespace
 {
@@ -30,32 +26,6 @@ AVaultSpeaker::AVaultSpeaker()
 	Legs->SetBoxExtent({24, 26, 24});
 	Legs->SetCollisionProfileName(TEXT("BlockAll"));
 	Legs->CanCharacterStepUpOn = ECB_No;
-}
-
-AVaultSeatedSpeaker::AVaultSeatedSpeaker()
-{
-	PrimaryActorTick.bCanEverTick = true;
-	Chest = CreateDefaultSubobject<USceneComponent>(TEXT("Chest"));
-	Chest->SetupAttachment(RootComponent);
-	Chest->SetRelativeLocation({0, 0, 49});
-	Neck = CreateDefaultSubobject<USceneComponent>(TEXT("Neck"));
-	Neck->SetupAttachment(Chest);
-	Neck->SetRelativeLocation({0, 0, 46});
-	// Blender exports a common floor origin and faces local +Y. Rotate about the seated waist and neck.
-	auto Part = [this](const TCHAR* Name, USceneComponent* Parent, double Height) {
-		auto* Mesh = CreateDefaultSubobject<UStaticMeshComponent>(Name);
-		Mesh->SetupAttachment(Parent);
-		Mesh->SetRelativeLocation({0, 0, -Height});
-		Mesh->SetRelativeRotation(FRotator(0, -90, 0));
-		Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		ConstructorHelpers::FObjectFinder<UStaticMesh> Asset(
-		    *FString::Printf(TEXT("/Game/Explorer/%s.%s"), Name, Name));
-		Mesh->SetStaticMesh(Asset.Object);
-		return Mesh;
-	};
-	Part(TEXT("Seat"), RootComponent, 0);
-	MantleMesh = Part(TEXT("Mantle"), Chest, 49);
-	HeadMesh = Part(TEXT("Hood"), Neck, 95);
 }
 
 AVaultRuna::AVaultRuna()
@@ -112,27 +82,11 @@ AVaultEdda::AVaultEdda()
 	Dress(TEXT("Edda"), VaultPresentation::Edda());
 }
 
-void AVaultSeatedSpeaker::DressFerryman()
+AVaultTor::AVaultTor()
 {
-	MantleMesh->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Crab/Oilskin.Oilskin")));
-	HeadMesh->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Crab/FerrymanHead.FerrymanHead")));
-	auto* Hat = NewObject<UStaticMeshComponent>(this);
-	Hat->SetupAttachment(Neck);
-	Hat->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Crab/StormHat.StormHat")));
-	Hat->SetRelativeLocation({5, 0, 26});
-	Hat->SetRelativeRotation(FRotator(7, 0, 0));
-	Hat->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	Hat->RegisterComponent();
+	Dress(TEXT("Tor"), VaultPresentation::Tor());
 }
-void AVaultSeatedSpeaker::Tick(float DeltaSeconds)
-{
-	Super::Tick(DeltaSeconds);
-	const float Time = GetWorld()->GetTimeSeconds();
-	const float Breath = FMath::Sin(Time * 2.1f + .25f * FMath::Sin(Time * .73f));
-	Chest->SetRelativeRotation(FRotator(-3 + 1.4f * Breath, 0, -2));
-	Neck->SetRelativeRotation(
-	    FRotator(8 + 3 * FMath::Sin(Time * 1.2f) - Breath, 7 * FMath::Sin(Time * .74f), 2));
-}
+
 FVaultOffer AVaultSpeaker::Offer() const
 {
 	if (Conversation.Speaker.IsEmpty() || !Conversation.Lines.Contains(Greeting))

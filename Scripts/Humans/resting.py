@@ -2,7 +2,7 @@
 
 from math import cos, sin, tau
 from mathutils import Matrix, Vector
-from Humans import coat
+from Humans import coat, oilskin
 from Humans.surfaces import finish, garment_dye
 
 
@@ -14,6 +14,9 @@ def frame(figure, side):
     sign = 1 if side == "L" else -1
     x, y, z = figure.knee(sign)
     wrist = Vector((x + sign, y + 9, z + 15.2))
+    if figure.pose["arms"] == "braced":
+        # One palm reaches over the knee, the other braces the near thigh.
+        wrist += Vector((0.63, -2.2, 0.84) if sign > 0 else (-1.4, 1.3, 1.62))
     return wrist, Vector((-0.14 * sign, -1, -0.1)).normalized(), Vector((0, 0, -1))
 
 
@@ -21,7 +24,15 @@ def grip(figure, side):
     sign = 1 if side == "L" else -1
     # Relax the longer fingers over the crown of each knee. The left thumb
     # drops farther into the inside fold, the right fingers group together.
-    if side == "L":
+    if figure.pose["arms"] == "braced" and side == "L":
+        thumb = (-0.29, -0.61, -0.72)
+        bends = [
+            (-0.39, -0.49, -1.24, -2.15),
+            (-0.04, -0.65, -1.45, -2.36),
+            (0.11, -0.57, -1.34, -1.94),
+            (0.27, -0.61, -1.17, -1.81),
+        ]
+    elif side == "L":
         thumb = (-0.28, -0.63, -0.71)
         bends = [
             (-0.26, -0.42, -0.86, -1.29),
@@ -48,9 +59,10 @@ def correct(side, result):
 
 
 def dress(part):
-    cloth = finish(part, "wool")
+    waxed = "oilskin" in part.spec["layers"]
+    cloth = finish(part, "oilskin" if waxed else "wool")
     hide = finish(part, "leather")
-    if "coat" in part.spec["layers"]:
+    if "coat" in part.spec["layers"] or waxed:
         brass = finish(part, "brass")
     for side, sign in (("L", 1), ("R", -1)):
         start = Vector(elbow(sign))
@@ -68,6 +80,9 @@ def dress(part):
             36,
             0.038,
         )
+        if waxed:
+            oilskin.cuff(part, cloth, hide, brass, bone, start, end, sign)
+            continue
         if "coat" in part.spec["layers"]:
             cuff(part, cloth, hide, brass, bone, start, end, sign)
             continue

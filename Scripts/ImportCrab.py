@@ -23,9 +23,6 @@ for name in (
     "Carapace",
     "GillBed",
     "Pincer",
-    "StormHat",
-    "Oilskin",
-    "FerrymanHead",
     "WreckStrakes",
     "LockWindlass",
     "ShellKnock",
@@ -43,10 +40,5 @@ for name in (
     asset = u.EditorAssetLibrary.load_asset(task.imported_object_paths[0])
     if not sound:
         for i, slot in enumerate(asset.static_materials):
-            if name in ("Oilskin", "FerrymanHead"):
-                asset.set_material(
-                    i, u.EditorAssetLibrary.load_asset("/Game/Explorer/Dye")
-                )
-            else:
-                asset.set_material(i, finishes[str(slot.material_slot_name)])
+            asset.set_material(i, finishes[str(slot.material_slot_name)])
     u.EditorAssetLibrary.save_loaded_asset(asset, False)

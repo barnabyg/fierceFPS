@@ -11,6 +11,8 @@ indigo = "445983"
 def garment_dye(part, default):
     # Each fitted sleeve crosses the outfit and hand meshes.
     layers = part.spec["layers"]
+    if "oilskin" in layers:
+        return "39615a"
     if "dress" in layers:
         return indigo
     if "coat" in layers:
@@ -56,6 +58,17 @@ def finish(part, kind, settings=None, *, label="Brass"):
     warp = np.sin(tau * 64 * u + 0.5 * noise(20, 10))
     weft = np.sin(tau * 64 * v + 0.5 * noise(10, 20))
     yarn = warp * weft + 0.2 * np.cos(tau * 128 * (u - v))
+    if kind == "oilskin":
+        # Rain trails break through the wax. Dry salt blooms along the
+        # exposed folds, leaving the low spots darker and slicker.
+        run = np.maximum(0, noise(59, 5) + 0.37 * noise(18, 3) - 0.44)
+        salt = wear * (scuff + 0.74 * creases + 0.28 * np.maximum(0, clouds))
+        return swatch(
+            "Oilskin",
+            0.79 + 0.21 * salt + 0.12 * clouds - 0.14 * run + 0.045 * yarn,
+            0.079 * yarn + 0.084 * nap + 0.17 * salt - 0.36 * creases,
+            settings["roughness"] + 0.17 * salt + 0.064 * clouds - 0.12 * run,
+        )
     if kind == "wool":
         return swatch(
             "Wool",

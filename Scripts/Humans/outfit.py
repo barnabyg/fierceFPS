@@ -3,7 +3,7 @@
 from mathutils import Vector
 from math import cos, exp, sin, tau
 from Humans.body import blend
-from Humans import coat, dress
+from Humans import coat, dress, oilskin
 from Humans.surfaces import finish, garment_dye
 
 
@@ -13,9 +13,11 @@ def build(part):
     layers = part.spec["layers"]
     accessories = part.spec["accessories"]
     cloth = finish(part, "wool")
+    outer = finish(part, "oilskin") if "oilskin" in layers else cloth
     hide = finish(part, "leather")
     if (
-        "dress" in layers
+        "oilskin" in layers
+        or "dress" in layers
         or "coat" in layers
         or "clasp" in accessories
         or "bag" in accessories
@@ -30,7 +32,7 @@ def build(part):
     for s in (-1, 1):
         side = "L" if s > 0 else "R"
         leg(part, s, side, cloth, hide)
-        sleeve(part, s, side, cloth)
+        sleeve(part, s, side, outer)
 
     def torso(i, p):
         return (
@@ -39,6 +41,9 @@ def build(part):
             else blend("spine", "chest", (p.z - 63) / 18)
         )
 
+    if "oilskin" in layers:
+        oilskin.build(part, outer, cloth, hide, brass, torso)
+        return
     part.tube(
         [
             (0, 0, 41),
@@ -714,7 +719,7 @@ def sleeve(part, s, side, cloth):
         ]
 
     def shoulder(i, p):
-        if part.spec["pose"]["arms"] == "resting":
+        if part.spec["pose"]["arms"] != "supported":
             return blend("forearm_" + side, "arm_" + side, (p.z - 70) / 11)
         return {"arm_" + side: 1}
 
