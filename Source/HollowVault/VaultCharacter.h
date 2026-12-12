@@ -170,8 +170,8 @@ private:
 	UPROPERTY()
 	TObjectPtr<class UVaultDialogue> Dialogue;
 	bool bMovementHeld = false;
-	double PortraitStart = -1;
-	FTransform Portrait;
+	double PortraitEnd = -1;
+	TOptional<FTransform> Portrait;
 	bool FrameRuna(FMinimalViewInfo& View);
 	void CreateHands();
 	void ToggleDraw();

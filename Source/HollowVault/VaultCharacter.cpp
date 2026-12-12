@@ -208,7 +208,7 @@ void AVaultCharacter::CloseMenu()
 	if (!HasMenu())
 		return;
 	ActiveMenu = nullptr;
-	PortraitStart = -1;
+	PortraitEnd = -1;
 	if (auto* OwnerController = GetController())
 	{
 		OwnerController->SetIgnoreMoveInput(false);

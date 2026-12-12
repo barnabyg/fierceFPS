@@ -41,6 +41,20 @@ FQuat TurnTowards(double Degrees)
 	return FQuat(FVector::UpVector, FMath::DegreesToRadians(Degrees));
 }
 
+const FRotator RestingFocus(-11, 5, 0);
+
+FRotator FocusOnPlayer(const FVector& Offset, bool Listening)
+{
+	FRotator Focus = RestingFocus;
+	const FRotator Aim = Offset.Rotation();
+	const double Near = Listening ? 1. : 1. - FMath::SmoothStep(235., 340., Offset.Size());
+	const double Weight = Near * (1. - FMath::SmoothStep(74., 105., FMath::Abs(Aim.Yaw)));
+	// The eyes already look up about 10 degrees in the seated bind pose.
+	Focus.Pitch = FMath::Lerp(Focus.Pitch, FMath::Clamp(Aim.Pitch - 10., -16., 25.), Weight);
+	Focus.Yaw = FMath::Lerp(Focus.Yaw, FMath::Clamp(Aim.Yaw, -61., 61.), Weight);
+	return Focus;
+}
+
 float Blink(float Time)
 {
 	// A short close, brief contact and slower release. Leave uneven gaps between blinks.
@@ -67,19 +81,13 @@ void AVaultRuna::Tick(float DeltaSeconds)
 	const float Alert = FMath::SmoothStep(0.f, 1.f, Attention);
 
 	// Follow the actual viewpoint, including the transition and any off-centre view.
-	FRotator Focus(-11, 5, 0);
+	FRotator Focus = RestingFocus;
 	if (Hero)
 	{
 		FVector Eye;
 		FRotator Look;
 		Player->GetPlayerViewPoint(Eye, Look);
-		const FVector Offset = GetActorTransform().InverseTransformPosition(Eye) - FVector(20, 0, 112);
-		const FRotator Aim = Offset.Rotation();
-		const double Near = Listening ? 1. : 1. - FMath::SmoothStep(235., 340., Offset.Size());
-		const double Weight = Near * (1. - FMath::SmoothStep(74., 105., FMath::Abs(Aim.Yaw)));
-		// The eyes already look up about 10 degrees in the seated bind pose.
-		Focus.Pitch = FMath::Lerp(Focus.Pitch, FMath::Clamp(Aim.Pitch - 10., -16., 25.), Weight);
-		Focus.Yaw = FMath::Lerp(Focus.Yaw, FMath::Clamp(Aim.Yaw, -61., 61.), Weight);
+		Focus = FocusOnPlayer(GetActorTransform().InverseTransformPosition(Eye) - EyeAnchor, Listening);
 	}
 	const float Time = GetWorld()->GetTimeSeconds();
 	const float Breath = FMath::Sin(Time * UE_HALF_PI);

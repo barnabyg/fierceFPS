@@ -104,6 +104,7 @@ class AVaultRuna : public AVaultSpeaker
 	GENERATED_BODY()
 public:
 	AVaultRuna();
+	inline static const FVector EyeAnchor{20, 0, 112};
 	void Tick(float DeltaSeconds) override;
 
 private:

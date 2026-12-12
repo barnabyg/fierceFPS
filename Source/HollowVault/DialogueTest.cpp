@@ -1,6 +1,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 #include "VaultHUD.h"
 #include "Camera/PlayerCameraManager.h"
+#include "Components/BoxComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
@@ -215,6 +216,27 @@ public:
 			break;
 		case 16:
 			CheckExit();
+			// A low screen hides the injured arm from all close angles but
+			// leaves the standing player's interaction ray clear.
+			Screen = NewObject<UBoxComponent>(World->GetWorldSettings());
+			Screen->SetBoxExtent({3, 90, 5});
+			Screen->SetWorldLocation({90, 0, 96});
+			Screen->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+			Screen->SetCollisionResponseToAllChannels(ECR_Ignore);
+			Screen->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
+			Screen->RegisterComponent();
+			Tap(EKeys::E);
+			Next += .6;
+			Stage = Obstructed;
+			break;
+		case Obstructed:
+			Test.TestTrue(TEXT("No clear close angle keeps the gameplay view"),
+			              Page.Title == TEXT("Runa") && View.Matches(Before));
+			Screen->DestroyComponent();
+			Tap(EKeys::Escape);
+			break;
+		case Obstructed + 1:
+			CheckExit();
 			Key(EKeys::LeftControl, true);
 			Stage = Crouched;
 			break;
@@ -403,6 +425,8 @@ public:
 
 private:
 	static constexpr int Crouched = 42;
+	static constexpr int Obstructed = 52;
+	TWeakObjectPtr<UBoxComponent> Screen;
 	FAutomationTestBase& Test;
 	FVisitView Before{};
 	FVisitView Reading{};

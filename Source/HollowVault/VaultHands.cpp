@@ -31,6 +31,33 @@ void AVaultCharacter::CreateHands()
 	Reach->SetStaticMesh(OpenGlove);
 }
 
+namespace
+{
+bool Blocked(const UWorld& World, FVector Start, FVector End, const FCollisionQueryParams& Query)
+{
+	return World.SweepTestByChannel(Start, End, FQuat::Identity, ECC_Visibility,
+	                                FCollisionShape::MakeSphere(12), Query);
+}
+
+TOptional<FTransform> ChoosePortrait(const AVaultRuna& Runa, FCollisionQueryParams Query)
+{
+	Query.AddIgnoredActor(&Runa);
+	const FTransform& Seat = Runa.GetActorTransform();
+	const FVector Eyes = Seat.TransformPosition(AVaultRuna::EyeAnchor);
+	const FVector Arm = Seat.TransformPosition({25, 4, 71});
+	for (double Side : {0., -43., 43.})
+	{
+		const FVector Lens = Seat.TransformPosition({128, Side, 133});
+		if (Blocked(*Runa.GetWorld(), Lens, Eyes, Query) || Blocked(*Runa.GetWorld(), Lens, Arm, Query))
+			continue;
+		FRotator Aim = (Seat.TransformPosition({21, 0, 93}) - Lens).Rotation();
+		Aim.Yaw -= 16;
+		return FTransform(Aim, Lens);
+	}
+	return {};
+}
+} // namespace
+
 bool AVaultCharacter::FrameRuna(FMinimalViewInfo& View)
 {
 	const auto* Runa = Cast<AVaultRuna>(Dialogue->ActiveSpeaker());
@@ -39,38 +66,21 @@ bool AVaultCharacter::FrameRuna(FMinimalViewInfo& View)
 
 	constexpr double Duration = .38;
 	const double Now = GetWorld()->GetTimeSeconds();
-	if (PortraitStart < 0)
+	if (PortraitEnd < 0)
 	{
-		// Choose once per visit. The camera must see both the eyes and the injured arm.
-		const FTransform& Seat = Runa->GetActorTransform();
+		// Choose once, including the fallback to the unmodified gameplay camera.
 		FCollisionQueryParams Query(SCENE_QUERY_STAT(RunaPortrait), false, this);
-		Query.AddIgnoredActor(Runa);
-		auto Blocked = [&](FVector Start, FVector End) {
-			return GetWorld()->SweepTestByChannel(Start, End, FQuat::Identity, ECC_Visibility,
-			                                      FCollisionShape::MakeSphere(12), Query);
-		};
-		FVector Lens = View.Location;
-		for (double Side : {0., -43., 43.})
-		{
-			const FVector Candidate = Seat.TransformPosition({128, Side, 133});
-			if (!Blocked(Candidate, Seat.TransformPosition({20, 0, 112})) &&
-			    !Blocked(Candidate, Seat.TransformPosition({25, 4, 71})))
-			{
-				Lens = Candidate;
-				break;
-			}
-		}
-		FRotator Aim = (Seat.TransformPosition({21, 0, 93}) - Lens).Rotation();
-		Aim.Yaw -= 16;
-		Portrait = FTransform(Aim, Lens);
+		Portrait = ChoosePortrait(*Runa, Query);
+		PortraitEnd = Now;
 		// Cut straight to the clear angle if a blend would pass through a prop or the hood.
-		Query.ClearIgnoredSourceObjects();
-		Query.AddIgnoredActor(this);
-		PortraitStart = Now - (Blocked(View.Location, Lens) ? Duration : 0.);
+		if (Portrait && !Blocked(*GetWorld(), View.Location, Portrait->GetLocation(), Query))
+			PortraitEnd += Duration;
 	}
-	const float Blend = FMath::SmoothStep(0., Duration, Now - PortraitStart);
-	View.Location = FMath::Lerp(View.Location, Portrait.GetLocation(), Blend);
-	View.Rotation = FQuat::Slerp(View.Rotation.Quaternion(), Portrait.GetRotation(), Blend).Rotator();
+	if (!Portrait)
+		return false;
+	const float Blend = FMath::SmoothStep(PortraitEnd - Duration, PortraitEnd, Now);
+	View.Location = FMath::Lerp(View.Location, Portrait->GetLocation(), Blend);
+	View.Rotation = FQuat::Slerp(View.Rotation.Quaternion(), Portrait->GetRotation(), Blend).Rotator();
 	View.FOV = FMath::Lerp(View.FOV, 57.f, Blend);
 	return true;
 }

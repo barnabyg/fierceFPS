@@ -31,7 +31,9 @@ Only Runa gets a close view. Her seat sets the framing, so a breath, head
 turn or reply cannot move the camera. On entry the game checks sight lines
 to her face and forearm, trying angles to either side if scenery blocks
 the central view. It cuts to the view if the transition would hit scenery
-or her body. Held equipment disappears during this view. Closing the menu
+or her body. If every close angle is obstructed, the game keeps your
+original first-person view and field of view. Held equipment disappears
+during the close view. Closing the menu
 resumes the normal first-person camera without changing the player’s aim.
 
 ## Review at 1280 × 720
