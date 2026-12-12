@@ -11,6 +11,7 @@
 #include "Misc/Parse.h"
 #include "UnrealClient.h"
 #include "VaultHUD.h"
+#include "VaultVitality.h"
 #include "VaultHound.h"
 #include "VaultWisp.h"
 #include "VaultSentinel.h"
@@ -535,6 +536,39 @@ public:
 			                          : TEXT("Banked enemies stay defeated on returning after retry"),
 			               HUD->Resources().Health, Health);
 			break;
+		case S::SeedGuard: {
+			Next = 0;
+			const bool Early = Step.Value == 300;
+			if (World->TimeSeconds >= Deadline)
+			{
+				Test.AddError(TEXT("No guard result from the approaching seedlight"));
+				return true;
+			}
+			if (!bPressedGuard)
+			{
+				const auto* Foe = HUD->FocusedFoe();
+				const auto* Wisp = Foe ? Cast<AVaultWisp>(Foe->GetOwner()) : nullptr;
+				const auto Seed = Wisp ? Wisp->Seedlight() : TOptional<FVector>();
+				if (!Seed || FVector::Distance(*Seed, Eye) > Step.Value)
+					return false;
+				Test.TestEqual(TEXT("The seed must travel before it can hit"), HUD->Resources().Health,
+				               Health);
+				Key(EKeys::RightMouseButton, true);
+				bPressedGuard = true;
+				return false;
+			}
+			if (HUD->Resources().Health == Health && HUD->CombatPrompt() != TEXT("Blocked"))
+				return false;
+			Key(EKeys::RightMouseButton, false);
+			Test.TestEqual(TEXT("Block the seed on approach"), HUD->CombatPrompt(),
+			               FString(Early ? TEXT("Too early") : TEXT("Blocked")));
+			Test.TestEqual(TEXT("Only the early hold takes damage"), HUD->Resources().Health,
+			               Early ? Health - 12 : Health);
+			Test.TestEqual(TEXT("Only the caught seed costs stamina"), HUD->Resources().Stamina,
+			               Early ? 100.f : 85.f);
+			bPressedGuard = false;
+			break;
+		}
 		case S::WispFallen:
 			Test.TestEqual(TEXT("Sunbrand reaches the hovering wisp from the steps"), HUD->CombatPrompt(),
 			               FString(TEXT("Root wisp   Hit   0 health")));
@@ -787,15 +821,22 @@ public:
 			Deadline = World->TimeSeconds + 12;
 			Next = 0;
 			break;
-		case S::BlockedHit:
-			if (!HUD->CombatPrompt().Contains(TEXT("Blocked")) && World->TimeSeconds < Deadline)
+		case S::EarlySwing:
+		case S::BlockedHit: {
+			const bool Early = Step.Action == S::EarlySwing;
+			if (HUD->CombatPrompt() != TEXT("Blocked") && HUD->Resources().Health == Health &&
+			    World->TimeSeconds < Deadline)
 			{
 				if (!bPressedGuard)
 				{
 					auto Watch = [&](auto* Enemy) {
-						if (Enemy->Downswing() > 0 && FVector::Dist2D(Enemy->GetActorLocation(), Eye) < 200)
+						const bool Cue = Early ? Enemy->RaiseFraction() >= .65f : Enemy->Downswing() > 0;
+						if (Cue && FVector::Dist2D(Enemy->GetActorLocation(), Eye) < 200)
 						{
-							Tap(EKeys::RightMouseButton);
+							if (Early)
+								Key(EKeys::RightMouseButton, true);
+							else
+								Tap(EKeys::RightMouseButton);
 							bPressedGuard = true;
 						}
 					};
@@ -806,6 +847,17 @@ public:
 				}
 				Next = 0;
 				return false;
+			}
+			if (Early)
+			{
+				Key(EKeys::RightMouseButton, false);
+				Test.TestEqual(TEXT("Holding from the lift expires before contact"), HUD->CombatPrompt(),
+				               FString(TEXT("Too early")));
+				Test.TestEqual(TEXT("An early guard takes the full blow"), HUD->Resources().Health,
+				               Health - int32(Step.Value));
+				Test.TestEqual(TEXT("The expired guard costs nothing"), HUD->Resources().Stamina, 100.f);
+				bPressedGuard = false;
+				break;
 			}
 			Test.TestTrue(TEXT("Blocking an incoming blow preserves health"),
 			              HUD->CombatPrompt().Contains(TEXT("Blocked")) && HUD->Resources().Health == Health);
@@ -818,6 +870,7 @@ public:
 			if (Frost)
 				Player->SetControlRotation(FRotator::ZeroRotator);
 			break;
+		}
 		case S::Power:
 			Key(EKeys::LeftMouseButton, true);
 			break;
@@ -1085,6 +1138,10 @@ void VaultWalk::QueueEncounter(FAutomationTestBase& Test)
 {
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(Test, Retreat));
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(Test, CrossBridge));
+	static const FStep Sweeps[] = {{S::X, 7750},        {S::Guard},   {S::EarlySwing, 20}, {S::Guard},
+	                               {S::BlockedHit, 15}, {S::X, 7500}, {S::Wait, 5}};
+	if (!FParse::Param(FCommandLine::Get(), TEXT("FrostKeeper")))
+		QueueSteps(Test, Sweeps);
 	QueueVictory(Test);
 }
 void VaultWalk::QueueGuardPairs(FAutomationTestBase& Test)
@@ -1119,6 +1176,10 @@ void VaultWalk::QueueGuardPairs(FAutomationTestBase& Test)
 			ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(Test, Recover));
 		}
 	}
+	// End with the same dagger against two successive blows from the practice sentinel.
+	static const FStep Mace[] = {{S::Pack},           {S::Wait, .8}, {S::X, 5505},       {S::Guard},
+	                             {S::EarlySwing, 24}, {S::Guard},    {S::BlockedHit, 15}};
+	QueueSteps(Test, Mace);
 }
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTollhouseTest, "HollowVault.Tollhouse",
                                  EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
@@ -1236,9 +1297,14 @@ bool FChapelEncounterTest::RunTest(const FString&)
 	    {S::Wait, 5},
 	    {S::HealthAtCover},
 	    {S::X, 6150},
-	    {S::AimAt, 0, TEXT(""), {6150, 1100, 400}, TEXT("Wisp")},
+	    {S::AimAt, 0, TEXT(""), {6150, 1100, 400}},
+	    // The first shot may miss a moving player. Stand still for two identical lines of flight.
 	    {S::RememberHealth},
 	    {S::Exposed},
+	    {S::Guard, 0, TEXT(""), {}, TEXT("Wisp")},
+	    {S::SeedGuard, 300},
+	    {S::Guard},
+	    {S::SeedGuard, 140},
 	    {S::Wait, 2.78},
 	    {S::Capture, 0, TEXT("WispLight.png")},
 	    {S::Wait, .20},

@@ -19,6 +19,8 @@ Open the first gate with E. Match the [mural](puzzle.md) by turning the left sto
 3. Return, face the mask and wait through the rising call. Right click as the hands start their downward sweep. A successful block spends stamina and preserves health. Aim at the chest, hold left until the power prompt and release. The mask should recoil and the hit should leave 45 health.
 4. Retreat again. The same wounded keeper should fall on the next power hit. Listen for the descending call and the gate sliding up. Cross into the [treasury](treasury.md), return and cross again. The gate stays open.
 
+For a [timing check](guard-cues.md), hold right mouse while the hands are still rising. Sunbrand drops and the sweep costs 20 health. Release and wait for the next call. A single right click when the hands turn down should show **Blocked** and cost 15 stamina.
+
 ![The keeper approaches](keeper-Pursuit.jpg)
 
 ![The mask brightens and both arms rise](keeper-Warning.jpg)

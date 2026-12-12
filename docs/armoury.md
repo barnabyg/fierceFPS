@@ -10,6 +10,8 @@ At the lantern, listen for the pair of iron knocks around the corner. Take Sunbr
 
 Stand about 2 m from the sentinel and try a quick cut against the raised shield. Listen for the ring and look for **Shield held**. Even a deflected blow draws the sentinel forward. When the mace rises overhead, step back about 2 m. The swing should miss. After recovering, the sentinel follows and raises the mace again. Retreat more than 6 m from its original post to see it turn back. It keeps any damage you dealt.
 
+For a [timing check](guard-cues.md), stay within reach and hold right mouse halfway through the lift. The guard drops and the mace costs 24 health. Release and watch the mace head on the next swing.
+
 Right click as the mace starts down. The shield drops away. Tap left mouse while the sentinel recovers. Three well-timed Sunbrand cuts win the fight. Check Tab for 40 XP, walk through the raised grille and double back past the forge to check that the rack stays open.
 
 Take the **Hand axe** from the left end of the rack with E. In Tab, select the axe with Down. Its portrait shows the bearded iron head. Compare its 3 stagger and 26 stamina per quick swing with Sunbrand's 2 stagger and 20 stamina.

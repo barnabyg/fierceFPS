@@ -53,6 +53,7 @@ public:
 	float RetreatDistance = 600;
 	void BeginPlay() override;
 	float Downswing() const;
+	float RaiseFraction() const;
 	void Tick(float Delta) override;
 
 private:

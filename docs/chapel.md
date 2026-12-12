@@ -8,6 +8,8 @@ pwsh -File ./Scripts/Game.ps1 Play -ChapelRoom
 
 Press **R** to draw Sunbrand. The root wisp hovers above the broad stair on your left. When the curled tips spread around the swelling heart and you hear a rising glass tone, watch for the blue seed of light it releases. Step behind a stone pillar. The shot travels in a straight line and stops at the stone. Cross the aisle between shots, walk up the steps, aim at the bright heart and hold then release left mouse for a power cut. Check the pack with **Tab** for 25 XP.
 
+To [catch a shot](guard-cues.md), stand in the open and follow the moving blue light. The call signals the charge. From the foot of the stair, wait until the seed is about an arm and a half away, then right click once. A guard held while the seed is still 3 m away expires before it lands, costing 12 health.
+
 ![A seed of light passes the player as they sidestep on the chapel stairs](WispFlight.jpg)
 
 On the upper landing, find the bronze-rimmed tablet beneath the pale roots. Approach and press **E** to discover the shrine for another 25 XP. Inspect it a second time to see **Root shrine remembered**. The narrow shelf beside it holds two green phials. Take both, open the pack and select **Stamina draught**. At full stamina, pressing E preserves both doses. Sprint along the landing, reopen the pack and drink. One dose replenishes up to 40 stamina. The other stays in the stack.
