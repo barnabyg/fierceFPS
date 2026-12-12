@@ -171,11 +171,11 @@ void AVaultSiltCrab::Pose()
 		Lift = Phase == EPhase::Raise ? FMath::SmoothStep(0.f, .38f, Age) : 0;
 		if (Phase == EPhase::Snap)
 			Lift = 1 - Strike;
-		const float Recovery =
+		const float ShellRecovery =
 		    Phase == EPhase::Recover ? 1 - FMath::SmoothStep(.35f, bMissed ? MissDuration : .75f, Age) : 0;
-		Reach = Strike + Recovery;
+		Reach = Strike + ShellRecovery;
 		Exposure = bMissed && Phase == EPhase::Snap ? FMath::SmoothStep(.09f, SnapDuration, Age)
-		                                            : (bMissed ? Recovery : 0);
+		                                            : (bMissed ? ShellRecovery : 0);
 	}
 	const float Raise = Lift * (1 - Fall);
 	const float Extension = Reach * (1 - Fall);
