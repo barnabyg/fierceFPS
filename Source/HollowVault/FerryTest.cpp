@@ -33,12 +33,17 @@ void QueueIntake(FAutomationTestBase& Test, bool bStandGround)
 	QueueSteps(Test, Marks);
 	if (bStandGround)
 	{
-		// Show the consequence of staying in front, then make a fresh approach from the marks.
-		static const FStep FaceClaw[] = {{S::RememberHealth},
-		                                 {S::Y, -2658},
-		                                 {S::Exposed, 0, TEXT("The intake claw reaches a stationary player")},
-		                                 {S::Y, -2460},
-		                                 {S::Wait, 2}};
+		// Let it catch us at the marks, then leave the bank before trying the flank.
+		static const FStep FaceClaw[] = {
+		    {S::RememberHealth},
+		    {S::Y, -2658},
+		    {S::Exposed, 0, TEXT("The intake claw reaches a stationary player")},
+		    {S::Y, -2460},
+		    {S::RememberHealth},
+		    {S::Exposed, 0, TEXT("The crab pursues and snaps again at the marks")},
+		    {S::Y, -2160},
+		    {S::Wait, 3},
+		    {S::Y, -2460}};
 		QueueSteps(Test, FaceClaw);
 	}
 	QueueCrab(Test);

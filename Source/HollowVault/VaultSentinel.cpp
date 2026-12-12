@@ -14,7 +14,8 @@ AVaultSentinel::AVaultSentinel()
 {
 	PrimaryActorTick.bCanEverTick = true;
 	auto* Hull = CreateDefaultSubobject<UCapsuleComponent>(TEXT("Hull"));
-	Hull->InitCapsuleSize(46, 96);
+	// Leave 2 cm under the capsule so a horizontal sweep clears the flagstones.
+	Hull->InitCapsuleSize(46, 94);
 	Hull->SetCollisionProfileName(TEXT("BlockAllDynamic"));
 	Hull->CanCharacterStepUpOn = ECB_No;
 	SetRootComponent(Hull);
@@ -47,7 +48,7 @@ void AVaultSentinel::BeginPlay()
 	Life->Deflect.BindUObject(this, &AVaultSentinel::Deflect);
 	Life->OnCheckpointRestore.AddUObject(this, &AVaultSentinel::RestorePost);
 	Life->OnHit.AddUObject(this, &AVaultSentinel::React);
-	Facing = GetActorRotation();
+	Pursuit.Home = GetActorTransform();
 	Range = NewObject<USoundAttenuation>(this);
 	Range->Attenuation.bSpatialize = true;
 	Range->Attenuation.AttenuationShapeExtents = FVector(360, 0, 0);
@@ -62,7 +63,10 @@ bool AVaultSentinel::Deflect(int32 Stagger, const FVector& Attacker)
 	    Posture != EPosture::Recover && Stagger < 3 &&
 	    FVector::DotProduct(GetActorForwardVector(), (Attacker - GetActorLocation()).GetSafeNormal2D()) > .25;
 	if (Held)
+	{
+		Pursuit.bEngaged = true;
 		Recoil = .26f;
+	}
 	return Held;
 }
 void AVaultSentinel::Sound(USoundWave* Cue, float Pitch)
@@ -73,6 +77,7 @@ void AVaultSentinel::React(int32 Remaining, int32 Stagger)
 {
 	if (Remaining)
 	{
+		Pursuit.bEngaged = true;
 		Recoil = .36f;
 		if (Stagger >= 3 && Posture != EPosture::Recover)
 		{
@@ -97,7 +102,7 @@ void AVaultSentinel::RestorePost(int32 Health)
 	Posture = Health > 0 ? EPosture::Guard : EPosture::Fallen;
 	Age = Health > 0 ? 0 : 1;
 	RattleIn = Recoil = 0;
-	SetActorRotation(Facing);
+	Pursuit.Restore(*this);
 	SetActorEnableCollision(Health > 0);
 	SetActorTickEnabled(Health > 0);
 	Pose();
@@ -109,7 +114,8 @@ void AVaultSentinel::Pose()
 	const float Swing = Posture == EPosture::Recover ? 1.f - FMath::SmoothStep(.58f, 1.46f, Age) : 0.f;
 	const float Fall = Posture == EPosture::Fallen ? FMath::SmoothStep(0.f, .88f, Age) : 0.f;
 	const float Jolt = FMath::Sin(Recoil / .36f * PI);
-	Body->SetRelativeLocation({0, 0, -74 * Fall});
+	const float Step = Posture == EPosture::Guard ? FMath::Sin(Pursuit.Stride / 18) : 0;
+	Body->SetRelativeLocation({0, 2 * Step, 3 * FMath::Abs(Step) - 74 * Fall});
 	Body->SetRelativeRotation(
 	    FRotator(4 * Raise - 12 * Swing + 7 * Jolt, -14 * Raise + 22 * Swing, 74 * Fall));
 	const float Lift = 62 + 4 * Breath - 49 * Swing + 10 * Jolt;
@@ -142,33 +148,23 @@ void AVaultSentinel::Tick(float Delta)
 		Sound(Watch, 1);
 		RattleIn = 3.25f;
 	}
-	auto Clear = [&]() {
-		FHitResult Hit;
-		return !GetWorld()->LineTraceSingleByChannel(Hit, GetActorLocation(), Hero->GetActorLocation(),
-		                                             ECC_Visibility,
-		                                             FCollisionQueryParams(NAME_None, false, this)) ||
-		       Hit.GetActor() == Hero;
-	};
 	switch (Posture)
 	{
 	case EPosture::Guard:
-		if (Distance < 460 && Clear())
+		if (Pursuit.ReadyToAttack(*this, *Hero, FMath::Abs(Offset.Z) < 110, 460, 186, 165 * Delta))
 		{
-			SetActorRotation(FRotator(0, Offset.Rotation().Yaw, 0));
-			if (Distance < 186)
-			{
-				Hero->MeetEnemy(*this);
-				Posture = EPosture::Raise;
-				Age = 0;
-				Sound(Draw, 1);
-			}
+			Hero->MeetEnemy(*this);
+			Posture = EPosture::Raise;
+			Age = 0;
+			Sound(Draw, 1);
 		}
 		break;
 	case EPosture::Raise:
 		if (Age >= 1.14f)
 		{
 			if (Distance < 199 &&
-			    FVector::DotProduct(GetActorForwardVector(), Offset.GetSafeNormal2D()) > .4 && Clear())
+			    FVector::DotProduct(GetActorForwardVector(), Offset.GetSafeNormal2D()) > .4 &&
+			    Pursuit.HasSight(*this, *Hero))
 				Hero->ReceiveImpact(24);
 			Posture = EPosture::Recover;
 			Age = 0;

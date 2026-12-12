@@ -1,9 +1,10 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "VaultPursuit.h"
 #include "VaultSentinel.generated.h"
 
-// A shield bearer holds its assigned post. Place the capsule centre 96 cm above the floor.
+// Place the capsule centre 96 cm above the floor of a clear aisle.
 UCLASS()
 class AVaultSentinel : public AActor
 {
@@ -37,7 +38,7 @@ private:
 	};
 	EPosture Posture = EPosture::Guard;
 	float Age = 0, RattleIn = 0, Recoil = 0;
-	FRotator Facing;
+	FVaultPursuit Pursuit;
 	UPROPERTY()
 	TObjectPtr<class USoundAttenuation> Range;
 	UPROPERTY()

@@ -8,11 +8,13 @@ pwsh -File ./Scripts/Game.ps1 Play -ArmouryRoom
 
 At the lantern, listen for the pair of iron knocks around the corner. Take Sunbrand from the entrance bench with E and press R to draw it. Follow the aisle around the bend to the forge. The Oathbound Sentinel stands watch beside the barred equipment rack. Aim at the grille to read its lock.
 
-Try a quick cut against the raised shield. Listen for the ring and look for **Shield held**. Step within striking distance. When the mace rises overhead, hold right mouse or step back. The mace sweeps down and the shield drops away. Release block and tap left mouse while the sentinel recovers. Three well-timed Sunbrand cuts win the fight. Check Tab for 40 XP, walk through the raised grille and double back past the forge to check that the rack stays open.
+Stand about 2 m from the sentinel and try a quick cut against the raised shield. Listen for the ring and look for **Shield held**. Even a deflected blow draws the sentinel forward. When the mace rises overhead, step back about 2 m. The swing should miss. After recovering, the sentinel follows and raises the mace again. Retreat more than 6 m from its original post to see it turn back. It keeps any damage you dealt.
+
+Hold right mouse to block the next swing. The mace sweeps down and the shield drops away. Release block and tap left mouse while the sentinel recovers. Three well-timed Sunbrand cuts win the fight. Check Tab for 40 XP, walk through the raised grille and double back past the forge to check that the rack stays open.
 
 Take the **Hand axe** from the left end of the rack with E. In Tab, select the axe with Down. Its portrait shows the bearded iron head. Compare its 3 stagger and 26 stamina per quick swing with Sunbrand's 2 stagger and 20 stamina.
 
-The practice room has a fresh sentinel through the doorway beyond the rack. Leave Sunbrand drawn and approach until a quick cut rings against the raised shield. Stay just outside the mace's reach, about 2 m from the sentinel. Select the axe in Tab, press E to equip, close Tab and press R to draw. From the same spot, tap left mouse. The axe takes a wider swing and lands in 0.29 s. The shield drops and the sentinel twists sideways. Sunbrand lands in 0.16 s. The axe needs another 0.52 s to recover from contact, compared with 0.28 s for Sunbrand. Switch back to Sunbrand and try the guard again when the shield rises. Relaunch with the same command to reset both fights.
+The practice room has a fresh sentinel through the doorway beyond the rack. Before engaging, select the axe in Tab, press E to equip, close Tab and press R to draw. Approach to about 2 m and tap left mouse. The axe takes a wider swing and lands in 0.29 s. The shield drops and the sentinel twists sideways. Sunbrand lands in 0.16 s. The axe needs another 0.52 s to recover from contact, compared with 0.28 s for Sunbrand. Retreat past the rack before switching back to Sunbrand. Relaunch with the same command to reset both fights.
 
 ![Hand axe portrait and Sunbrand comparison](armoury-AxeComparison.jpg)
 
@@ -26,7 +28,7 @@ Use the armoury launch command above. After the grille rises, take the **Round s
 
 1. In Tab select the shield and press E. Check that **Main hand** reads **Sunbrand** and **Off hand** reads **Round shield**. Equip the dagger, check both slots, then equip Sunbrand again. Close the pack and draw with R.
 2. Approach the practice sentinel with full stamina. Hold right mouse as the mace rises. The shield rises into view and kicks back when the mace lands. Health stays at 100 and stamina falls to 94.
-3. Step out of reach and open Tab. Use E on the selected shield to unequip it. With Sunbrand still drawn, return at full stamina and hold right mouse for the same overhead swing. Sunbrand catches the blow. Health stays at 100 and stamina falls to 85.
+3. Retreat past the rack and open Tab. Use E on the selected shield to unequip it. With Sunbrand still drawn, return at full stamina and hold right mouse for the same overhead swing. Sunbrand catches the blow. Health stays at 100 and stamina falls to 85.
 4. The practice checkpoint just inside the sparring area records both slots and the resources you bring in. If you fall, press Enter and check the restored equipment in Tab.
 
 ![The pack shows the shield and Sunbrand in separate slots](armoury-ShieldPack.jpg)
