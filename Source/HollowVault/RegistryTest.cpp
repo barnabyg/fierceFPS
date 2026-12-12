@@ -3,7 +3,7 @@
 #include "VaultWalk.h"
 #include "Misc/AutomationTest.h"
 
-void VaultWalk::QueueRegistry(FAutomationTestBase& Test)
+void VaultWalk::QueueRegistry(FAutomationTestBase& Test, bool WatchRise)
 {
 	using S = EStep;
 	static const FStep ReadRegistry[] = {{S::X, 4210}, {S::AimAt, 0, TEXT(""), {4210, -1490, 95}},
@@ -12,7 +12,7 @@ void VaultWalk::QueueRegistry(FAutomationTestBase& Test)
 	                                     {S::X, 4050}, {S::Y, -1870},
 	                                     {S::X, 4250}, {S::Y, -2790}};
 	QueueSteps(Test, ReadRegistry);
-	QueueInkMoth(Test);
+	QueueInkMoth(Test, WatchRise);
 	static const FStep ReadTablets[] = {{S::AimAt, 0, TEXT(""), {4140, -3440, 150}},
 	                                    {S::Capture, 0, TEXT("RegistryGallery.png")},
 	                                    {S::View},
@@ -97,7 +97,11 @@ bool FRegistryTest::RunTest(const FString&)
 	QueueHound(*this);
 	static const FStep ReturnToToll[] = {{S::Y, 0}, {S::X, 4000}, {S::Y, -1390}};
 	QueueSteps(*this, ReturnToToll);
-	QueueRegistry(*this);
+	QueueRegistry(*this, true);
+	// The mural awards 100, the cistern hound 50 and the moth 25, including on a fresh retry.
+	static const FStep CheckAward[] = {
+	    {S::Pack}, {S::Progress, 1, TEXT("Level 2    75 / 100 XP")}, {S::Pack}};
+	QueueSteps(*this, CheckAward);
 	static const FStep FallOnBridge[] = {{S::Y, 0},
 	                                     {S::X, 6370},
 	                                     {S::AwaitRetry, 0, TEXT("[Enter] Retry from Bell Cistern")},
@@ -108,6 +112,7 @@ bool FRegistryTest::RunTest(const FString&)
 	QueueSteps(*this, ReturnToToll);
 	// The earlier checkpoint restores Edda's first greeting and the brake pinned upstairs.
 	QueueRegistry(*this);
+	QueueSteps(*this, CheckAward);
 	// A later checkpoint must also preserve both the lowered deck and the remembered lesson.
 	static const FStep FallAtKeeper[] = {{S::Y, 0},
 	                                     {S::X, 7500},

@@ -14,10 +14,10 @@ Turn into the shaft beside the tablets and climb the stone stair. Find Edda by h
 
 Step onto the timber lift next to the upper landing. Face the bronze brake handle and press E to release the counterweight. Watch the overhead sheave turn and the iron weight rise as you descend. Step off through the low doorway and follow the gallery back to Mara. The same brake raises the restored lift on a later visit.
 
-The `HollowVault.Registry` controller scenario starts in camp, follows this route, falls to the hound on the bridge, and fights the restored moth and checks Edda and the lift after retrying at the earlier checkpoint. A second death at the keeper checks that a later checkpoint preserves the lowered lift and Edda’s lesson.
+The `HollowVault.Registry` controller scenario takes a fatal dive and retries from Bell Cistern. It follows the [Ink Moth up from the first dodge](moth.md), steps clear again and defeats it. The pack should show level 2 and 75 / 100 XP. A death on the bridge restores the moth, Edda and the lift. The walk checks the award again. A later death at the keeper checks that the newer checkpoint preserves the lowered lift and Edda’s lesson.
 
 | Ink Moth warning | Grounded counterattack |
 | --- | --- |
-| ![The dive shadow stays on the marked flagstones](InkShadow.jpg) | ![The landed Ink Moth within Sunbrand reach](InkLanding.jpg) |
+| ![The dive shadow stays on the marked flagstones](moth/Shadow.jpg) | ![The landed Ink Moth within Sunbrand reach](moth/Landing.jpg) |
 
 [Tablet gallery](RegistryGallery.jpg) · [Edda at the upper landing](edda/Approach.jpg) · [Counterweight sheave and ropes](RegistryShaft.jpg)

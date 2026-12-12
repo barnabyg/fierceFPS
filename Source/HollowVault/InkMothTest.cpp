@@ -17,7 +17,7 @@ namespace
 class FReadDive final : public IAutomationLatentCommand
 {
 public:
-	explicit FReadDive(FAutomationTestBase& InTest) : Test(InTest)
+	FReadDive(FAutomationTestBase& InTest, bool InWatchRise) : Test(InTest), WatchRise(InWatchRise)
 	{
 	}
 	bool Update() override
@@ -109,6 +109,16 @@ public:
 			break;
 		case 3:
 			PC->SetControlRotation((Enemy - Eye).Rotation());
+			if (WatchRise)
+			{
+				// Follow the first recovery back to the roost. Dodge again before striking.
+				if (Enemy.Z > 320)
+				{
+					WatchRise = false;
+					Stage = 0;
+				}
+				return false;
+			}
 			if (HUD->CombatPrompt().Contains(TEXT("Ink moth   Hit   0 health")))
 			{
 				PC->SetControlRotation(FRotator::ZeroRotator);
@@ -130,6 +140,7 @@ public:
 private:
 	FVaultTake Take;
 	FAutomationTestBase& Test;
+	bool WatchRise;
 	FVaultFrameTimes Frames;
 	TWeakObjectPtr<AActor> Moth;
 	TWeakObjectPtr<UPrimitiveComponent> Shadow;
@@ -139,8 +150,8 @@ private:
 };
 } // namespace
 
-void VaultWalk::QueueInkMoth(FAutomationTestBase& Test)
+void VaultWalk::QueueInkMoth(FAutomationTestBase& Test, bool WatchRise)
 {
-	ADD_LATENT_AUTOMATION_COMMAND(FReadDive(Test));
+	ADD_LATENT_AUTOMATION_COMMAND(FReadDive(Test, WatchRise));
 }
 #endif

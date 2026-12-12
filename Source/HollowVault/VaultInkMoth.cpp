@@ -24,16 +24,21 @@ AVaultInkMoth::AVaultInkMoth()
 	Life->RewardSource = TEXT("Registry.InkMoth");
 	auto Part = [this](const TCHAR* Name, const TCHAR* Path) {
 		auto* Mesh = CreateDefaultSubobject<UStaticMeshComponent>(Name);
-		Mesh->SetupAttachment(RootComponent);
 		Mesh->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, Path));
 		Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		return Mesh;
 	};
-	Part(TEXT("Body"), TEXT("/Game/Registry/MothBody.MothBody"));
-	WingL = Part(TEXT("Left forewing and hindwing"), TEXT("/Game/Registry/MothWing.MothWing"));
+	Body = Part(TEXT("Body"), TEXT("/Game/Registry/Moth/Body.Body"));
+	Body->SetupAttachment(RootComponent);
+	WingL = Part(TEXT("Left forewing and hindwing"), TEXT("/Game/Registry/Moth/Wing.Wing"));
+	WingL->SetupAttachment(Body);
+	WingL->SetRelativeLocation({0, -6, 4});
 	WingL->SetRelativeScale3D({1, -1, 1});
-	WingR = Part(TEXT("Right forewing and hindwing"), TEXT("/Game/Registry/MothWing.MothWing"));
-	Shadow = Part(TEXT("Ink shadow"), TEXT("/Game/Registry/DiveShadow.DiveShadow"));
+	WingR = Part(TEXT("Right forewing and hindwing"), TEXT("/Game/Registry/Moth/Wing.Wing"));
+	WingR->SetupAttachment(Body);
+	WingR->SetRelativeLocation({0, 6, 4});
+	Shadow = Part(TEXT("Ink shadow"), TEXT("/Game/Registry/Moth/Shadow.Shadow"));
+	Shadow->SetupAttachment(RootComponent);
 	Shadow->ComponentTags.Add(TEXT("DiveShadow"));
 	Shadow->SetAbsolute(true, true, true);
 	Shadow->SetCastShadow(false);
@@ -51,17 +56,19 @@ void AVaultInkMoth::BeginPlay()
 	Life->OnCheckpointRestore.AddUObject(this, &AVaultInkMoth::Restore);
 	Restore(Life->Health);
 }
-void AVaultInkMoth::Fold(float Angle)
+void AVaultInkMoth::Pose(float Fold, float Pitch)
 {
-	WingL->SetRelativeRotation(FRotator(0, 0, Angle));
-	WingR->SetRelativeRotation(FRotator(0, 0, -Angle));
+	// Pitch only the fitted figure. The aim box stays level throughout the dive.
+	Body->SetRelativeRotation(FRotator(Pitch, 0, 0));
+	WingL->SetRelativeRotation(FRotator(0, 0, Fold));
+	WingR->SetRelativeRotation(FRotator(0, 0, -Fold));
 }
 void AVaultInkMoth::Restore(int32 Health)
 {
 	Flight = EFlight::Roost;
 	Age = Beat = 0;
 	SetActorLocationAndRotation(Home, FRotator(0, 90, 0));
-	Fold(32);
+	Pose(72, -12);
 	Shadow->SetVisibility(false);
 	SetActorHiddenInGame(Health <= 0);
 	SetActorEnableCollision(Health > 0);
@@ -89,30 +96,37 @@ void AVaultInkMoth::Tick(float Delta)
 	Beat += Delta;
 	switch (Flight)
 	{
-	case EFlight::Roost:
-		Fold(22 + 16 * FMath::Sin(Beat * 12));
+	case EFlight::Roost: {
+		const float Open = FMath::SmoothStep(.58f, 1.28f, Age);
+		Pose(72 - 48 * Open + 4 * FMath::Sin(Age * 11), -12 + 18 * Open);
 		if (Age < 1.4f)
 			return;
 		Landing = {Player.X, Player.Y, 26};
 		SetActorRotation(FRotator(0, (Landing - Home).Rotation().Yaw, 0));
 		Shadow->SetWorldLocationAndRotation(FVector(Player.X, Player.Y, 1.5), GetActorRotation());
-		Shadow->SetWorldScale3D(FVector(1.65, 1.65, 1));
+		Shadow->SetWorldScale3D(FVector(1.1, 1.1, 1));
 		Shadow->SetVisibility(true);
 		UGameplayStatics::PlaySoundAtLocation(this, Wingbeat, Landing);
 		Flight = EFlight::Mark;
 		break;
-	case EFlight::Mark:
-		Fold(38 + 27 * FMath::Sin(Beat * 28));
-		Shadow->SetWorldScale3D(FVector(1.65 + Age * .32, 1.65 + Age * .32, 1));
+	}
+	case EFlight::Mark: {
+		const float Stroke = FMath::Sin(Age * (15 + 6 * Age) - .5f);
+		const float Brace = FMath::SmoothStep(1.25f, 1.45f, Age);
+		Pose(FMath::Lerp(34 + 29 * Stroke, 72.f, Brace), 6 - 3 * Stroke - 24 * Brace);
+		const float Spread = 1.1f + .18f * Age;
+		Shadow->SetWorldScale3D(FVector(Spread, Spread, 1));
 		if (Age < 1.45f)
 			return;
 		UGameplayStatics::PlaySoundAtLocation(this, Swoop, GetActorLocation(), .8f, 1.45f);
 		Flight = EFlight::Dive;
 		break;
+	}
 	case EFlight::Dive: {
 		const float T = FMath::Min(1.f, Age / .42f);
 		SetActorLocation(FMath::Lerp(Home, Landing, T * T));
-		Fold(72);
+		const float Flare = FMath::SmoothStep(.74f, 1.f, T);
+		Pose(72 - 75 * Flare, (-18 - 19 * FMath::Sin(PI * T)) * (1 - Flare));
 		if (T < 1)
 			return;
 		Shadow->SetVisibility(false);
@@ -122,19 +136,19 @@ void AVaultInkMoth::Tick(float Delta)
 			Hero->ReceiveImpact(24);
 		}
 		UGameplayStatics::PlaySoundAtLocation(this, Thud, Landing, .55f, 1.4f);
-		Fold(8);
 		Flight = EFlight::Landed;
 		break;
 	}
 	case EFlight::Landed:
-		Fold(8 + 3 * FMath::Sin(Beat * 4));
+		Pose(7 + 3 * FMath::Sin(Beat * 4) - 10 * FMath::Exp(-Age * 8) * FMath::Cos(Age * 24), 0);
 		if (Age < 2.2f)
 			return;
 		Flight = EFlight::Rise;
 		break;
 	case EFlight::Rise: {
 		const float T = FMath::Min(1.f, Age / .8f);
-		Fold(28 + 27 * FMath::Sin(Beat * 23));
+		const float Close = FMath::SmoothStep(.75f, 1.f, T);
+		Pose(FMath::Lerp(31 - 27 * FMath::Cos(Age * 23), 72.f, Close), -12 * Close);
 		SetActorLocation(FMath::Lerp(Landing, Home, T));
 		if (T < 1)
 			return;
