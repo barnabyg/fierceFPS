@@ -22,9 +22,9 @@ public:
 		auto* World = GEngine->GetCurrentPlayWorld();
 		auto* Player = World ? World->GetFirstPlayerController() : nullptr;
 		auto* HUD = Player ? Cast<AVaultHUD>(Player->GetHUD()) : nullptr;
-		if (!HUD || !Player->GetPawn())
+		if (!HUD || !Player->GetPawn() || World->GetRealTimeSeconds() > 180)
 		{
-			Test.AddError(TEXT("No playable HUD"));
+			Test.AddError(TEXT("Missing HUD or stalled resource drill"));
 			return true;
 		}
 		if (World->GetTimeSeconds() < Next)
@@ -131,13 +131,95 @@ public:
 			              Bars.Health == 100 && Page.Body.Contains(TEXT("empty")));
 			Tap(EKeys::Escape);
 			break;
-		case 17:
+		case 17: {
+			// Return to the camp table and take Sunbrand after using the last tonic.
+			const FVector Offset = FVector(610, -105, 0) - Player->GetPawn()->GetActorLocation();
+			if (Offset.Size2D() > 12)
+			{
+				Player->SetControlRotation(Offset.GetSafeNormal2D().Rotation());
+				Key(EKeys::W, true);
+				Next = 0;
+				--Stage;
+				break;
+			}
+			Key(EKeys::W, false);
+			FVector Eye;
+			FRotator Look;
+			Player->GetPlayerViewPoint(Eye, Look);
+			Player->SetControlRotation((FVector(610, -254, 80) - Eye).Rotation());
+			break;
+		}
 		case 18:
+			if (!Test.TestEqual(TEXT("A weapon for the resource drill"), HUD->InteractionPrompt(),
+			                    FString(TEXT("[E] Take Sunbrand"))))
+				return true;
+			Tap(EKeys::E);
+			break;
 		case 19:
+			Tap(EKeys::R);
+			Next += 1;
+			break;
 		case 20:
+			Tap(EKeys::RightMouseButton);
 			Tap(EKeys::H);
 			break;
 		case 21:
+			Test.TestTrue(TEXT("A blow on the press frame costs fifteen stamina and no health"),
+			              Bars.Health == 100 && Bars.Stamina == 85 && HUD->CombatPrompt() == TEXT("Blocked"));
+			Key(EKeys::RightMouseButton, true);
+			Tap(EKeys::H);
+			Next += .22;
+			break;
+		case 22:
+			Test.TestTrue(TEXT("A second blow lands and a recovery press does not queue"),
+			              Bars.Health == 70 && Bars.Stamina == 85 && HUD->CombatPrompt() == TEXT("Wounded"));
+			Key(EKeys::RightMouseButton, false);
+			Next += 1.5;
+			break;
+		case 23:
+			Tap(EKeys::RightMouseButton);
+			Next += .15 - World->GetDeltaSeconds();
+			break;
+		case 24:
+			Tap(EKeys::H);
+			Next += 2;
+			break;
+		case 25:
+			Test.TestEqual(TEXT("Last frame before expiry is protected"), Bars.Health, 70);
+			Key(EKeys::RightMouseButton, true);
+			Next += .15;
+			break;
+		case 26:
+			Tap(EKeys::H);
+			break;
+		case 27:
+			Test.TestTrue(TEXT("Holding to expiry costs health, no stamina"),
+			              Bars.Health == 40 && Bars.Stamina == 100 &&
+			                  HUD->CombatPrompt() == TEXT("Too early"));
+			Key(EKeys::RightMouseButton, false);
+			Player->SetControlRotation(FRotator(30, 180, 0));
+			break;
+		case 28:
+		case 29:
+		case 30:
+		case 31:
+		case 32:
+			Tap(EKeys::LeftMouseButton);
+			Next += .35;
+			break;
+		case 33:
+			Test.TestTrue(TEXT("Practice cuts exhaust the player"), Bars.bExhausted && Bars.Stamina == 0);
+			Tap(EKeys::RightMouseButton);
+			Tap(EKeys::H);
+			Next = 0;
+			break;
+		case 34:
+			Test.TestTrue(TEXT("Exhaustion allows full damage and is distinct from a timing miss"),
+			              Bars.Health == 10 && Bars.Stamina == 0 &&
+			                  HUD->CombatPrompt() == TEXT("Guard exhausted"));
+			Tap(EKeys::H);
+			break;
+		case 35:
 			Test.TestEqual(TEXT("Health bottoms out"), Bars.Health, 0);
 			Test.TestEqual(TEXT("Defeat replaces prompt"), HUD->InteractionPrompt(),
 			               FString(TEXT("You have fallen")));

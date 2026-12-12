@@ -29,12 +29,14 @@ void AVaultCharacter::CancelCombat()
 	Windup = GuardPose = NoticeTime = 0;
 	GuardImpact = 0;
 	bNextBackhand = false;
-	bBlocking = false;
+	// Interrupting an attempt cannot bring the next eligible press forward.
+	GuardUntil = 0;
+	bGuardExpired = false;
 }
 void AVaultCharacter::StartCharge()
 {
 	const auto* Item = Inventory->ReadyItem();
-	if (!HasMenu() && !IsDefeated() && Item && Elapsed < 0 && !bBlocking)
+	if (!HasMenu() && !IsDefeated() && Item && Elapsed < 0 && GetWorld()->GetTimeSeconds() >= GuardUntil)
 	{
 		PowerTime = Item->ChargeTime;
 		Charge = 0;
@@ -63,42 +65,72 @@ void AVaultCharacter::Strike()
 }
 void AVaultCharacter::StartBlock()
 {
-	if (!HasMenu() && !IsDefeated() && Inventory->ReadyItem())
+	if (bGuardHeld)
+		return;
+	bGuardHeld = true;
+	const auto* Guard = Inventory->ReadyGuard();
+	const double Now = GetWorld()->GetTimeSeconds();
+	if (!HasMenu() && !IsDefeated() && Guard && Elapsed < 0 && Now >= RecoverUntil)
 	{
 		Charge = -1;
-		bBlocking = true;
-		if (Elapsed < 0)
-			Cue(Rush, 1.6f);
+		NoticeTime = 0;
+		bGuardExpired = false;
+		GuardUntil = Now + (Guard->bOffHand ? .45 : .30);
+		RecoverUntil = GuardUntil + .4;
+		Cue(Rush, 1.6f);
 	}
 }
 void AVaultCharacter::EndBlock()
 {
-	bBlocking = false;
+	bGuardHeld = false;
+}
+void AVaultCharacter::CheckGuardExpiry()
+{
+	// Foes can tick before the player. Always resolve at contact, regardless of tick order.
+	if (GuardUntil > 0 && GetWorld()->GetTimeSeconds() >= GuardUntil)
+	{
+		GuardUntil = 0;
+		bGuardExpired = true;
+		Cue(Rush, .72f);
+	}
 }
 void AVaultCharacter::ReceiveImpact(int32 Amount)
 {
 	if (Amount <= 0 || IsDefeated())
 		return;
-	const auto* Guard = Inventory->ReadyGuard();
+	CheckGuardExpiry();
+	const double Now = GetWorld()->GetTimeSeconds();
 	NoticeTime = .78f;
-	if (bBlocking && Elapsed < 0 && Guard && !IsExhausted() && TrySpendStamina(Guard->BlockCost))
+	if (GuardUntil > 0)
 	{
-		Notice = TEXT("Blocked");
-		GuardImpact = 1;
-		Cue(Chime);
-		return;
+		GuardUntil = 0;
+		RecoverUntil = Now + .4;
+		const auto* Guard = Inventory->ReadyGuard();
+		if (Guard && !IsExhausted() && TrySpendStamina(Guard->BlockCost))
+		{
+			Notice = TEXT("Blocked");
+			GuardImpact = 1;
+			Cue(Chime);
+			return;
+		}
+		Notice = TEXT("Guard exhausted");
+		Cue(Bruise, .65f);
 	}
-	Notice = bBlocking && Elapsed < 0 ? TEXT("Guard exhausted") : TEXT("Wounded");
-	Cue(Bruise);
+	else
+	{
+		Notice = bGuardExpired && Now < RecoverUntil ? TEXT("Too early") : TEXT("Wounded");
+		Cue(Bruise);
+	}
 	Hurt(Amount);
 }
 void AVaultCharacter::AdvanceCombat(float Delta)
 {
+	CheckGuardExpiry();
 	NoticeTime = FMath::Max(0.f, NoticeTime - Delta);
 	GuardImpact = FMath::Max(0.f, GuardImpact - Delta / .26f);
 	if (Charge >= 0)
 		Charge += Delta;
-	GuardPose = FMath::FInterpConstantTo(GuardPose, bBlocking && Elapsed < 0 ? 1.f : 0.f, Delta, 7.f);
+	GuardPose = FMath::FInterpConstantTo(GuardPose, GuardUntil > 0 ? 1.f : 0.f, Delta, 11.f);
 	Windup = FMath::FInterpTo(Windup, FMath::Clamp(Charge / PowerTime, 0.f, 1.f), Delta, 12.f);
 	if (Elapsed < 0)
 		return;
@@ -108,22 +140,20 @@ void AVaultCharacter::AdvanceCombat(float Delta)
 	if (Before < ImpactTime && Elapsed >= ImpactTime)
 		Contact();
 	if (Elapsed >= FinishTime)
-	{
 		Elapsed = -1;
-		if (bBlocking)
-			Cue(Rush, 1.6f);
-	}
 }
 FString AVaultCharacter::CombatPrompt() const
 {
 	if (NoticeTime > 0)
 		return Notice;
-	if (bBlocking && Elapsed < 0)
+	if (GetWorld()->GetTimeSeconds() < GuardUntil)
 	{
 		const auto* Guard = Inventory->ReadyGuard();
 		return Guard && !IsExhausted() && Stamina() >= Guard->BlockCost ? TEXT("Blocking")
-		                                                                : TEXT("Recover stamina");
+		                                                                : TEXT("Guard exhausted");
 	}
+	if (bGuardExpired && GetWorld()->GetTimeSeconds() < RecoverUntil)
+		return TEXT("Guard expired");
 	return Charge >= PowerTime ? TEXT("Power   Release") : TEXT("");
 }
 void AVaultCharacter::Contact()

@@ -52,6 +52,7 @@ public:
 	UPROPERTY(EditAnywhere)
 	float RetreatDistance = 600;
 	void BeginPlay() override;
+	float Downswing() const;
 	void Tick(float Delta) override;
 
 private:

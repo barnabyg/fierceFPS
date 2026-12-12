@@ -20,7 +20,9 @@ pwsh -File ./Scripts/Game.ps1 Play -ResourceRoom
    and interaction stop, and “You have fallen” appears. Relaunch to start over
    until checkpoint retry is available.
 
-Only the fixture grants the starting stack and binds H. In ordinary play,
+Only the fixture grants the starting stack and binds H. Each tap delivers a blockable 30-damage hit. Draw Sunbrand at the camp table, right click and tap H immediately. A catch costs 15 stamina. Tap H again during recovery to take the full hit.
+
+In ordinary play,
 collect the tonic at camp. Item definitions in `Config/DefaultGame.ini` set
 `Healing` per dose. Successful use removes one from the selected stack.
 

@@ -2,6 +2,7 @@
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
 #include "GameFramework/Actor.h"
+#include "VaultInteraction.h"
 #include "VaultVitality.generated.h"
 
 DECLARE_MULTICAST_DELEGATE_TwoParams(FVaultHit, int32, int32);
@@ -40,17 +41,19 @@ private:
 };
 
 UCLASS()
-class AVaultEffigy : public AActor
+class AVaultEffigy : public AActor, public IVaultInteraction
 {
 	GENERATED_BODY()
 public:
 	AVaultEffigy();
+	FVaultOffer Offer() const override;
+	void Use(APawn& User) override;
 	void BeginPlay() override;
 	void Tick(float Delta) override;
 
 private:
 	UPROPERTY()
 	TObjectPtr<class UPointLightComponent> Glow;
-	float Echo = 0;
+	double EchoAt = 0;
 	void Answer(int32 Remaining, int32 Stagger);
 };

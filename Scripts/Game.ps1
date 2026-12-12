@@ -118,6 +118,7 @@ try {
         Guardian     = @{ Capture = if ($CaptureGuardian) { '-CaptureGuardian' } }
         Keeper       = @{ Fixture = '-FrostKeeper' }
         Combat       = @{ Fixture = '-CombatRoom'; Capture = if ($CaptureCombat) { '-CaptureCombat' } }
+        Timing       = @{ Fixture = '-CombatRoom' }
         Resource     = @{ Fixture = '-ResourceRoom'; Capture = if ($CaptureResource) { '-CaptureResource' } }
         Inventory    = @{ Fixture = '-SampleBook'; Capture = if ($CaptureInventory) { '-CaptureInventory' } }
         Dialogue     = @{ Fixture = '-DialogueRoom'; Capture = if ($CaptureDialogue) { '-CaptureDialogue' } }

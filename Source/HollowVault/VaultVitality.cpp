@@ -4,6 +4,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "VaultCharacter.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/World.h"
 #include "Materials/MaterialInterface.h"
 #include "UObject/ConstructorHelpers.h"
 
@@ -60,27 +61,42 @@ void AVaultEffigy::BeginPlay()
 	Super::BeginPlay();
 	FindComponentByClass<UVaultVitality>()->OnHit.AddUObject(this, &AVaultEffigy::Answer);
 }
+FVaultOffer AVaultEffigy::Offer() const
+{
+	if (EchoAt > 0)
+		return {TEXT("Right click at the flash"), false};
+	return {TEXT("Call an echo   /   Right click at the flash"), true};
+}
+void AVaultEffigy::Use(APawn&)
+{
+	// Practice without wearing down the stone.
+	if (EchoAt <= 0)
+		EchoAt = GetWorld()->GetTimeSeconds() + .95;
+}
 void AVaultEffigy::Answer(int32 Remaining, int32)
 {
 	if (Remaining == 0)
 	{
-		Echo = 0;
+		EchoAt = 0;
 		Glow->SetIntensity(0);
 		SetActorEnableCollision(false);
 		SetActorScale3D({1, 1, .18});
 	}
-	else if (Echo <= 0)
-		Echo = .95f;
+	else if (EchoAt <= 0)
+		EchoAt = GetWorld()->GetTimeSeconds() + .95;
 }
 void AVaultEffigy::Tick(float Delta)
 {
 	Super::Tick(Delta);
-	if (Echo <= 0)
+	if (EchoAt <= 0)
 		return;
-	Echo -= Delta;
-	Glow->SetIntensity(Echo > 0 ? 500 + 1800 * (1 - Echo) : 220);
+	const double Echo = EchoAt - GetWorld()->GetTimeSeconds();
+	const bool Flash = Echo > 0 && Echo <= .26;
+	Glow->SetLightColor(Flash ? FLinearColor(1.f, .94f, .72f) : FLinearColor(1.f, .39f, .07f));
+	Glow->SetIntensity(Flash ? 5200 : Echo > 0 ? 500 + 1800 * (1 - Echo) : 220);
 	if (Echo <= 0)
 	{
+		EchoAt = 0;
 		auto* Hero = Cast<AVaultCharacter>(UGameplayStatics::GetPlayerCharacter(this, 0));
 		if (Hero && GetDistanceTo(Hero) < 300)
 			Hero->ReceiveImpact(20);

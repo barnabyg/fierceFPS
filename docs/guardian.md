@@ -16,7 +16,7 @@ Open the first gate with E. Match the [mural](puzzle.md) by turning the left sto
 
 1. Step into the aisle. The mask rises and the keeper calls and glides towards you. Pass down one side and try the far gate. It stays shut and explains why. When the keeper raises its arms, stand in front once to see health fall by 20.
 2. Retreat to the bridge landing. The keeper returns to its post. Go back for Sunbrand on the camp table. Press E to collect it, Tab to open the pack, select Sunbrand and press Enter to equip. Close the pack and press R to draw.
-3. Return, face the mask and hold the right mouse button through the rising call. A successful block spends stamina and preserves health. Release the button. Aim at the chest, hold left until the power prompt and release. The mask should recoil and the hit should leave 45 health.
+3. Return, face the mask and wait through the rising call. Right click as the hands start their downward sweep. A successful block spends stamina and preserves health. Aim at the chest, hold left until the power prompt and release. The mask should recoil and the hit should leave 45 health.
 4. Retreat again. The same wounded keeper should fall on the next power hit. Listen for the descending call and the gate sliding up. Cross into the [treasury](treasury.md), return and cross again. The gate stays open.
 
 ![The keeper approaches](keeper-Pursuit.jpg)

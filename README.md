@@ -29,8 +29,8 @@ Compare [all four speakers and seven creatures](docs/cast-review.md) in the Wind
 | Pack and conversation | Tab opens the pack. Up and Down select an item or a reply. Left and Right filter pack categories. E or Enter confirms. Esc backs out one screen. The pack leaves the world running. |
 | Drink | In Tab select Rowan tonic for health or Stamina draught for stamina. Press E or Enter. A full resource preserves the dose. |
 | Level increase | Open Tab and find the **Level up** row above the pack controls. Press 1 for health or 2 for stamina. Spending a point raises the chosen maximum by 10 and immediately fills that stat. Close the pack to save unspent points for later. |
-| Weapons | Take a weapon, equip it in Tab, then press R to draw or stow. Click left to strike, hold and release for a stronger strike, or hold right to block from any direction. |
-| Shield | Equip or unequip the round shield in Tab. It stays on the off hand when you switch weapons. With a weapon drawn, hold right mouse to guard. See the [armoury comparison](docs/armoury.md#compare-the-shield-and-weapon-block). |
+| Weapons | Take a weapon, equip it in Tab, then press R to draw or stow. Click left to strike, hold and release for a stronger strike, or right click just before impact to block one blow from any direction. A weapon guards for 300 ms and costs 15 stamina on success. |
+| Shield | Equip or unequip the round shield in Tab. It stays on the off hand when you switch weapons. With a weapon drawn, a right click guards for 450 ms and a catch costs 6 stamina. Allow 400 ms to recover before clicking again. See the [armoury comparison](docs/armoury.md#compare-the-shield-and-weapon-block). |
 | Foe health | Aim the centre dot at a foe within 20 m to see its name, health bar and current / maximum health at the top of the screen. |
 | Pause and retry | Esc in the world pauses and shows controls. Esc resumes. Q opens the quit prompt. Press Q again to end the run or Esc to return to pause. After defeat press Enter to retry. The checkpoint lasts only for this session. |
 

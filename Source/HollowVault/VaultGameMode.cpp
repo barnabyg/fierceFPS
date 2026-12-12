@@ -273,6 +273,8 @@ void AVaultGameMode::BuildAntechamber(bool WithVillage)
 	{
 		const FVector PracticeTable(70, -120, 0);
 		PlaceTable(PracticeTable);
+		PlaceTable({70, 120, 0});
+		Supply({TEXT("Practice.Shield"), TEXT("Shield"), 1}, {70, 120, 78});
 		Supply({TEXT("Practice.Sun"), TEXT("Sword"), 1}, PracticeTable + FVector(0, 17, 78));
 		Supply({TEXT("Practice.Dagger"), TEXT("Dagger"), 1}, PracticeTable + FVector(0, -17, 78));
 	}

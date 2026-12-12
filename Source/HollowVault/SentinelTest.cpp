@@ -1,5 +1,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 #include "VaultHUD.h"
+#include "VaultVitality.h"
+#include "VaultSentinel.h"
 #include "AudioMixerBlueprintLibrary.h"
 #include "VaultTestInput.h"
 #include "VaultWalk.h"
@@ -61,6 +63,11 @@ public:
 		auto Capture = [](const TCHAR* Name) {
 			if (FParse::Param(FCommandLine::Get(), TEXT("CaptureArmoury")))
 				FScreenshotRequest::RequestScreenshot(Name, false, false);
+		};
+		auto Swinging = [&]() {
+			const auto* Foe = HUD->FocusedFoe();
+			const auto* Sentinel = Foe ? Cast<AVaultSentinel>(Foe->GetOwner()) : nullptr;
+			return Sentinel && Sentinel->Downswing() > 0;
 		};
 		switch (Stage)
 		{
@@ -131,13 +138,14 @@ public:
 			break;
 		case 10:
 			// Stay outside mace reach. The deflected cut must bring the sentinel to us.
-			SendVaultKey(Player, EKeys::RightMouseButton, true);
+			if (!Swinging())
+				break;
+			Tap(EKeys::RightMouseButton);
 			++Stage;
 			break;
 		case 11:
 			if (HUD->CombatPrompt() == TEXT("Blocked"))
 			{
-				SendVaultKey(Player, EKeys::RightMouseButton, false);
 				Tap(EKeys::LeftMouseButton);
 				Next = Now + .32;
 				++Stage;
@@ -151,8 +159,7 @@ public:
 				Capture(TEXT("SentinelRecovery.png"));
 			if (++Openings < 3)
 			{
-				SendVaultKey(Player, EKeys::RightMouseButton, true);
-				Stage = 11;
+				Stage = 10;
 			}
 			else
 			{
@@ -383,7 +390,8 @@ public:
 			              Pack && Pack->Item == TEXT("Round shield") && Pack->MainHand == TEXT("Sunbrand") &&
 			                  Pack->OffHand == TEXT("Round shield") &&
 			                  Pack->Portrait.Contains(TEXT("RoundShield")) &&
-			                  Pack->Action == TEXT("Unequip"));
+			                  Pack->Action == TEXT("Unequip") && Pack->Attribute.Contains(TEXT("450 ms")) &&
+			                  Pack->Comparison.Contains(TEXT("300 ms")));
 			Capture(TEXT("RoundShieldPack.png"));
 			Next = Now + .18;
 			++Stage;
@@ -441,8 +449,10 @@ public:
 			if (Walk(5505, 1760))
 			{
 				Aim({5640, 1760, 145});
-				SendVaultKey(Player, EKeys::RightMouseButton, true);
-				Next = Now + .3;
+				if (!Swinging())
+					break;
+				Tap(EKeys::RightMouseButton);
+				Next = Now + .15;
 				++Stage;
 			}
 			break;
@@ -467,7 +477,6 @@ public:
 			++Stage;
 			break;
 		case 65:
-			SendVaultKey(Player, EKeys::RightMouseButton, false);
 			Tap(EKeys::Tab);
 			++Stage;
 			break;
@@ -484,6 +493,9 @@ public:
 			break;
 		}
 		case 68:
+			if (!Swinging())
+				break;
+			// Hold through the remaining blows, defeat and retry.
 			SendVaultKey(Player, EKeys::RightMouseButton, true);
 			++Stage;
 			break;
@@ -493,7 +505,6 @@ public:
 			Test.TestEqual(TEXT("Sunbrand alone stops the same mace for fifteen stamina"),
 			               HUD->Resources().Stamina, 85.f);
 			Test.TestEqual(TEXT("The weapon block still guards health"), HUD->Resources().Health, 100);
-			SendVaultKey(Player, EKeys::RightMouseButton, false);
 			++Stage;
 			break;
 		case 70:
@@ -506,6 +517,9 @@ public:
 			++Stage;
 			break;
 		case 71:
+			Test.TestEqual(TEXT("Retry leaves no active guard or stale block"), HUD->CombatPrompt(),
+			               FString(TEXT("Checkpoint restored")));
+			SendVaultKey(Player, EKeys::RightMouseButton, false);
 			Tap(EKeys::Tab);
 			++Stage;
 			break;

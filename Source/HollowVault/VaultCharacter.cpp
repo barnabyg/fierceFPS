@@ -106,7 +106,7 @@ bool AVaultCharacter::RestoreStamina(int32 Amount)
 void AVaultCharacter::FixtureDamage()
 {
 	if (!HasMenu())
-		Hurt(30);
+		ReceiveImpact(30);
 }
 void AVaultCharacter::Hurt(int32 Amount)
 {
@@ -299,7 +299,7 @@ FVaultPage AVaultCharacter::MenuPage() const
 	Page.Combat = {{TEXT("R"), TEXT("Draw or stow weapon")},
 	               {TEXT("Left click"), TEXT("Strike")},
 	               {TEXT("Hold left, release"), TEXT("Power strike")},
-	               {TEXT("Hold right mouse"), TEXT("Block from any direction")}};
+	               {TEXT("Right click"), TEXT("Block just before impact")}};
 	Page.Help = {{TEXT("Esc"), TEXT("Resume")}, {TEXT("Q"), TEXT("Quit game")}};
 	return Page;
 }

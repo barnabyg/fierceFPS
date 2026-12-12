@@ -14,6 +14,7 @@
 #include "VaultHound.h"
 #include "VaultWisp.h"
 #include "VaultSentinel.h"
+#include "VaultKeeper.h"
 #include "EngineUtils.h"
 #include "VaultWalk.h"
 #include "VaultWalkSteps.h"
@@ -226,13 +227,13 @@ const FStep Victory[] = {{S::Pack},
                          {S::RememberLevel},
                          {S::Pack},
                          {S::X, 7750, TEXT(""), {}, TEXT("Keeper")},
-                         {S::Guard},
                          {S::Wait, .65},
                          {S::Capture, 0, TEXT("Awake.png")},
                          {S::Wait, 1.25},
                          {S::Capture, 0, TEXT("Pursuit.png")},
                          {S::Wait, 1.6},
                          {S::Capture, 0, TEXT("Warning.png")},
+                         {S::Guard},
                          {S::BlockedHit},
                          {S::Power},
                          {S::Wait, .55},
@@ -378,9 +379,7 @@ public:
 			if (HUD->CombatPrompt() == Enemy + TEXT("   Hit   0 health"))
 			{
 				Key(EKeys::W, false);
-				Key(EKeys::RightMouseButton, false);
 				Player->SetControlRotation(FRotator::ZeroRotator);
-				bGuarding = false;
 				Opponent.Reset();
 				FightDeadline = 0;
 				break;
@@ -406,7 +405,6 @@ public:
 			if (!Opponent.IsValid() || World->TimeSeconds > FightDeadline)
 			{
 				Key(EKeys::W, false);
-				Key(EKeys::RightMouseButton, false);
 				Test.AddError(FString::Printf(TEXT("Unable to defeat %s at %s: %s"), *Enemy, *Eye.ToString(),
 				                              *HUD->CombatPrompt()));
 				return true;
@@ -426,15 +424,14 @@ public:
 			}
 			const bool Parry = Opponent->IsA<AVaultSentinel>();
 			const bool Opening = !Parry || HUD->CombatPrompt() == TEXT("Blocked");
-			if (Parry && !bGuarding && World->TimeSeconds >= SwingAt)
+			if (Parry && World->TimeSeconds >= SwingAt &&
+			    CastChecked<AVaultSentinel>(Opponent.Get())->Downswing() > 0)
 			{
-				Key(EKeys::RightMouseButton, true);
-				bGuarding = true;
+				Tap(EKeys::RightMouseButton);
+				SwingAt = World->TimeSeconds + .27;
 			}
 			if (Opening && Distance < 170 && World->TimeSeconds >= SwingAt)
 			{
-				Key(EKeys::RightMouseButton, false);
-				bGuarding = false;
 				Tap(EKeys::LeftMouseButton);
 				SwingAt = World->TimeSeconds + .51;
 			}
@@ -785,12 +782,26 @@ public:
 			if (Frost)
 				Player->SetControlRotation(FRotator(0, 180, 0));
 			Health = HUD->Resources().Health;
-			Key(EKeys::RightMouseButton, true);
 			Deadline = World->TimeSeconds + 12;
+			Next = 0;
 			break;
 		case S::BlockedHit:
 			if (!HUD->CombatPrompt().Contains(TEXT("Blocked")) && World->TimeSeconds < Deadline)
 			{
+				if (!bPressedGuard)
+				{
+					auto Watch = [&](auto* Enemy) {
+						if (Enemy->Downswing() > 0 && FVector::Dist2D(Enemy->GetActorLocation(), Eye) < 200)
+						{
+							Tap(EKeys::RightMouseButton);
+							bPressedGuard = true;
+						}
+					};
+					for (TActorIterator<AVaultKeeper> It(World); It; ++It)
+						Watch(*It);
+					for (TActorIterator<AVaultSentinel> It(World); It; ++It)
+						Watch(*It);
+				}
 				Next = 0;
 				return false;
 			}
@@ -801,7 +812,7 @@ public:
 				               HUD->Resources().Stamina, static_cast<float>(100 - Step.Value));
 			if (FParse::Param(FCommandLine::Get(), TEXT("CaptureGuardian")))
 				FScreenshotRequest::RequestScreenshot(TEXT("Guard.png"), false, false);
-			Key(EKeys::RightMouseButton, false);
+			bPressedGuard = false;
 			if (Frost)
 				Player->SetControlRotation(FRotator::ZeroRotator);
 			break;
@@ -871,9 +882,9 @@ public:
 			Test.TestTrue(
 			    TEXT("Pause identifies draw and stow for all three main hands"),
 			    HUD->MenuPage().Combat.Contains(FVaultBinding{TEXT("R"), TEXT("Draw or stow weapon")}));
-			Test.TestTrue(TEXT("Controls describe blocking from any direction"),
+			Test.TestTrue(TEXT("Controls describe a timed tap"),
 			              HUD->MenuPage().Combat.Contains(
-			                  FVaultBinding{TEXT("Hold right mouse"), TEXT("Block from any direction")}));
+			                  FVaultBinding{TEXT("Right click"), TEXT("Block just before impact")}));
 			if (*Step.Text)
 				Test.TestTrue(TEXT("Pause gives directions from the village"),
 				              HUD->MenuPage().Body.Contains(Step.Text));
@@ -963,7 +974,7 @@ private:
 	bool bCheckingQuit = false, bTestedQuit = false;
 	bool bTriedInput = false;
 	bool bCanLevel = false;
-	bool bGuarding = false;
+	bool bPressedGuard = false;
 	bool bCapturedApproach = false;
 	int32 Health = 0;
 	float Energy = 0;
