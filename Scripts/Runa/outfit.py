@@ -1,10 +1,10 @@
 """Timber seat and layers of the seated traveller's costume."""
 
-import bpy
 from mathutils import Vector
 import numpy as np
 from math import cos, exp, sin, tau
 from Runa.body import blend, seated_elbow, seated_knee
+from Runa.textures import save_rgb, wrapped_noise
 
 
 def build(part):
@@ -657,27 +657,7 @@ def weave(part, wear=0.8):
     """Bake seamless colour, DX tangent normals and roughness per 18 cm swatch."""
     size = 512
     v, u = np.indices((size, size)) / size
-    rng = np.random.default_rng(63)
-
-    def noise(cells, height=None):
-        # Interpolate wrapped dye pools so the weave tiles across large panels.
-        grid = rng.standard_normal((height or cells, cells))
-        x, y = u * cells, v * len(grid)
-        i, j = x.astype(int), y.astype(int)
-        a, b = x - i, y - j
-        right = (i + 1) % cells
-        below = (j + 1) % len(grid)
-        return (1 - b) * ((1 - a) * grid[j, i] + a * grid[j, right]) + b * (
-            (1 - a) * grid[below, i] + a * grid[below, right]
-        )
-
-    def save(label, r, g, b):
-        image = bpy.data.images.new(label, size, size, is_data=True)
-        pixels = np.stack((r, g, b, np.ones_like(u)), axis=-1).astype("float32")
-        image.pixels.foreach_set(pixels.clip(0, 1).ravel())
-        image.filepath_raw = str(part.output / (label + ".png"))
-        image.file_format = "PNG"
-        image.save()
+    noise = wrapped_noise(u, v, 63)
 
     def swatch(label, color, relief, roughness, metal=0):
         def slope(axis):
@@ -685,12 +665,10 @@ def weave(part, wear=0.8):
 
         x, y = slope(1), -slope(0)
         k = 0.5 / np.sqrt(1 + x * x + y * y)
-        save(
-            label + "Dye",
-            *(color.transpose(2, 0, 1) if color.ndim == 3 else (color, color, color)),
-        )
-        save(label + "Normal", 0.5 + x * k, 0.5 + y * k, 0.5 + k)
-        save(label + "Roughness", roughness, roughness, roughness)
+        rgb = color.transpose(2, 0, 1) if color.ndim == 3 else (color, color, color)
+        save_rgb(part, label + "Dye", rgb)
+        save_rgb(part, label + "Normal", (0.5 + x * k, 0.5 + y * k, 0.5 + k))
+        save_rgb(part, label + "Roughness", (roughness, roughness, roughness))
         return part.material(
             label,
             label + "Roughness",

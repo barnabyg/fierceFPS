@@ -1,10 +1,10 @@
 """Wrist pose, finger skinning, cuffs and wound dressing."""
 
 from math import sin, cos, tau
-import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 from Runa.body import base, cm, hand_point, joint, skin_faces, weights
+from Runa.textures import save_rgb, wrapped_noise
 
 
 def grip(side):
@@ -209,25 +209,7 @@ def linen(part):
     """Bake a continuous stain across the overlapping turns, in arm coordinates."""
     size = 512
     v, u = (np.indices((size, size)) + 0.5) / size
-    rng = np.random.default_rng(62)
-
-    def noise(count):
-        field = rng.normal(size=(count, count))
-        x, y = u * count, v * count
-        i, j = x.astype(int), y.astype(int)
-        a, b = x - i, y - j
-        right, above = (i + 1) % count, (j + 1) % count
-        return (1 - b) * ((1 - a) * field[j, i] + a * field[j, right]) + b * (
-            (1 - a) * field[above, i] + a * field[above, right]
-        )
-
-    def save(name, rgb, data=True):
-        image = bpy.data.images.new(name, size, size, is_data=data)
-        pixels = np.stack((*rgb, np.ones_like(u)), axis=-1)
-        image.pixels.foreach_set(pixels.astype(np.float32).ravel())
-        image.filepath_raw = str(part.output / (name + ".png"))
-        image.file_format = "PNG"
-        image.save()
+    noise = wrapped_noise(u, v, 62)
 
     # Flax yarn with irregular spacing and alternating warp and weft.
     mottling, fibres, fuzz = noise(12), noise(76), noise(340)
@@ -239,7 +221,7 @@ def linen(part):
         + 0.034 * fuzz
     )
     dy, dx = np.gradient(relief)
-    save("LinenNormal", (0.5 - dx, 0.5 + dy, np.ones_like(u)))
+    save_rgb(part, "LinenNormal", (0.5 - dx, 0.5 + dy, np.ones_like(u)))
 
     # A dark centre, a rusty tide mark and smaller patches of seepage.
     x, y = 28 * v - 22, 31 * (u - 0.47)
@@ -260,7 +242,8 @@ def linen(part):
     stain = np.clip(2.7 - 1.95 * distance, 0, 1)
     dark = np.clip(1.45 - 1.4 * distance, 0, 1)
     dye = 0.89 + relief + 0.048 * mottling + 0.07 * fibres
-    save(
+    save_rgb(
+        part,
         "Linen",
         [
             np.clip(dye * ((1 - stain) * flax + stain * rust * (1 - 0.54 * dark)), 0, 1)
@@ -269,7 +252,7 @@ def linen(part):
         False,
     )
     rough = 0.85 - 0.21 * dark + 0.048 * fibres + 0.24 * relief
-    save("LinenRoughness", (rough, rough, rough))
+    save_rgb(part, "LinenRoughness", (rough, rough, rough))
     return part.material(
         "Bandage", "LinenRoughness", texture="Linen", normal="LinenNormal"
     )

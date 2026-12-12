@@ -7,6 +7,7 @@ import bpy
 import numpy as np
 from mathutils import Vector
 from Runa.body import base, blend, face, skin_faces, source, weights, obj
+from Runa.textures import save
 
 
 def proxy(name):
@@ -42,15 +43,6 @@ def load(name):
     rgba = np.empty((image.size[1], image.size[0], 4), dtype=np.float32)
     image.pixels.foreach_get(rgba.ravel())
     return rgba
-
-
-def save(part, name, rgba, data=False):
-    h, w = rgba.shape[:2]
-    image = bpy.data.images.new(name, w, h, alpha=True, is_data=data)
-    image.pixels.foreach_set(np.clip(rgba, 0, 1).astype(np.float32).ravel())
-    image.filepath_raw = str(part.output / (name + ".png"))
-    image.file_format = "PNG"
-    image.save()
 
 
 def complexion(part):
