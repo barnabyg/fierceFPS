@@ -2,6 +2,7 @@
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "VaultFrameTimes.h"
+#include "VaultTake.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "VaultTestInput.h"
@@ -224,7 +225,7 @@ const FStep CollectJournal[] = {{S::Use},     {S::Pack},      {S::NextItem}, {S:
 const FStep Victory[] = {{S::Pack},
                          {S::RememberLevel},
                          {S::Pack},
-                         {S::X, 7750},
+                         {S::X, 7750, TEXT(""), {}, TEXT("Keeper")},
                          {S::Guard},
                          {S::Wait, .65},
                          {S::Capture, 0, TEXT("Awake.png")},
@@ -285,6 +286,7 @@ public:
 			if (Position.X >= 5040 && Position.X <= 7400 && Position.Y < 700)
 				BridgeFrames.Sample(Stage);
 		}
+		Take.Sample(Player);
 		if (World->TimeSeconds < Next)
 			return false;
 		FVector Eye;
@@ -301,6 +303,8 @@ public:
 		};
 		const FStep& Step = Walk[Stage];
 		Next = World->TimeSeconds + .22;
+		if (Step.BeginTake && !Take.Recording())
+			Take.Begin(Step.BeginTake, 9);
 		switch (Step.Action)
 		{
 		case S::X:
@@ -431,9 +435,15 @@ public:
 			break;
 		case S::Use:
 			Use();
-			Next = World->TimeSeconds + .03;
+			Next = World->TimeSeconds + (bHoldGreeting ? 4.25 : .03);
+			bHoldGreeting = false;
 			break;
 		case S::Prompt:
+			if (Step.BeginTake && Take.Recording())
+			{
+				Next += 2;
+				bHoldGreeting = true;
+			}
 			if (!Test.TestEqual(*FString::Printf(TEXT("Prompt at step %d, eye %s"), Stage, *Eye.ToString()),
 			                    HUD->InteractionPrompt(), FString(Step.Text)))
 				return true;
@@ -639,6 +649,8 @@ public:
 			              HUD->MenuPage().Body.Contains(TEXT("left to right")));
 			break;
 		case S::Dismiss:
+			if (Take.Recording())
+				Next += 2.5;
 			Tap(EKeys::Escape);
 			break;
 		case S::Camp:
@@ -927,6 +939,8 @@ private:
 	TConstArrayView<FStep> Walk;
 	bool bProfileBridge;
 	FVaultFrameTimes BridgeFrames;
+	FVaultTake Take;
+	bool bHoldGreeting = false;
 	FKey Moving;
 	int32 LandingHealth = 100;
 	TWeakObjectPtr<AActor> Opponent;
@@ -1075,7 +1089,7 @@ bool FTollhouseTest::RunTest(const FString&)
 	                              {S::X, 4050},
 	                              {S::Y, -1600},
 	                              {S::AimAt, 0, TEXT(""), {4210, -1600, 100}},
-	                              {S::Prompt, 0, TEXT("[E] Talk to Mara")},
+	                              {S::Prompt, 0, TEXT("[E] Talk to Mara"), {}, TEXT("Mara")},
 	                              {S::Use},
 	                              {S::ReadText, 0, TEXT("twelve fares")},
 	                              {S::Use},
@@ -1152,7 +1166,7 @@ bool FChapelEncounterTest::RunTest(const FString&)
 	    {S::Wait, 5},
 	    {S::HealthAtCover},
 	    {S::X, 6150},
-	    {S::AimAt, 0, TEXT(""), {6150, 1100, 400}},
+	    {S::AimAt, 0, TEXT(""), {6150, 1100, 400}, TEXT("Wisp")},
 	    {S::RememberHealth},
 	    {S::Exposed},
 	    {S::Wait, 2.78},

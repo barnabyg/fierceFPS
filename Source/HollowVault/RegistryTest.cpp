@@ -35,7 +35,7 @@ void VaultWalk::QueueRegistry(FAutomationTestBase& Test)
 	                                  {S::View},
 	                                  {S::AimAt, 0, TEXT(""), {5180, -2370, 458}},
 	                                  {S::Capture, 0, TEXT("RegistryEdda.png")},
-	                                  {S::Prompt, 0, TEXT("[E] Talk to Edda")},
+	                                  {S::Prompt, 0, TEXT("[E] Talk to Edda"), {}, TEXT("Edda")},
 	                                  {S::Use},
 	                                  {S::ReadText, 0, TEXT("bell tender")},
 	                                  {S::Dismiss},

@@ -1,5 +1,6 @@
 #if WITH_DEV_AUTOMATION_TESTS
 #include "VaultWalk.h"
+#include "VaultTake.h"
 #include "VaultHUD.h"
 #include "VaultFrameTimes.h"
 #include "VaultTestInput.h"
@@ -25,6 +26,7 @@ public:
 			Test.AddError(TEXT("Missing player at the intake"));
 			return true;
 		}
+		Take.Sample(Player);
 		Frames.Sample(Step);
 		const double Now = World->GetTimeSeconds();
 		if (Start < 0)
@@ -54,6 +56,7 @@ public:
 		switch (Step)
 		{
 		case 0:
+			Take.Begin(TEXT("Crab"), 6);
 			Health = HUD->Resources().Health;
 			Aim();
 			SendVaultKey(Player, EKeys::W, true);
@@ -109,6 +112,7 @@ public:
 	}
 
 private:
+	FVaultTake Take;
 	FAutomationTestBase& Test;
 	FVaultFrameTimes Frames;
 	int32 Step = 0, Health = 0;

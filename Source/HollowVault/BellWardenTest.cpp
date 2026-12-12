@@ -1,5 +1,6 @@
 #if WITH_DEV_AUTOMATION_TESTS
 #include "VaultWalk.h"
+#include "VaultTake.h"
 #include "VaultFrameTimes.h"
 #include "VaultHUD.h"
 #include "VaultTestInput.h"
@@ -32,6 +33,7 @@ public:
 		FVector Eye;
 		FRotator Aim;
 		PC->GetPlayerViewPoint(Eye, Aim);
+		Take.Sample(PC);
 		Frames.Sample(Stage);
 		if (Start < 0)
 		{
@@ -39,6 +41,7 @@ public:
 			    !Test.TestEqual(TEXT("Profile viewport is native 2560 by 1440"),
 			                    GEngine->GameViewport->Viewport->GetSizeXY(), FIntPoint(2560, 1440)))
 				return true;
+			Take.Begin(TEXT("Warden"), 16);
 			Start = Now;
 			Health = HUD->Resources().Health;
 			for (TActorIterator<AActor> Actor(World); Actor; ++Actor)
@@ -101,6 +104,13 @@ public:
 				return false;
 			break;
 		case 4:
+			// Wait in the open for a second peal so the pier no longer hides the lift and recovery.
+			if (Take.Recording() && Eye.X > 5530 && Now - Start < 15)
+			{
+				SendVaultKey(PC, EKeys::W, false);
+				PC->SetControlRotation((Body - Eye).Rotation());
+				return false;
+			}
 			if (!bPortrait && Eye.X > 5530 && FParse::Param(FCommandLine::Get(), TEXT("CaptureBelfry")))
 			{
 				PC->SetControlRotation((Body + FVector(0, 0, 20) - Eye).Rotation());
@@ -144,6 +154,7 @@ public:
 	}
 
 private:
+	FVaultTake Take;
 	FAutomationTestBase& Test;
 	FVaultFrameTimes Frames;
 	TWeakObjectPtr<AActor> Warden;

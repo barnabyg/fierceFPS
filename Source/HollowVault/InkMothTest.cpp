@@ -1,5 +1,6 @@
 #if WITH_DEV_AUTOMATION_TESTS
 #include "VaultWalk.h"
+#include "VaultTake.h"
 #include "VaultHUD.h"
 #include "VaultFrameTimes.h"
 #include "VaultTestInput.h"
@@ -29,6 +30,7 @@ public:
 			Test.AddError(TEXT("Registry player or HUD missing"));
 			return true;
 		}
+		Take.Sample(PC);
 		Frames.Sample(Stage);
 		const double Now = World->GetTimeSeconds();
 		FVector Eye;
@@ -40,6 +42,7 @@ public:
 			    !Test.TestEqual(TEXT("Profile viewport is native 2560 by 1440"),
 			                    GEngine->GameViewport->Viewport->GetSizeXY(), FIntPoint(2560, 1440)))
 				return true;
+			Take.Begin(TEXT("Moth"), 6);
 			Start = Now;
 			Health = HUD->Resources().Health;
 			for (TActorIterator<AActor> It(World); It; ++It)
@@ -90,8 +93,12 @@ public:
 			                       FVector::Dist2D(Shadow->GetComponentLocation(), Mark) < 3))
 				return true;
 			Capture(TEXT("InkShadow.png"));
+			if (Take.Recording())
+				LookUp = Now + .55;
 			break;
 		case 2:
+			if (Now < LookUp)
+				return false;
 			PC->SetControlRotation((Enemy - Eye).Rotation());
 			if (Shadow->IsVisible() || Enemy.Z > 65)
 				return false;
@@ -121,13 +128,14 @@ public:
 	}
 
 private:
+	FVaultTake Take;
 	FAutomationTestBase& Test;
 	FVaultFrameTimes Frames;
 	TWeakObjectPtr<AActor> Moth;
 	TWeakObjectPtr<UPrimitiveComponent> Shadow;
 	FVector Mark;
 	int32 Stage = 0, Health = 0;
-	double Start = -1, Swing = 0;
+	double Start = -1, Swing = 0, LookUp = 0;
 };
 } // namespace
 

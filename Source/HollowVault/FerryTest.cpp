@@ -98,7 +98,7 @@ void VaultWalk::QueueFerry(FAutomationTestBase& Test)
 	QueueSteps(Test, Drain);
 	static const FStep Wreck[] = {{S::X, 2250},
 	                              {S::AimAt, 0, TEXT(""), {2250, -3680, 18}},
-	                              {S::Prompt, 0, TEXT("[E] Talk to Tor")},
+	                              {S::Prompt, 0, TEXT("[E] Talk to Tor"), {}, TEXT("Tor")},
 	                              {S::Capture, 0, TEXT("FerryTor.png")},
 	                              {S::Use},
 	                              {S::ReadText, 0, TEXT("ferryman")},

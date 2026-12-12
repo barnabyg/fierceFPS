@@ -20,7 +20,7 @@ pwsh -File ./Scripts/Game.ps1 Package -Tests HollowVault.Route -Launch
 
 Allow time for the first build and shaders. Click the game window to capture the mouse. To play again, open `Saved/Package/Windows/HollowVault.exe` with its sibling directories intact. For quicker development runs use `pwsh -File ./Scripts/Game.ps1 Play`. Neither command requires opening the editor yourself.
 
-See [Runa at the fire](docs/runa-review.md) for the packaged review walk, paired camp views, continuous gameplay clip and character authoring notes.
+See [Runa at the fire](docs/runa-review.md) for the packaged review walk, paired camp views, continuous gameplay clip and character authoring notes. The [cast guide](docs/cast-guide.md) shows how to check the other speakers and seven creatures at gameplay distances.
 
 | Action | Controls |
 | --- | --- |

@@ -3,6 +3,7 @@
 #include "VaultFrameTimes.h"
 #include "VaultHound.h"
 #include "VaultWalk.h"
+#include "VaultTake.h"
 #include "VaultTestInput.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
@@ -32,10 +33,18 @@ public:
 			Test.AddError(TEXT("No playable HUD"));
 			return true;
 		}
+		Take.Sample(Player);
 		FrameTimes.Sample(Step);
 		const double Now = World->GetTimeSeconds();
 		if (Start < 0)
 			Start = Now;
+		if (Take.Recording() && Step == 5 && Hound.IsValid())
+		{
+			FVector View;
+			FRotator Rotation;
+			Player->GetPlayerViewPoint(View, Rotation);
+			Player->SetControlRotation((Hound->GetActorLocation() - View).Rotation());
+		}
 		if (Now < Next)
 			return false;
 		if (Now - Start > 25)
@@ -84,6 +93,7 @@ public:
 				Step = 2;
 				return false;
 			}
+			Take.Begin(TEXT("Hound"), 5);
 			Aim({3200, 0, 3});
 			Next = Now + .15;
 			break;
@@ -204,6 +214,7 @@ public:
 private:
 	FAutomationTestBase& Test;
 	FVaultFrameTimes FrameTimes;
+	FVaultTake Take;
 	bool bArrivedArmed;
 	bool bShortBlade;
 	TWeakObjectPtr<AActor> Hound;

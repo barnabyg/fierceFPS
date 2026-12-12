@@ -3,6 +3,8 @@ param(
     [ValidateSet('Play', 'Test', 'Package', 'Verify')] [string]$Action = 'Play',
     [string]$UE = (& "$PSScriptRoot/Get-UnrealRoot.ps1"),
     [string]$Tests = 'HollowVault',
+    [string]$CaptureCast,
+    [string]$FFmpeg = 'ffmpeg.exe',
     [switch]$CaptureHound,
     [switch]$CaptureRegistry,
     [switch]$CaptureBelfry,
@@ -46,6 +48,21 @@ if (@($ReviewVault, $ReviewAdventure, $Launch | Where-Object { $_ }).Count -gt 1
 }
 if (($ReviewVault -or $ReviewAdventure -or $Launch) -and $Action -ne 'Package') {
     throw 'Use review and launch switches with Package'
+}
+$subjects = @()
+if ($CaptureCast) {
+    if ($Action -notin 'Test', 'Package' -or $PSBoundParameters.ContainsKey('Tests')) {
+        throw 'Use -CaptureCast with Test or Package. It selects its own scenario.'
+    }
+    $FFmpeg = (Get-Command $FFmpeg -CommandType Application | Select-Object -First 1).Source
+    $cast = @{
+        Mara = 'Tollhouse'; Edda = 'Registry'; Tor = 'Ferry'
+        Hound = 'Hound'; Sentinel = 'Sentinel'; Warden = 'RelicBelfry'; Keeper = 'Guardian'
+        Crab = 'Crab'; Moth = 'Registry'; Wisp = 'Chapel'; Crossing = 'RelicBelfry'
+    }
+    if (!$cast.ContainsKey($CaptureCast)) { throw "Choose a cast member from $($cast.Keys -join ', ')" }
+    $Tests = "HollowVault.$($cast[$CaptureCast])"
+    $subjects = if ($CaptureCast -eq 'Crossing') { 'Keeper', 'Moth', 'Edda', 'Crab', 'Tor', 'Warden' } else { $CaptureCast }
 }
 $root = Split-Path $PSScriptRoot
 $project = "$root/HollowVault.uproject"
@@ -114,7 +131,15 @@ try {
         $fixture = @($cases[$scenario].Fixture | Where-Object { $_ })
         $capture = $cases[$scenario].Capture
         $report = "$logs/$([guid]::NewGuid())"
-        $render = if ($capture) {
+        $render = if ($CaptureCast) {
+            $takes = @{}
+            foreach ($subject in $subjects) {
+                $takes[$subject] = [guid]::NewGuid()
+                "-Cast$subject=$($takes[$subject])"
+            }
+            @('-RenderOffscreen', '-d3d12', '-windowed', '-ForceRes', '-ResX=1280', '-ResY=720')
+        }
+        elseif ($capture) {
             $size = if ($scenario -in 'Inventory', 'Cistern', 'Hound') { '-ForceRes', '-ResX=2560', '-ResY=1440' } else { '-ResX=1280', '-ResY=720' }
             @($capture, '-RenderOffscreen', '-windowed') + $size
         }
@@ -122,24 +147,41 @@ try {
         # Cooked builds omit the editor HTML report template. Require the named success event there.
         $export = if (!$packaged) { @("-ReportExportPath=$report") }
         # Record the offscreen mix in real time. Unreal otherwise mutes unfocused windows.
-        $timing = if ($capture -in '-CaptureCamp', '-CaptureCombat', '-CaptureArmoury') {
+        $timing = if (!$CaptureCast -and $capture -in '-CaptureCamp', '-CaptureCombat', '-CaptureArmoury') {
             @('-AudioMixer', '-ini:Engine:[Audio]:UnfocusedVolumeMultiplier=1.0')
         }
         else { @('-nosound', '-UseFixedTimeStep', '-FPS=60') }
+        $quality = if ($CaptureCast) { 'Scalability 3,r.ScreenPercentage 100,' }
         Invoke-Step $name $exe ($prefix + $export + $render + $fixture + $timing + @('-game', '-unattended', '-nosplash',
-                '-stdout', '-FullStdOutLogOutput', "-ExecCmds=Automation SetFilter Product;RunTests $filter",
+                '-stdout', '-FullStdOutLogOutput', "-ExecCmds=${quality}Automation SetFilter Product;RunTests $filter",
                 '-TestExit=Automation Test Queue Empty')) 30
         if ($packaged) {
             if (!(Select-String -Quiet -Path "$logs/$name.txt" -SimpleMatch "Result={Success} Name={$scenario} Path={$filter}")) {
                 throw "Packaged $scenario did not pass. See $logs/$name.txt"
             }
-            return
         }
-        $result = Get-Content "$report/index.json" -Raw | ConvertFrom-Json
-        if (!$result.succeeded -or $result.failed -or $result.notRun -or $result.succeededWithWarnings) {
-            throw "Incomplete or failed automation. See $report/index.json"
+        else {
+            $result = Get-Content "$report/index.json" -Raw | ConvertFrom-Json
+            if (!$result.succeeded -or $result.failed -or $result.notRun -or $result.succeededWithWarnings) {
+                throw "Incomplete or failed automation. See $report/index.json"
+            }
+            Write-Output "$($result.succeeded) tests passed"
         }
-        Write-Output "$($result.succeeded) tests passed"
+        foreach ($subject in $subjects) {
+            $base = if ($packaged) { "$root/Saved/Package/Windows/HollowVault/Saved/Screenshots/Windows" } else { "$root/Saved/Screenshots/WindowsEditor" }
+            $frames = "$base/Cast/$($takes[$subject])"
+            $records = @(Select-String -Path "$logs/$name.txt" -Pattern "CastFrame $subject (\d{4}) ")
+            if ($records.Count -lt 30) { throw "Missing $subject capture in $name" }
+            for ($index = 0; $index -lt $records.Count; $index++) {
+                $id = '{0:D4}' -f $index
+                if ($records[$index].Matches[0].Groups[1].Value -ne $id -or !(Test-Path "$frames/$id.png")) {
+                    throw "Incomplete take at frame $id in $frames"
+                }
+            }
+            Invoke-Step "Encode$subject" $FFmpeg @('-nostdin', '-y', '-v', 'error', '-xerror', '-framerate', '30',
+                '-i', "$frames/%04d.png", '-c:v', 'libx264', '-preset', 'slow', '-crf', '23', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', "$logs/$subject.mp4") 15
+            Write-Output "$($records.Count) frames in $frames and $logs/$subject.mp4"
+        }
     }
     $scenarios = $cases.Keys | Where-Object { "HollowVault.$_".StartsWith($Tests, [StringComparison]::OrdinalIgnoreCase) }
     if (!$scenarios) { throw "Unknown automation filter $Tests" }
