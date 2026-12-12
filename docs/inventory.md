@@ -20,7 +20,7 @@ From the repository root in PowerShell 7, launch the adventure with the [Windows
 pwsh -File ./Scripts/Game.ps1 Play
 ```
 
-Open the empty pack at camp. The purse shows 10 marks above the item details. Close and reopen it to check the balance. Take the Rowan tonic from the camp table and inspect it. Its appraisal reads **8 marks each** for any stack size.
+Open the empty pack on the village road. The purse shows 10 marks above the item details. Close and reopen it to check the balance. Walk through the square and down the barrow steps. Take the Rowan tonic from the camp table and inspect it. Its appraisal reads **8 marks each** for any stack size.
 
 Follow the mural through to the Bell Cistern. Just inside, the stone plinth on the left holds the Cistern dagger and a small bronze mooring cleat. Aim at the cleat and press E to take the **Salvaged ferry fitting**. Inspect both items in the pack. The fitting is worth 10 marks each and the dagger is worth 20. Collecting either leaves the purse at 10. The Stamina draught in the Root Chapel is worth 6 marks per dose.
 
@@ -50,7 +50,9 @@ Start a fresh game and skip the shop. Take the Field journal, Rowan tonic and Su
 
 Choose **Sell** at Halvar’s pan. Try the journal and equipped sword. Both stay protected. Highlight the fitting for a 5-mark offer. Back out with **Esc**, then reopen **Sell** and confirm the fitting. Expect 15 marks and no fitting. A spare item sells for half its appraisal rounded down. You can sell a spare copy while keeping the equipped one.
 
-Buy both provisions. Expect 1 mark, two tonic doses and one draught. Sell one tonic to bring the balance to 5 marks. Walk back down to the plinth. Both pickups should be gone. On the next visit to Halvar, the tonic should show one in stock and the draught should still be sold out.
+Buy both provisions. Expect 1 mark, two tonic doses and one draught. Sell one tonic to bring the balance to 5 marks. For the spare equipment check in `HollowVault.TradeSale`, equip the dagger in **Tab**. Sell the unequipped Sunbrand for 16 marks. Buy Halvar’s dagger for 20, then sell the spare for 10. You should have 11 marks and one dagger still equipped.
+
+Walk back down to the plinth. Both pickups should be gone. On the next visit to Halvar, expect one tonic, one dagger and no draught left in stock.
 
 ### Trade across a checkpoint
 

@@ -1,6 +1,6 @@
-# The Hollow Vault from camp to daylight
+# The Hollow Vault from Hollowmere to the well
 
-**Spoilers follow.** For a first visit use the [Windows launch command](../README.md) and the in-game controls. The original eight-room route targets a 25–35 minute first visit. The Tollhouse adds an optional stop at the Bell Cistern. The [expansion playtest](routes.md) tracks the two journeys, fresh-player observations and current packaged frame times.
+**Spoilers follow.** For a first visit use the [Windows launch command](../README.md#play-on-windows) and the in-game controls. See the [two main routes and both ferry branches](routes.md) or the [Hollowmere packaged review](hollowmere-review.md) for the expanded adventure. The 25–35 minute target applied to the earlier journey from camp to the outer gate.
 
 ## Walkthrough and recovery
 

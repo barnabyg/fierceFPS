@@ -10,7 +10,7 @@ Listen for birdsong over the wind on the road into town. The striped produce sta
 
 ## First-person views
 
-These images show the Windows Development package at the village art stage. These views predate the [finished shop](shop.md).
+See the [packaged walk with the finished shop and well](hollowmere-review.md). The earlier village art study below predates [Halvar’s shop](shop.md).
 
 | Village | Barrow |
 | --- | --- |
