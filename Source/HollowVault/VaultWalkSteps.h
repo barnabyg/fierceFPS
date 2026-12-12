@@ -8,6 +8,7 @@ namespace VaultWalk
 enum class EStep
 {
 	X,
+	ForwardToX,
 	JumpAtX,
 	Y,
 	Wait,
@@ -102,7 +103,9 @@ struct FStep
 };
 // Steps must outlive the latent command (use static storage).
 void QueueSteps(FAutomationTestBase& Test, TConstArrayView<FStep> Steps);
+// From camp, take the free tonic and Sunbrand, solve the mural and defeat the hound.
+void QueueCisternWithSupplies(FAutomationTestBase& Test);
 // From Hollowmere through the hound to the middle of the Tollhouse entrance aisle, facing +X.
-void QueueTollhouse(FAutomationTestBase& Test, bool bCollectTradeGoods = false);
+void QueueTollhouse(FAutomationTestBase& Test);
 } // namespace VaultWalk
 #endif

@@ -1,4 +1,6 @@
 #include "VaultVillageArt.h"
+#include "VaultDeparture.h"
+#include "Engine/World.h"
 #include "VaultStonework.h"
 #include "Components/AudioComponent.h"
 #include "Components/BoxComponent.h"
@@ -72,7 +74,7 @@ struct FEnvirons : FVaultStonework
 		SetPiece(TEXT("Bench"), {-2110, 400, 302}, -14, FVector::OneVector, true);
 		SetPiece(TEXT("Bench"), {-3700, -385, 300}, 3, FVector::OneVector, true);
 		Lantern({-3750, -390, 354});
-		SetPiece(TEXT("Well"), {-2650, 255, 302}, 0, FVector::OneVector, true);
+		Room.GetWorld()->SpawnActor<AVaultWell>(FVector(-2650, 255, 302), FRotator::ZeroRotator);
 		SetPiece(TEXT("Bucket"), {-2551, 209, 302}, -21, FVector(.87), false, TEXT("Camp"));
 		Drift({-2300, -280, 370}, 249);
 	}

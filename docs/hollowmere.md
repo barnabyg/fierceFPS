@@ -6,11 +6,11 @@ With the [Windows prerequisites](../README.md#play-on-windows), run this from th
 pwsh -File ./Scripts/Game.ps1 Package -Tests HollowVault.Camp -Launch
 ```
 
-Listen for birdsong over the wind on the road into town. The striped produce stands and shuttered houses have no interaction prompts. Follow the taller roofs to the right, walk between the cart and the well and cross towards the stairs. The shop site is opposite the market. Turn towards the bronze sun on the old stone wall. Pass under it and follow the lanterns down to Runa. The breeze should fade before the campfire. Walk back out and check that both the fire and the well remain visible as your eyes adjust. Follow the village edge to the last cottage, try to walk through the stone banks and return to the road.
+Listen for birdsong over the wind on the road into town. The striped produce stands and shuttered houses have no interaction prompts. Follow the taller roofs to the right, walk between the cart and the well and cross towards the stairs. Opposite the market, look for [Halvar’s shop](shop.md). Aim at the bronze pan on his counter to trade. Turn towards the bronze sun on the old stone wall. Pass under it and follow the lanterns down to Runa. The breeze should fade before the campfire. Walk back out and check that both the fire and the well remain visible as your eyes adjust. Follow the village edge to the last cottage, try to walk through the stone banks and return to the road.
 
 ## First-person views
 
-These images show the Windows Development package at the village art stage. The frontage is reserved for the separate shop ticket.
+These images show the Windows Development package at the village art stage. These views predate the [finished shop](shop.md).
 
 | Village | Barrow |
 | --- | --- |
@@ -20,7 +20,7 @@ These images show the Windows Development package at the village art stage. The 
 
 ## Verification
 
-The Camp controller scenario follows the flagged road in both directions, visits the fire, walks behind the well and past the stalls, reaches the cottage beyond the shop site and checks its collision before returning to the square. The route samples the village perimeter. It does not exhaustively test jumps or every angle of approach.
+The Camp controller scenario follows the flagged road in both directions, visits the fire, walks behind the well and past the stalls, reaches the cottage beyond the shop and checks its collision before returning to the square. The route samples the village perimeter. It does not exhaustively test jumps or every angle of approach.
 
 Repeat the [packaged review](camp.md#review-evidence) for screenshots and separate wall-clock timing runs with no screenshot readback. The three Hollowmere series include the outdoor portions of both walks, the descent and the climb. The 16.67 ms reference corresponds to 60 FPS.
 

@@ -5,6 +5,9 @@ namespace VaultWalk
 {
 // Fall to the first sentinel in the practice room and retry at its entrance.
 void QueueArmouryRetry(FAutomationTestBase& Test);
+// Visit Halvar from the village start or square. Return after dismissing his menu.
+void QueueEnterShop(FAutomationTestBase& Test);
+void QueueLeaveShop(FAutomationTestBase& Test);
 // Follow the road from Hollowmere down to the camp entrance.
 void QueueDescent(FAutomationTestBase& Test);
 // Descend from Hollowmere, visit Runa and return to the centre aisle.
@@ -39,7 +42,7 @@ void QueueRegistry(FAutomationTestBase& Test, bool WatchRise = false, bool bGuar
 void QueueVictory(FAutomationTestBase& Test);
 // Compare axe and dagger guard costs at the restored sparring checkpoint.
 void QueueGuardPairs(FAutomationTestBase& Test);
-// Walk through the adventure treasury and leave with the Namesake.
+// Take the double gate from the treasury and return the Namesake at the well.
 void QueueDeparture(FAutomationTestBase& Test, bool bRestored = false);
 } // namespace VaultWalk
 #endif

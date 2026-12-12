@@ -12,7 +12,7 @@ pwsh -File ./Scripts/Game.ps1 Play
 
 1. Talk to Runa by the fire. Check her raised eyes, teal hood and bandaged arm. Follow the [walk to the Tollhouse](tollhouse.md) and turn towards the shelves.
 2. Move around the short end of the counter and aim at the clerk in the pale cap. Press **E**. Expect her to look up, both hands on her knees and the replies to the left. Leave with **Esc**. Check the original aim, move and look around.
-3. Read the notched board out front. Speak to Mara again and expect her to mention twelve fares. At the **FARES** sign choose **Trade with Mara**. A Rowan tonic costs eight of the ten starting marks. Close and reopen the counter and check two marks remain and the tonic is sold out.
+3. Read the notched board out front. Speak to Mara again and expect her to mention twelve fares. Ask her where the names went. Look for signs to both places at the back of the hall.
 
 ## Compare the first fitting
 

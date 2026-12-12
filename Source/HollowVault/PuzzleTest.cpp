@@ -312,14 +312,16 @@ public:
 		switch (Step.Action)
 		{
 		case S::X:
+		case S::ForwardToX:
 		case S::JumpAtX:
 		case S::Y: {
 			const bool Forward = Step.Action != S::Y;
 			const double Distance = Step.Value - (Forward ? Eye.X : Eye.Y);
 			if (!Moving.IsValid())
 			{
-				Moving =
-				    Forward ? (Distance > 0 ? EKeys::W : EKeys::S) : (Distance > 0 ? EKeys::D : EKeys::A);
+				// Going through the treasury turns us west on the village road. Hold W across the transition.
+				Moving = Forward ? (Distance > 0 || Step.Action == S::ForwardToX ? EKeys::W : EKeys::S)
+				                 : (Distance > 0 ? EKeys::D : EKeys::A);
 				Deadline = World->TimeSeconds + 20;
 				Key(Moving, true);
 			}
@@ -1068,32 +1070,16 @@ void VaultWalk::QueueToCistern(FAutomationTestBase& Test)
 	QueueSteps(Test, In);
 	QueueSteps(Test, ToSeal);
 }
-void VaultWalk::QueueTollhouse(FAutomationTestBase& Test, bool bCollectTradeGoods)
+void VaultWalk::QueueCisternWithSupplies(FAutomationTestBase& Test)
 {
-	QueueGreeting(Test);
-	if (bCollectTradeGoods)
-	{
-		static const FStep Journal[] = {{S::X, 590}, {S::Y, -90},
-		                                {S::Camp},   {S::Prompt, 0, TEXT("[E] Take Field journal")},
-		                                {S::Use},    {S::View}};
-		QueueSteps(Test, Journal);
-	}
 	QueueSteps(Test, Supplies);
 	QueueApproach(Test);
 	QueueHound(Test);
-	if (bCollectTradeGoods)
-	{
-		static const FStep Salvage[] = {{S::Y, 0},
-		                                {S::X, 3200},
-		                                {S::AimAt, 0, TEXT(""), {3289, -80, 82}},
-		                                {S::Prompt, 0, TEXT("[E] Take Salvaged ferry fitting")},
-		                                {S::Use},
-		                                {S::AimAt, 0, TEXT(""), {3260, -95, 79}},
-		                                {S::Prompt, 0, TEXT("[E] Take Cistern dagger")},
-		                                {S::Use},
-		                                {S::View}};
-		QueueSteps(Test, Salvage);
-	}
+}
+void VaultWalk::QueueTollhouse(FAutomationTestBase& Test)
+{
+	QueueGreeting(Test);
+	QueueCisternWithSupplies(Test);
 	static const FStep Enter[] = {{S::Y, 0}, {S::X, 4000}, {S::Y, -1390}};
 	QueueSteps(Test, Enter);
 }
@@ -1203,6 +1189,10 @@ bool FTollhouseTest::RunTest(const FString&)
 	static const FStep Visit[] = {{S::Y, 0},
 	                              {S::X, 4000},
 	                              {S::Y, -1390},
+	                              {S::X, 4320},
+	                              {S::AimAt, 0, TEXT(""), {4320, -1490, 99}},
+	                              {S::Prompt},
+	                              {S::View},
 	                              {S::X, 4210},
 	                              {S::AimAt, 0, TEXT(""), {4210, -1490, 95}},
 	                              {S::Prompt, 0, TEXT("[E] Read boarding tally")},
@@ -1727,6 +1717,16 @@ bool FCheckpointTest::RunTest(const FString&)
 	                             {S::StillSafe, 0, TEXT("The square stays safe with the pack open")},
 	                             {S::Pack}};
 	VaultWalk::QueueSteps(*this, Rest);
+	// The cottage was closed when we entered the cistern. Leave it open after
+	// stopping the leaf with the explorer's shoulder on the way home.
+	static const FStep AtShop[] = {
+	    {S::View}, {S::Y, -546}, {S::Turn, -90}, {S::Prompt, 0, TEXT("[E] Open door")}};
+	static const FStep Obstruct[] = {{S::Use},     {S::Wait, 1.2}, {S::View},
+	                                 {S::Y, -705}, {S::Turn, -90}, {S::Prompt, 0, TEXT("[E] Close door")},
+	                                 {S::Use},     {S::Wait, 2.2}, {S::Prompt, 0, TEXT("[E] Close door")},
+	                                 {S::View},    {S::Y, -860},   {S::Y, 0}};
+	VaultWalk::QueueSteps(*this, AtShop);
+	VaultWalk::QueueSteps(*this, Obstruct);
 	VaultWalk::QueueToCistern(*this);
 	// Evade the original creatures, lift the bar, kill the bridge wisp, then fall to its guard.
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, OpenOverlook));
@@ -1750,6 +1750,7 @@ bool FCheckpointTest::RunTest(const FString&)
 	                                {S::Use}};
 	VaultWalk::QueueSteps(*this, Recover);
 	VaultWalk::QueueToSquare(*this);
+	VaultWalk::QueueSteps(*this, AtShop);
 	static const FStep Salvage[] = {{S::Pack},
 	                                {S::Purse, 0, TEXT("10 marks")},
 	                                {S::SelectItem, 0, TEXT("Salvaged ferry fitting")},

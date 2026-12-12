@@ -235,6 +235,15 @@ bool FCampTest::RunTest(const FString&)
 	QueueDescent(*this);
 	ADD_LATENT_AUTOMATION_COMMAND(FVisitFire(*this));
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkBarrow(*this, true));
+	static const FStep Well[] = {{EStep::View},
+	                             {EStep::Y, 75},
+	                             {EStep::AimAt, 0, TEXT(""), {-2650, 180, 369}},
+	                             {EStep::Prompt, 0, TEXT("Bring the Namesake")},
+	                             {EStep::Use},
+	                             {EStep::Prompt, 0, TEXT("Bring the Namesake")},
+	                             {EStep::View},
+	                             {EStep::Y, 0}};
+	QueueSteps(*this, Well);
 	// Circle behind the well, between the stalls and barrow, then past the shop to the boarded cottage.
 	static const FStep Market[] = {
 	    {EStep::View},           {EStep::X, -3450},       {EStep::Y, 565},   {EStep::X, -1840},

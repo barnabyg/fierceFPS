@@ -6,7 +6,7 @@ Use the [Windows prerequisites](../README.md) and run this from the repository r
 pwsh -File ./Scripts/Game.ps1 Play
 ```
 
-Press Tab at the entrance. The pack should be empty. Close it with Escape, walk through the arch and turn left towards the wooden table before the fire. Look down at the journal until its name appears. Open the pack and try E, W and mouse look. The view should stay still and the journal should remain on the table.
+Press Tab on the road into Hollowmere. The pack should be empty. Close it with Escape, follow the road through the barrow and turn left towards the wooden table before the fire. Look down at the journal until its name appears. Open the pack and try E, W and mouse look. The view should stay still and the journal should remain on the table.
 
 Close the pack, take the journal with E and press E again without moving. Collect the red flask and the silver sword. Each should vanish as you take it. Tab should show one of each. Use Up and Down to inspect the descriptions and revisit the journal clue. Escape or Tab should restore walking, looking and interaction. Inventory inspection does not pause the simulation.
 
@@ -26,29 +26,39 @@ Follow the mural through to the Bell Cistern. Just inside, the stone plinth on t
 
 In the treasury, take the Namesake and inspect it before using the outer gate. Its details show **Quest item** and **60 marks each**. The Field journal and the passenger roll from the Ferry Grave also carry the quest designation. For catalogue additions, set `BaseValue` to the whole-number appraisal for one unit and set `bQuestItem=True` on protected story objects. The purse belongs to the player's pack and restores with it on retry.
 
-## Trade at the Tollhouse
+## Trade in Hollowmere
 
-From the repository root, start a fresh game with the [Windows prerequisites](../README.md#play-on-windows).
+From the repository root in PowerShell 7, start a fresh game with the [Windows prerequisites](../README.md#play-on-windows).
 
 ```powershell
 pwsh -File ./Scripts/Game.ps1 Play
 ```
 
-Take the Field journal, Rowan tonic and Sunbrand at camp. Draw Sunbrand with R. Solve the mural and collect the bronze ferry fitting beside the dagger in the Bell Cistern. Follow the Tollhouse sign. Face the bronze pan on Mara's oak counter, to the right of the boarding tally, and press E.
+At the well, look left for [PROVISIONS](shop.md). Open the door with **E**. Aim at Halvar to talk or at the bronze pan to trade. Use **Up** and **Down** to choose **Buy** or **Sell**, then **E** or **Enter** to open the list. Highlight a row to see the price, your purse and Halvar’s stock. Press **E** or **Enter** again to exchange one unit. **Esc** backs out one screen.
 
-Choose **Sell**, highlight the fitting and check the offer of 5 marks. Esc backs out before the exchange. Open Sell again and press E on the fitting. Your purse should read 15 marks. Try the journal and the equipped sword. Each row explains why Mara cannot buy it.
+| Opening stock | Quantity | Price |
+| --- | ---: | ---: |
+| Rowan tonic | 1 | 8 marks |
+| Stamina draught | 1 | 6 marks |
+| Cistern dagger | 1 | 20 marks |
 
-Return with Esc and choose **Buy**. Mara opens with one Rowan tonic at 8 marks, one Stamina draught at 6 and one spare Cistern dagger at 20. Pick a row with Up or Down. E or Enter transfers one unit. Buy both provisions and check the remaining mark. Try the empty tonic row and the unaffordable dagger. Close the counter with Esc twice, then press Tab. Expect two tonic doses, one draught and the same balance. Sell one tonic. Expect 5 marks, one dose in your pack and one tonic back on Mara's shelf when you reopen Buy.
+Highlight the tonic and cancel twice. Check **Tab** for 10 marks and an empty pack. Reopen the counter and buy one tonic. Expect 2 marks, one dose and **Sold out**. Try the tonic again, then try the draught. Neither should change your purse, pack or Halvar’s stock. A free dose still waits by Runa’s fire.
 
-The counter buys spare goods for half their whole-number appraisal, rounded down. A particular equipped weapon or shield stays protected while another copy of the same item can be sold. Quest items stay in the pack.
+### Sell salvage and return
+
+Start a fresh game and skip the shop. Take the Field journal, Rowan tonic and Sunbrand at camp. Draw Sunbrand with **R**, solve the [mural](puzzle.md) and defeat the hound. Take the **Salvaged ferry fitting** and Cistern dagger from the plinth beside the bell. Retrace your steps through the open seal and past the fire to Hollowmere.
+
+Choose **Sell** at Halvar’s pan. Try the journal and equipped sword. Both stay protected. Highlight the fitting for a 5-mark offer. Back out with **Esc**, then reopen **Sell** and confirm the fitting. Expect 15 marks and no fitting. A spare item sells for half its appraisal rounded down. You can sell a spare copy while keeping the equipped one.
+
+Buy both provisions. Expect 1 mark, two tonic doses and one draught. Sell one tonic to bring the balance to 5 marks. Walk back down to the plinth. Both pickups should be gone. On the next visit to Halvar, the tonic should show one in stock and the draught should still be sold out.
 
 ### Trade across a checkpoint
 
-Use the same Play command for a fresh game. Take the camp tonic and Sunbrand, then leave the cistern dagger and ferry fitting beside the bell. Buy Mara's tonic for 8 marks. Carry both doses across the bridge until the keeper approach checkpoint appears.
+In a fresh game buy the tonic before entering the barrow. Take the free dose and Sunbrand at camp. Leave the dagger and fitting by the bell. Carry both doses across the bridge until the keeper approach checkpoint appears.
 
-Backtrack to the cistern, take the fitting and dagger, and equip the dagger. Sell the fitting and one tonic to Mara. The purse should show 11 marks. Read the boarding tally and speak to Mara. She acknowledges the twelve fares and can still tell you where the names went.
+Backtrack to the cistern. Take both pickups and equip the dagger. Talk to Mara at the [Tollhouse](tollhouse.md) before reading the tally. She should direct you to the board. Return to Halvar and sell the fitting and one dose. Expect 11 marks. Descend again, read the tally and ask Mara about the twelve fares.
 
-Let the keeper defeat you and press Enter. Check for Sunbrand equipped, two tonics in the pack and both pickups beside the bell. At the counter, expect 2 marks and an empty tonic row. Mara should direct you to read the tally again. Repeat the pickups, sales and reading, then die and retry once more. Both retries should restore the same quantities and dialogue. The controller scenario `HollowVault.TradeRetry` follows this route.
+Let the keeper defeat you and press **Enter**. Expect Sunbrand equipped, two doses and 2 marks. Both pickups should be by the bell again. Mara should direct you to the board again. Check that Halvar’s tonic is sold out and the offer for the fitting shows zero in stock. Repeat the sales, reading and defeat. The second retry should restore exactly the same inventory, world, dialogue and stock as the first. The controller scenario `HollowVault.TradeRetry` follows this route.
 
 ## Level increases
 

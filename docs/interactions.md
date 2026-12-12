@@ -5,6 +5,8 @@ Unreal Editor gameplay recording runs at 30 fps. For an audio check follow the
 [camp walk](camp.md#runas-camp) and listen for a creak during the swing and
 a latch as the leaf comes to rest.
 
+See the [shop walk](shop.md) for the lighter cottage door and its latch.
+
 ## Switch and retry
 
 Use the Windows, PowerShell 7, Unreal 5.9 and Visual Studio prerequisites

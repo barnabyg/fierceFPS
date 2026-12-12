@@ -14,7 +14,9 @@ To [time a block in the open](guard-cues.md#last-crossing), watch the leading ed
 
 After the Warden falls, approach the bronze pull near the far wall and press **E** to read the roll and toll the bell. Twelve strokes honour the passengers and the last honours the crossing. Return to the fare counter, sound the taut rope and speak to Mara in her brass spectacles and clerk's coat. The far stair in the Belfry's north wall leads under the bridge tablets and up to the gap in the parapet. Turn east and read the **Last ferry** stone.
 
-The keeper still guards the treasury. Inspect the Namesake in your pack and carry it through the outer gate. After the rite, both the relic and Runa's ending name Ivar. You can also take the relic first, walk back to the Tollhouse and complete the crossing. To see the ordinary ending, follow the cistern's east stair or take the armoury and chapel route, then leave with the relic.
+The keeper still guards the treasury. Inspect the Namesake in your pack and walk through the double gate to Hollowmere. Aim at the stone rim of the well and press **E** on **Return the Namesake**. After the rite, both the engraving in the pack and Runa's ending name Ivar.
+
+You can also take the relic first and use the double gate before the rite. At the well, leave the prompt alone. Walk down through the barrow, return to the Tollhouse and complete the crossing. The gate stays open for the journey home. To see the ordinary ending, take either original route and return the relic at the well without tolling the bell.
 
 **Retry check.** Complete the rite, take the stair and let the bridge hound defeat you before reaching the keeper approach. Press **Enter**. The Warden is standing again, the rope hangs slack and the stair is closed. After you toll the bell and reach the keeper approach, retry keeps the restored crossing. The controller scenarios `HollowVault.Belfry` and `HollowVault.RelicBelfry` exercise these routes, including two successive Belfry retries and a return from the treasury with the relic already in the pack.
 
