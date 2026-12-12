@@ -32,9 +32,9 @@ The [Explorer motion capture](runa-camera.md#review-at-1280--720) showed the lap
 Use [the rig prerequisites](runa-rig.md#authoring), close the game and run this from the repository root.
 
 ```powershell
-pwsh -File ./Scripts/Runa/Rebuild.ps1 -Part Outfit
+pwsh -File ./Scripts/Humans/Rebuild.ps1 -Character Runa -Part Outfit
 ```
 
-Edit [outfit.py](../Scripts/Runa/outfit.py) for persistent changes. `weave` uses Blender's bundled NumPy to bake deterministic colour, DirectX tangent-space normals and linear roughness for wool, leather and brass. Adjust `wear` from 0 to 1 to control scuffing, edge fray and tarnish. The garments use sRGB hex vertex tints, with `teal` and `gold` in the embroidery bake controlling the mantle colours. The hem uses its own UVs so the chevrons stay aligned around the longer back. The hood and lower mantle stitches also have volume.
+Edit [outfit.py](../Scripts/Humans/outfit.py) for persistent changes. [`finish`](../Scripts/Humans/surfaces.py) uses Blender's bundled NumPy to bake deterministic colour, DirectX tangent-space normals and linear roughness for wool, leather and brass. Adjust `wear` from 0 to 1 to control scuffing, edge fray and tarnish. The garments use sRGB hex vertex tints, with `teal` and `gold` in the embroidery bake controlling the mantle colours. The hem uses its own UVs so the chevrons stay aligned around the longer back. The hood and lower mantle stitches also have volume.
 
 The room, lighting and shared skeleton are unchanged. The geometry, dye recipes and maps are original project work. This pass adds no third-party inputs. The [rig's rights record](runa-rig.md#source-and-rights) applies to the underlying character and authoring process.

@@ -8,7 +8,9 @@ tools = ue.AssetToolsHelpers.get_asset_tools()
 lib = ue.EditorAssetLibrary
 edit = ue.MaterialEditingLibrary
 stage = Path(ue.Paths.project_saved_dir()).resolve()
-skeleton_path = "/Game/Runa/Outfit/Outfit_Skeleton"
+manifest = json.loads((stage / "materials.json").read_text())
+root = "/Game/" + manifest["speaker"]
+skeleton_path = root + "/Outfit/Outfit_Skeleton"
 
 
 def import_asset(filename, dest, options=None):
@@ -20,7 +22,10 @@ def import_asset(filename, dest, options=None):
     if options:
         task.options = options
     tools.import_asset_tasks([task])
-    return lib.load_asset(dest + "/" + Path(filename).stem)
+    asset = lib.load_asset(dest + "/" + Path(filename).stem)
+    if not asset:
+        raise RuntimeError(f"Missing import {filename} in {dest}")
+    return asset
 
 
 def material(dest, label, roughness, metallic, texture, masked, normal):
@@ -94,8 +99,8 @@ def material(dest, label, roughness, metallic, texture, masked, normal):
     return mat
 
 
-for name, slots in json.loads((stage / "materials.json").read_text()).items():
-    dest = "/Game/Runa/" + name
+for name, slots in manifest["parts"].items():
+    dest = root + "/" + name
     materials = {key: material(dest, key, **props) for key, props in slots.items()}
     for mat in materials.values():
         lib.save_loaded_asset(mat, False)
@@ -127,10 +132,13 @@ for name, slots in json.loads((stage / "materials.json").read_text()).items():
         material_name = str(slot.get_editor_property("material_slot_name"))
         slot.set_editor_property("material_interface", materials[material_name])
         assigned.append(slot)
+    if not assigned:
+        raise RuntimeError(f"No materials on {dest}")
     mesh.set_editor_property("materials", assigned)
     for slot in mesh.get_editor_property("materials"):
         material_name = str(slot.get_editor_property("material_slot_name"))
         if slot.get_editor_property("material_interface") != materials[material_name]:
             raise RuntimeError(f"Failed to assign {name} material {material_name}")
-    lib.save_loaded_asset(mesh, False)
+    if not lib.save_loaded_asset(mesh, False):
+        raise RuntimeError(f"Cannot save {dest}")
     ue.log(str(mesh.get_bounds()))

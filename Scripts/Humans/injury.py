@@ -3,12 +3,27 @@
 from math import sin, cos, tau
 import numpy as np
 from mathutils import Matrix, Vector
-from Runa.body import base, cm, hand_point, joint, skin_faces, weights
-from Runa.textures import save_rgb, wrapped_noise
+from Humans.textures import save_rgb, wrapped_noise
 
 
-def grip(side):
-    """Pose the original weighted skin by aiming each phalanx in turn."""
+def elbow(sign):
+    return sign * 22, -12, 64 if sign > 0 else 67
+
+
+def frame(figure, side):
+    if side == "L":
+        wrist = Vector((8, -19, 65.1))
+        forward = Vector((-0.79, -0.62, 0.04)).normalized()
+        normal = Vector((0.04, 0.08, 1))
+    else:
+        wrist = Vector((4, -25, 72))
+        forward = Vector((1, 0.12, -0.19)).normalized()
+        normal = Vector((-0.12, 1, -0.2))
+
+    return wrist, forward, normal
+
+
+def grip(figure, side):
     # Palm at rest, then three directions per digit, thumb through little finger.
     if side == "L":
         wrist = Vector((4.1, -19.7, 64.25))
@@ -31,48 +46,26 @@ def grip(side):
             [(2.6, 0.15, -0.7), (1.7, 0.65, -0.76), (0.85, 1.55, -0.67)],
             [(1.7, 0.1, -0.65), (1.1, 0.34, -0.5), (0.95, 1.25, -0.64)],
         ]
-    rest = hand_point(side, joint("wrist." + side))
-    transforms = {"hand_" + side: (rest, wrist, palm)}
-    for digit, directions in enumerate(fingers, 1):
-        rotation = palm
-        old, new = rest, wrist
-        for segment, direction in enumerate(directions, 1):
-            key = f"finger{digit}-{segment}.{side}"
-            root = hand_point(side, joint(key))
-            tip = hand_point(side, joint(key, "tail"))
-            new = new + rotation @ (root - old)
-            axis = rotation @ (tip - root)
-            rotation = (
-                axis.rotation_difference(Vector(direction)).to_matrix() @ rotation
-            )
-            transforms[key.replace("-", "_").replace(".", "_")] = (root, new, rotation)
-            old = root
+    return wrist, palm, fingers
 
-    def deform(i, binding):
-        point = hand_point(side, cm(base[i]))
-        result = Vector()
-        for key, weight in binding.items():
-            start, end, rotation = transforms[key]
-            result += weight * (end + rotation @ (point - start))
-        result /= sum(binding.values())
-        if side == "L":
-            center, radius = forearm(result.x)
-            radial = result - center
-            # Turn the palm up and flatten only the soft pads against the linen.
-            radial.rotate(Matrix.Rotation(-0.23, 3, "X"))
-            radial += radial.normalized() * max(0, (radius - radial.length) * 0.8)
-            # Set the thumb pad onto the tapered end.
-            radial.y *= 1 - 0.24 * max(0, min(1, (result.z - 66.8) / 2)) * max(
-                0, min(1, (result.x - 1.5) / 2.7)
-            )
-            result = center + radial
-            # Raise the palm pad under the wrap without moving the wrist.
-            result.z += max(0, 0.55 - (result.x / 5) ** 2) * max(
-                0, min(1, (67 - result.z) / 2)
-            )
-        return result
 
-    return deform
+def correct(side, result):
+    if side == "L":
+        center, radius = forearm(result.x)
+        radial = result - center
+        # Turn the palm up and flatten only the soft pads against the linen.
+        radial.rotate(Matrix.Rotation(-0.23, 3, "X"))
+        radial += radial.normalized() * max(0, (radius - radial.length) * 0.8)
+        # Set the thumb pad onto the tapered end.
+        radial.y *= 1 - 0.24 * max(0, min(1, (result.z - 66.8) / 2)) * max(
+            0, min(1, (result.x - 1.5) / 2.7)
+        )
+        result = center + radial
+        # Raise the palm pad under the wrap without moving the wrist.
+        result.z += max(0, 0.55 - (result.x / 5) ** 2) * max(
+            0, min(1, (67 - result.z) / 2)
+        )
+    return result
 
 
 def settle_palm(points, faces):
@@ -103,51 +96,7 @@ def cloth_point(x, angle, lift):
     )
 
 
-def build(part):
-    skin = part.material("Skin", 0.55, texture="young_lightskinned_female_diffuse")
-    for side in ("L", "R"):
-        ids: dict[int, int] = {}
-        faces: list = []
-        wrist = joint("wrist." + side)
-        axis = (joint("finger3-1." + side) - wrist).normalized()
-
-        def visible(i, axis=axis, wrist=wrist, side=side):
-            v = base[i]
-            return (
-                (v.x if side == "L" else -v.x) > 3.78
-                and v.z > 0.78
-                and (cm(v) - wrist).dot(axis) > -2.4
-            )
-
-        for indices, uv in skin_faces:
-            if all(visible(i) for i in indices):
-                faces.append(([ids.setdefault(i, len(ids)) for i in indices], uv))
-        original = list(ids)
-
-        bindings = []
-        for i in original:
-            result: dict[str, float] = {}
-            for bone, w in weights[i].items():
-                key = (
-                    bone.replace("-", "_").replace(".", "_")
-                    if bone.startswith("finger")
-                    else "hand_" + side
-                )
-                result[key] = result.get(key, 0) + w
-            bindings.append(result)
-
-        posed = grip(side)
-        points = [posed(i, binding) for i, binding in zip(original, bindings)]
-        if side == "L":
-            settle_palm(points, faces)
-        part.surface(
-            points,
-            faces,
-            skin,
-            "ac9586",
-            lambda i, p: bindings[i],
-        )
-
+def dress(part):
     bracer(part)
     dressing(part)
 

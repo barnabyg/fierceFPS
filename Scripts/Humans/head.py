@@ -1,4 +1,4 @@
-"""Runa's face, eyes, brows and tied hair."""
+"""Fitted face, eyes, brows and tied hair."""
 
 from math import sin, cos, tau, exp
 from random import Random
@@ -6,11 +6,12 @@ from random import Random
 import bpy
 import numpy as np
 from mathutils import Vector
-from Runa.body import base, blend, face, skin_faces, source, weights, obj
-from Runa.textures import save
+from Humans.body import blend, cm, source, weights, obj
+from Humans.textures import save
 
 
-def proxy(name):
+def proxy(figure, name):
+    base = figure.base
     points, faces = obj(name)
     rows = (source / (name + ".mhclo")).read_text(encoding="utf8").splitlines()
     scale = Vector((1, 1, 1))
@@ -35,7 +36,7 @@ def proxy(name):
             break
     if len(fitted) != len(points):
         raise ValueError(f"Missing fitted vertices for {name}")
-    return list(map(face, fitted)), faces
+    return [figure.face(cm(p)) for p in fitted], faces
 
 
 def load(name):
@@ -46,6 +47,7 @@ def load(name):
 
 
 def complexion(part):
+    settings = part.spec["skin"]
     # The face island in the hm08 atlas runs left to right from crown to chin.
     rgba = load("young_lightskinned_female_diffuse")
     region = np.s_[740:1240, 1500:2000]
@@ -71,22 +73,28 @@ def complexion(part):
         spots[patch] += np.exp(
             -((x[patch] - u) ** 2 + (y[patch] - v) ** 2) / r**2
         ) * rng.uniform(0.07, 0.36)
-    skin *= (1 - np.clip(spots, 0, 0.40) - 0.22 * crease)[:, :, None]
+    skin *= (1 - np.clip(settings["freckles"] * spots, 0, 0.40) - 0.22 * crease)[
+        :, :, None
+    ]
     skin *= 1 - eye[:, :, None] * [0.27, 0.34, 0.25]
-    skin *= 1 - (cheek + 0.75 * nose)[:, :, None] * [0.07, 0.27, 0.21]
+    skin *= 1 - settings["flush"] * (cheek + 0.75 * nose)[:, :, None] * [
+        0.07,
+        0.27,
+        0.21,
+    ]
     skin *= 1 - lips[:, :, None] * [0.15, 0.48, 0.46]
     skin *= 1 - wash(1860, 0, 5, 42)[:, :, None] * 0.53
     save(part, "Complexion", rgba)
     # Very fine pores break up the specular lobe without imposing a cloth weave.
     grain = rng.normal(0, 1, x.shape) * wash(1760, 0, 170, 148)
     rough = np.zeros_like(rgba)
-    rough[:, :, 0] = 0.59
+    rough[:, :, 0] = settings["roughness"]
     rough[region][:, :, 0] += 0.055 * grain - 0.13 * nose - 0.17 * lips - 0.07 * eye
     rough[:, :, 3] = 1
     save(part, "SkinRoughness", rough, True)
     normal = np.ones_like(rgba)
     normal[:, :, :2] = 0.5
-    dv, du = np.gradient(0.045 * grain - 0.065 * crease)
+    dv, du = np.gradient(settings["detail"] * (0.045 * grain - 0.065 * crease))
     normal[region][:, :, 0] -= du
     normal[region][:, :, 1] += dv
     save(part, "SkinNormal", normal, True)
@@ -111,18 +119,20 @@ def eyes(part):
     save(part, "Iris", rgba)
     eye = part.material("Eye", 0.18, texture="Iris")
     part.surface(
-        *proxy("low-poly"),
+        *proxy(part.figure, "low-poly"),
         eye,
         "ffffff",
         lambda i, p: {"eye_L" if p.x > 0 else "eye_R": 1},
     )
     brow = part.material("Brow", 0.72, texture="eyebrow001", masked=True)
-    points, faces = proxy("eyebrow001")
+    points, faces = proxy(part.figure, "eyebrow001")
     for p in points:
-        lift = (0.53 if p.x > 0 else 0.38) * exp(-(((abs(p.x) - 1.8) / 1.2) ** 2))
+        lift = part.spec["shape"]["brows"][0 if p.x > 0 else 1] * exp(
+            -(((abs(p.x) - 1.8) / 1.2) ** 2)
+        )
         p.z += lift
         p.y -= lift * 0.52
-    part.surface(points, faces, brow, "9f6346", "head")
+    part.surface(points, faces, brow, part.spec["hair"]["brow"], "head")
 
 
 def portrait(part):
@@ -132,8 +142,10 @@ def portrait(part):
     )
     ids: dict[int, int] = {}
     faces = []
-    for indices, uv in skin_faces:
-        if all(base[i].y > 5.3 for i in indices):
+    figure = part.figure
+    base = figure.base
+    for indices, uv in figure.skin_faces:
+        if all(base[i].y * 10 > figure.neck for i in indices):
             faces.append(([ids.setdefault(i, len(ids)) for i in indices], uv))
     original = list(ids)
 
@@ -151,18 +163,38 @@ def portrait(part):
         return blend("neck", "head", (p.z - 95) / 8)
 
     points = []
+    shape = part.spec["shape"]
     for i in original:
         p = base[i].copy()
-        x, z = abs(p.x) * 10, p.y * 10
+        x, z = abs(p.x) * 10, p.y * 10 - figure.pivot.z + 65.1145
         if p.z > 0.8:
             # Prominent cheekbones, hollow cheeks and a lopsided set to the mouth.
-            p.z += 0.026 * exp(-(((x - 4.6) / 1.8) ** 2) - ((z - 65.4) / 1.1) ** 2)
-            p.z -= 0.034 * exp(-(((x - 4.2) / 1.6) ** 2) - ((z - 62.7) / 1.6) ** 2)
-            p.y -= (0.009 if p.x > 0 else 0.021) * exp(
-                -((x - 2.2) ** 2) - (z - 62) ** 2
+            p.z += (
+                shape["cheeks"]
+                * 0.026
+                * exp(-(((x - 4.6) / 1.8) ** 2) - ((z - 65.4) / 1.1) ** 2)
             )
-        points.append(face(p))
-    part.surface(points, faces, skin, "dabfad", bind)
+            p.z -= (
+                shape["cheeks"]
+                * 0.034
+                * exp(-(((x - 4.2) / 1.6) ** 2) - ((z - 62.7) / 1.6) ** 2)
+            )
+            p.y -= (
+                shape["mouth"]
+                * (0.009 if p.x > 0 else 0.021)
+                * exp(-((x - 2.2) ** 2) - (z - 62) ** 2)
+            )
+        # Vary the jaw below the mouth and the nasal bridge between
+        # the eyes without deforming the eyelid loops.
+        p.x *= 1 + (shape["jaw"] - 1) * exp(-(((z - 61) / 2.9) ** 2))
+        p.z += (
+            (shape["nose"] - 1)
+            * 0.22
+            * exp(-((x / 1.4) ** 2) - ((z - 64.2) / 2.2) ** 2)
+            * max(0, min(1, p.z))
+        )
+        points.append(figure.face(cm(p)))
+    part.surface(points, faces, skin, part.spec["skin"]["face"], bind)
     # The lash roots follow the same lid edge and weights through a blink.
     lash = part.material("Lashes", 0.63)
     for sign in (-1, 1):
@@ -204,7 +236,8 @@ def strands(part):
     edge = np.minimum(u, 1 - u)
     coverage = np.clip((edge - 0.085 - 0.095 * v**3) * 6 + 0.3 * fibres, 0, 1)
     rgba = np.ones((512, 256, 4))
-    rgba[:, :, :3] = shade[:, :, None] * [0.49, 0.60, 0.68]
+    tint = np.array(list(bytes.fromhex(part.spec["hair"]["tint"]))) / 255
+    rgba[:, :, :3] = shade[:, :, None] * [0.49, 0.60, 0.68] * tint
     rgba[:, :, 3] = coverage
     save(part, "Strands", rgba)
     rgba[:, :, 0] = 0.5 + 0.14 * np.gradient(fibres, axis=1)
@@ -263,7 +296,38 @@ def card(part, mat, knots, color, bind="head"):
                         [(u - 0.25, v0), (u, v0), (u, v1), (u - 0.25, v1)],
                     )
                 )
+    if part.spec["hair"]["style"] == "swept":
+        # Move the parting forward with the brow of an upright head.
+        shift = part.figure.face(part.figure.joint("eye.L")).y + 18.0
+        for point in points:
+            point.y += shift * min(1, max(0, (point.z - 103) / 12))
     part.surface(points, quads, mat, color, bind)
+
+
+def crown(part, hair):
+    # A fitted foundation under the swept front, high at the temples,
+    # falling into the nape. Derive its depth from the actual skull.
+    figure = part.figure
+    skull = [figure.face(cm(v)) for v in figure.base if v.y * 10 > figure.pivot.z + 5]
+    front = min(p.y for p in skull)
+    back = max(p.y for p in skull)
+    centre = (front + back) / 2
+    depth = (back - front) / 2 + 1.0
+    top = max(p.z for p in skull) + 1.2
+    rows = []
+    for j in range(17):
+        row = []
+        t = j / 16
+        for i in range(72):
+            a = tau * i / 72
+            fall = max(0, cos(a))
+            start = 104 + 12 * fall**1.4 + 0.52 * sin(4 * a)
+            z = start + t * (top - start)
+            taper = (1 - max(0, (z - 114) / (top - 114)) ** 2) ** 0.5
+            r = max(0.03, taper) * (1 + 0.012 * sin(21 * a + 3 * t))
+            row.append((8.55 * r * sin(a), centre - depth * r * cos(a), z))
+        rows.append(row)
+    part.rings(rows, hair, "783e27", "head")
 
 
 def fringe(part, locks):
@@ -428,6 +492,12 @@ def plait(part, hair, locks):
 
 def build(part):
     portrait(part)
+    style = part.spec["hair"]["style"]
+    if style == "none":
+        return
     hair, locks = strands(part)
+    if "hood" not in part.spec["layers"]:
+        crown(part, hair)
     fringe(part, locks)
-    plait(part, hair, locks)
+    if style == "plait":
+        plait(part, hair, locks)

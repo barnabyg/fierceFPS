@@ -1,0 +1,81 @@
+"""Validate the artist's named definition before loading geometry or Unreal data."""
+
+import json
+import re
+from pathlib import Path
+
+
+def load(path: Path) -> dict:
+    spec = json.loads(path.read_text(encoding="utf-8-sig"))
+
+    def check(value, rule, field):
+        if isinstance(rule, dict):
+            if not isinstance(value, dict):
+                raise ValueError(f"{field} needs an object")
+            for key in value.keys() - rule.keys():
+                raise ValueError(f"Unknown field {field}.{key}")
+            for key, child in rule.items():
+                check(value.get(key), child, f"{field}.{key}")
+            return
+        if isinstance(rule, tuple):
+            valid = type(value) in (int, float) and rule[0] <= value <= rule[1]
+        elif isinstance(rule, list):
+            valid = isinstance(value, list) and len(value) == 2
+            if valid:
+                for item in value:
+                    check(item, rule[0], field)
+        elif rule == "hex":
+            valid = isinstance(value, str) and bool(
+                re.fullmatch("[0-9a-fA-F]{6}", value)
+            )
+        elif isinstance(rule, set):
+            valid = isinstance(value, str) and value in rule
+        else:
+            valid = (
+                isinstance(value, list)
+                and all(isinstance(v, str) and v in rule for v in value)
+                and len(set(value)) == len(value)
+            )
+        if not valid:
+            raise ValueError(f"{field} = {value!r}, expected {rule}")
+
+    finish = dict(tint="hex", wear=(0, 1), roughness=(0, 1), detail=(0, 2))
+    check(
+        spec,
+        dict(
+            version=(1, 1),
+            shape=dict(
+                target={"young", "neutral"},
+                breadth=(0.85, 1.25),
+                jaw=(0.75, 1.35),
+                nose=(0.6, 1.6),
+                cheeks=(-2, 2),
+                mouth=(-2, 2),
+                brows=[(-0.5, 0.9)],
+            ),
+            skin=dict(
+                face="hex",
+                hands="hex",
+                freckles=(0, 2),
+                flush=(0, 2),
+                detail=(0, 2),
+                roughness=(0, 1),
+            ),
+            hair=dict(style={"plait", "swept", "none"}, tint="hex", brow="hex"),
+            pose=dict(
+                seat={"crate", "external"},
+                knees=[(-54, -28)],
+                pitch=(-15, 12),
+                lean=(-6, 10),
+                rise=(-4, 7),
+                arms={"supported", "resting"},
+            ),
+            layers=frozenset(("mantle", "scarf", "hood")),
+            accessories=frozenset(("bag", "clasp")),
+            finishes=dict(wool=finish, leather=finish, brass=finish),
+        ),
+        path.stem,
+    )
+    if "clasp" in spec["accessories"] and "mantle" not in spec["layers"]:
+        raise ValueError("accessories.clasp needs layers.mantle")
+    return spec

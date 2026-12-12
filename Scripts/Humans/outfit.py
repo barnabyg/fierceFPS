@@ -1,34 +1,24 @@
 """Timber seat and layers of the seated traveller's costume."""
 
 from mathutils import Vector
-import numpy as np
 from math import cos, exp, sin, tau
-from Runa.body import blend, seated_elbow, seated_knee
-from Runa.textures import save_rgb, wrapped_noise
+from Humans.body import blend
+from Humans.surfaces import finish
 
 
 def build(part):
-    wood = part.material("Wood", 0.86)
-    cloth, hide, brass, trim = weave(part)
+    if part.spec["pose"]["seat"] == "crate":
+        seat(part)
+    layers = part.spec["layers"]
+    accessories = part.spec["accessories"]
+    cloth = finish(part, "wool")
+    hide = finish(part, "leather")
+    if accessories:
+        brass = finish(part, "brass")
+    if "mantle" in layers:
+        trim = finish(part, "embroidery")
 
-    def box(x, y, z, w, d, h, c):
-        part.rings(
-            [
-                [
-                    (x + w * i, y + d * j, z + k * h)
-                    for i, j in [(-1, -1), (1, -1), (1, 1), (-1, 1)]
-                ]
-                for k in (-1, 1)
-            ],
-            wood,
-            c,
-            "pelvis",
-        )
-
-    for i in range(5):
-        box(0, 4, 4 + i * 8, 23, 19, 3.9, ["503626", "604330", "473224"][i % 3])
     for s in (-1, 1):
-        box(19 * s, 4, 20, 2, 20, 20, "302423")
         side = "L" if s > 0 else "R"
         leg(part, s, side, cloth, hide)
         sleeve(part, s, side, cloth)
@@ -58,6 +48,52 @@ def build(part):
         0.055,
     )
     part.tube([(0, -1, 56), (0, -1, 62)], [(20, 16)] * 2, hide, "573626", torso, 48)
+    if "bag" in accessories:
+        bag(part, hide, brass, torso)
+    if "mantle" in layers:
+        mantle(part, cloth, trim)
+    if "scarf" in layers:
+        scarf(part, cloth)
+    else:
+        part.tube(
+            [(0, -7, 90), (0, -8, 95), (0, -10, 97), (0, -10, 98), (0, -10, 98.5)],
+            [(14, 12), (13, 10), (10.8, 9.9), (11, 10.1), (9.6, 9)],
+            cloth,
+            "795740",
+            "neck",
+            48,
+            0.025,
+        )
+    if "clasp" in accessories:
+        clasp(part, brass, hide)
+    if "hood" in layers:
+        hood(part, cloth)
+
+
+def seat(part):
+    wood = part.material("Wood", 0.86)
+
+    def box(x, y, z, w, d, h, c):
+        part.rings(
+            [
+                [
+                    (x + w * i, y + d * j, z + k * h)
+                    for i, j in [(-1, -1), (1, -1), (1, 1), (-1, 1)]
+                ]
+                for k in (-1, 1)
+            ],
+            wood,
+            c,
+            "pelvis",
+        )
+
+    for i in range(5):
+        box(0, 4, 4 + i * 8, 23, 19, 3.9, ["503626", "604330", "473224"][i % 3])
+    for s in (-1, 1):
+        box(19 * s, 4, 20, 2, 20, 20, "302423")
+
+
+def bag(part, hide, brass, torso):
     part.tube(
         [(23, -9, z) for z in (43, 45, 55, 59)],
         [(5, 5), (8, 6), (8.6, 6.8), (7.5, 5.4)],
@@ -121,10 +157,6 @@ def build(part):
         "pelvis",
         18,
     )
-    mantle(part, cloth, trim)
-    scarf(part, cloth)
-    clasp(part, brass, hide)
-    hood(part, cloth)
 
 
 def mantle(part, cloth, trim):
@@ -460,7 +492,7 @@ def hood(part, cloth):
 
 
 def leg(part, s, side, cloth, hide):
-    x, y, _ = seated_knee(s)
+    x, y, _ = part.figure.knee(s)
     calf, foot = "calf_" + side, "foot_" + side
 
     # Ease a diagonal crease from hip into knee. The back seam flattens
@@ -606,7 +638,7 @@ def leg(part, s, side, cloth, hide):
 
 
 def sleeve(part, s, side, cloth):
-    _, _, elbow = seated_elbow(s)
+    _, _, elbow = part.figure.arms.elbow(s)
     rows = []
     # Rucked-up shirt. Swing the seam forward through the elbow into
     # the cuff so the end is hidden inside either dressing.
@@ -650,95 +682,13 @@ def sleeve(part, s, side, cloth):
                 )
             )
         rows.append(row)
+    if "mantle" not in part.spec["layers"]:
+        # Round the shoulder cap into the yoke where the mantle would sit.
+        rows[:0] = [
+            [
+                (s * x + r * cos(a), -5 - r * sin(a), z)
+                for a in [tau * i / 48 for i in range(48)]
+            ]
+            for x, z, r in [(14, 94, 2), (16, 93, 5), (17.5, 91.4, 7.1)]
+        ]
     part.rings(rows, cloth, "927866", "arm_" + side)
-
-
-def weave(part, wear=0.8):
-    """Bake seamless colour, DX tangent normals and roughness per 18 cm swatch."""
-    size = 512
-    v, u = np.indices((size, size)) / size
-    noise = wrapped_noise(u, v, 63)
-
-    def swatch(label, color, relief, roughness, metal=0):
-        def slope(axis):
-            return np.roll(relief, 1, axis) - np.roll(relief, -1, axis)
-
-        x, y = slope(1), -slope(0)
-        k = 0.5 / np.sqrt(1 + x * x + y * y)
-        rgb = color.transpose(2, 0, 1) if color.ndim == 3 else (color, color, color)
-        save_rgb(part, label + "Dye", rgb)
-        save_rgb(part, label + "Normal", (0.5 + x * k, 0.5 + y * k, 0.5 + k))
-        save_rgb(part, label + "Roughness", (roughness, roughness, roughness))
-        return part.material(
-            label,
-            label + "Roughness",
-            metal,
-            texture=label + "Dye",
-            normal=label + "Normal",
-        )
-
-    nap = noise(145) * 0.9 + noise(370) * 0.6
-    clouds = noise(7) * 0.7 + noise(34) * 0.5
-    scuff = np.maximum(0, noise(15, 180) + noise(39) - 1.1) * wear
-    creases = np.exp(-abs(noise(6, 12) + 0.09 * noise(20)) * 8)
-    warp = np.sin(tau * 64 * u + 0.5 * noise(20, 10))
-    weft = np.sin(tau * 64 * v + 0.5 * noise(10, 20))
-    yarn = warp * weft + 0.2 * np.cos(tau * 128 * (u - v))
-    wool = swatch(
-        "Wool",
-        0.79 + 0.135 * nap + 0.1 * clouds + 0.14 * yarn + 0.18 * scuff - 0.12 * creases,
-        0.28 * yarn + 0.15 * nap + 0.18 * clouds - 0.4 * creases,
-        0.83 + 0.07 * nap + 0.06 * clouds,
-    )
-    grain = noise(64) + 0.7 * nap
-    hide = swatch(
-        "Leather",
-        0.74 + 0.08 * grain + 0.13 * clouds + 0.22 * scuff - 0.14 * creases,
-        0.1 * grain + 0.25 * scuff - 0.52 * creases,
-        0.52 + 0.06 * grain + 0.11 * clouds - 0.12 * scuff,
-    )
-    tarnish = wear * np.maximum(0, clouds + 0.5 * nap)
-    brass = swatch(
-        "Brass",
-        0.98 - 0.22 * tarnish - 0.08 * nap,
-        0.046 * nap + 0.08 * scuff,
-        0.28 + 0.17 * tarnish + 0.06 * nap,
-        0.84,
-    )
-    # The folded mantle hem occupies the bottom quarter of each swatch.
-    # Closely spaced diagonal dashes fill each chevron with gold thread.
-    x = (u * 12) % 1
-    y = 18 * v
-    d = abs((u * 4) % 1 - 0.72 + 0.234 * abs(y - 2.78))
-    stripe = np.clip((0.079 - d) * 60, 0, 1) * np.clip(
-        (1.47 - abs(y - 2.78)) * 24, 0, 1
-    )
-    thread = np.clip((0.105 - abs(x - 0.34 - 0.26 * y)) * 44, 0, 1) * np.clip(
-        (1.04 - y) * 32, 0, 1
-    )
-    floss = (stripe + thread) * (0.9 + 0.1 * np.sin(tau * (u * 112 + v * 24)))
-    edge = np.exp(-(((y - 0.38) / 0.16) ** 2))
-    fray = wear * np.exp(-y) * (0.36 * clouds + 0.35 * nap)
-
-    def rgb(hex_color):
-        return np.array([int(hex_color[i : i + 2], 16) / 255 for i in (0, 2, 4)])
-
-    teal = rgb("3b6d80")
-    gold = rgb("f1c984")
-    dye = (teal + (gold - teal) * floss[:, :, None]) * (
-        0.85
-        + 0.14 * nap
-        + 0.1 * clouds
-        + 0.16 * yarn
-        + 0.17 * scuff
-        - 0.1 * creases
-        + 0.3 * edge
-        + fray
-    )[:, :, None]
-    trim = swatch(
-        "Embroidery",
-        dye,
-        0.26 * yarn + 0.145 * nap + 0.2 * clouds + 1.3 * floss + 0.68 * edge,
-        0.82 + 0.08 * clouds - 0.13 * floss,
-    )
-    return wool, hide, brass, trim

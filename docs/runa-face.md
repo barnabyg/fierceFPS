@@ -21,9 +21,9 @@ These are 1280 × 720 Development Editor captures with the seated idle, before t
 Follow the [rig prerequisites](runa-rig.md#authoring) and run from the repository root with the editor closed.
 
 ```powershell
-pwsh -File ./Scripts/Runa/Rebuild.ps1 -Part Head
+pwsh -File ./Scripts/Humans/Rebuild.ps1 -Character Runa -Part Head
 ```
 
-In [head.py](../Scripts/Runa/head.py), `portrait` shapes the cheeks and mouth on the continuous head and neck. The upper lash edges use the same blend of lid and head weights as the underlying skin. `complexion` bakes colour, roughness and tangent normals in the original skin UVs. `eyes` tints the iris, widens the pupil and paints a small catchlight to supplement the live specular response under the hood. The script generates those maps with Blender’s bundled NumPy. The source textures and meshes come from the [CC0 files already listed with the rig](runa-rig.md#source-and-rights). No additional third-party assets are required.
+In [head.py](../Scripts/Humans/head.py), `portrait` shapes the cheeks and mouth on the continuous head and neck. The upper lash edges use the same blend of lid and head weights as the underlying skin. `complexion` bakes colour, roughness and tangent normals in the original skin UVs. `eyes` tints the iris, widens the pupil and paints a small catchlight to supplement the live specular response under the hood. The script generates those maps with Blender’s bundled NumPy. The source textures and meshes come from the [CC0 files already listed with the rig](runa-rig.md#source-and-rights). No additional third-party assets are required.
 
 The editable hair guides in `fringe` store X, Y, Z and width in centimetres. The arcs on each card catch light across the lock. `strands` supplies the masked edges and longitudinal detail for these cards, with an opaque version for the plait. Use the hex tints on the guides to vary hair colour. Adjust the five spans of the plait’s centre line to fit a different hood or shoulder. Its weights change from the head to the chest so the brass tie and tail follow the mantle.
