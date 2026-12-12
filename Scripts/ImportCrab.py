@@ -12,17 +12,12 @@ root = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_saved_dir()))
 finishes = {
     name: u.EditorAssetLibrary.load_asset(f"/Game/{folder}/M_{name}")
     for folder, names in (
-        ("Puzzle", ("Amber", "Ivory")),
         ("Vault", ("Iron", "Bronze", "Oak")),
         ("Supplies", ("Hide",)),
-        ("Cistern", ("CastBronze",)),
     )
     for name in names
 }
 for name in (
-    "Carapace",
-    "GillBed",
-    "Pincer",
     "WreckStrakes",
     "LockWindlass",
     "ShellKnock",

@@ -27,6 +27,8 @@ private:
 	EPhase Phase = EPhase::Guard;
 	float Age = 0;
 	bool bMissed = false;
+	// Hold the last moving pose as the body settles after defeat.
+	float Lift = 0, Reach = 0, Exposure = 0;
 	FVaultPursuit Pursuit;
 	UPROPERTY()
 	TObjectPtr<class UVaultVitality> Life;
@@ -36,6 +38,14 @@ private:
 	TObjectPtr<UStaticMeshComponent> Shell;
 	UPROPERTY()
 	TArray<TObjectPtr<UStaticMeshComponent>> Claws;
+	UPROPERTY()
+	TArray<TObjectPtr<UStaticMeshComponent>> Thumbs;
+	UPROPERTY()
+	TArray<TObjectPtr<UStaticMeshComponent>> Arms;
+	UPROPERTY()
+	TArray<TObjectPtr<UStaticMeshComponent>> UpperLegs;
+	UPROPERTY()
+	TArray<TObjectPtr<UStaticMeshComponent>> LowerLegs;
 	UPROPERTY()
 	TObjectPtr<class USoundWave> Knock;
 	UPROPERTY()

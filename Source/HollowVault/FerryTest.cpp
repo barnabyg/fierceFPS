@@ -46,7 +46,7 @@ void QueueIntake(FAutomationTestBase& Test, bool bStandGround)
 		    {S::Y, -2460}};
 		QueueSteps(Test, FaceClaw);
 	}
-	QueueCrab(Test);
+	QueueCrab(Test, bStandGround);
 }
 } // namespace
 

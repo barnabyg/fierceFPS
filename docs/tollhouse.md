@@ -21,9 +21,9 @@ To check pursuit, draw a snap and back up to the lock marks. After recovering, t
 
 ![The intake windlass spans the bank above the wheel](FerryLock.jpg)
 
-![The Silt Crab raises its ivory pincer against a frontal cut](CrabRaised.jpg)
+[![The Silt Crab raises its ivory pincer against a frontal cut](crab/Raised.jpg)](crab.md)
 
-![The missed snap lifts the shell above the amber gills](CrabFlank.jpg)
+[Watch the snap and inspect the exposed gills](crab.md#compare-in-play).
 
 Speak to Tor at the stern, ask about the roll and follow the deck to the bow seat. Pick up the oilskin roll and open it in the pack to read the twelve names. The bronze ferry fitting on the same seat is salvage. Follow the short cargo ramp past the bow, lift the freight hatch bar and walk back to Mara. The open hatch works in both directions.
 
