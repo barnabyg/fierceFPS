@@ -34,13 +34,6 @@ struct FHollowmere : FVaultStonework
 			Sheet->SetCastShadow(false);
 		}
 		Light(Fire + FVector(0, 0, 90), {1, .35f, .08f}, 4200, 820);
-
-		// Shop frontage faces the square. Keep the centre of the road clear in both directions.
-		Box({-3200, -1500, 280}, {-2200, -720, 312}, Timber);
-		for (double X : {-2860., -2540.})
-			Piece(Cube, {X, -750, 420}, {16, 16, 230}, Timber);
-		Piece(Cube, {-2700, -750, 510}, {350, 17, 72}, Timber);
-		Sign({-2700, -740, 493}, TEXT("PROVISIONS"), 34);
 	}
 };
 } // namespace
@@ -52,6 +45,7 @@ void AVaultGameMode::BuildHollowmere()
 	    {*Village, Block, Kit.FindChecked(TEXT("Cylinder")), Kit.FindChecked(TEXT("Cone"))}};
 	Town.Square();
 	DressHollowmere(Town);
+	BuildShop();
 	auto* Arch = NewObject<UStaticMeshComponent>(Village);
 	Arch->SetStaticMesh(Kit.FindChecked(TEXT("Portal")));
 	Arch->SetCollisionProfileName(TEXT("BlockAll"));

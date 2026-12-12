@@ -48,6 +48,7 @@ private:
 	TArray<TWeakObjectPtr<AActor>> BridgeEnemies;
 	void BuildAntechamber(bool WithVillage);
 	void BuildHollowmere();
+	void BuildShop();
 	void BuildTreasury(double EntranceX, bool Standalone = false);
 	void BuildRoutes();
 	void BuildRegistry();

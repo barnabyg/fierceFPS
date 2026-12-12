@@ -117,6 +117,7 @@ def beard(part, hair, locks, card, smooth):
                 strands.append((*p, r * (0.74 if j else 0.58)))
             card(part, locks, strands, rng.choice(grey if j else silver))
 
+    covered = "storm-brim" in part.spec["layers"]
     for side in (-1, 1):
         lift = part.spec["shape"]["brows"][0 if side > 0 else 1]
         lock(
@@ -134,8 +135,12 @@ def beard(part, hair, locks, card, smooth):
             t = i / 6
             lock(
                 [
-                    (side * 7.4, -21 + 12 * t, 117, 1.25),
-                    (side * (8.04 + sin(3 * t)), -20.48 + 12 * t, 111, 1.46),
+                    (side * 7.4, -21 + 12 * t, 117, 1.25)
+                    if covered
+                    else (side * (6.15 + t), -18 + 10 * t, 114 + 5 * t, 0.11),
+                    (side * (8.04 + sin(3 * t)), -20.48 + 12 * t, 111, 1.46)
+                    if covered
+                    else (side * (7.3 + 1.13 * t), -20.1 + 11 * t, 111.5 + 2 * t, 1.25),
                     (side * (7.77 + 1.35 * t), -21 + 13 * t, 107, 1.58),
                     (side * 8.27, -21 + 12 * t, 104 + cos(i), 1.1),
                     (side * 7.9, -20 + 12 * t, 101 + sin(i), 0.09),
