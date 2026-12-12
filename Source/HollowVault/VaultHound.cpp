@@ -284,7 +284,7 @@ void AVaultHound::Pose()
 	{
 		const auto& Leg = Legs[i];
 		const bool Front = i < 2;
-		const double Side = i % 2 ? 1 : -1;
+		const double Side = (i % 2) != 0 ? 1 : -1;
 		const double End = Front ? 1 : -1;
 		const FVector Hip = Torso.TransformPosition({Front ? 24. : -34., Side * 13, 8});
 		// Diagonal pairs support the body for half of each 88 cm stride.

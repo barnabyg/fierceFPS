@@ -211,7 +211,7 @@ void AVaultSiltCrab::Pose()
 		const FVector Hip = Torso.TransformPosition({Row * 16, Side * (39 - 5 * Fan), -13});
 		// Opposite sets of four: stay fixed on the bank during the support
 		// half of each 44 cm stride. The wrist lunge never drags the toes.
-		const float Beat = FMath::Frac(Pursuit.Stride / 44 + ((i + i / 4) % 2 ? .5f : 0.f));
+		const float Beat = FMath::Frac(Pursuit.Stride / 44 + (((i + i / 4) % 2) != 0 ? .5f : 0.f));
 		const float Swing = FMath::Max(0.f, 2 * Beat - 1);
 		const float Travel =
 		    Pursuit.Stride > 0 ? 11 - 44 * Beat + 44 * FMath::SmoothStep(0.f, 1.f, Swing) : 0;
