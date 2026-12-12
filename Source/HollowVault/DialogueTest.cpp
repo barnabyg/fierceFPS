@@ -140,7 +140,7 @@ public:
 			if (bCamp && !bRecord)
 			{
 				Tap(EKeys::Escape);
-				Stage = 25;
+				Stage = AcrossFire;
 				break;
 			}
 			Tap(EKeys::E);
@@ -170,7 +170,7 @@ public:
 			{
 				Key(EKeys::S, true);
 				Next += .8;
-				Stage = 35;
+				Stage = WalkAway;
 				break;
 			}
 			Tap(EKeys::E);
@@ -263,103 +263,104 @@ public:
 			Before = View;
 			Key(EKeys::SpaceBar, true);
 			Next = World->GetTimeSeconds() + .05;
+			Stage = Jumping;
 			break;
-		case Crouched + 5:
+		case Jumping:
 			Key(EKeys::SpaceBar, false);
 			Test.TestTrue(TEXT("Jump lifts the view"), Eye.Z > Before.Eye.Z + 5);
 			Before = View;
 			Tap(EKeys::E);
 			Next += 1.;
 			break;
-		case Crouched + 6:
+		case Jumping + 1:
 			Test.TestTrue(TEXT("Reading in midair suspends the jump"),
 			              Page.Title == TEXT("Runa") && View.Body.Equals(Before.Body, .1));
 			Tap(EKeys::Escape);
 			Next = 0;
 			break;
-		case Crouched + 7:
+		case Jumping + 2:
 			CheckExit();
 			break;
-		case Crouched + 8:
+		case Jumping + 3:
 			Test.TestTrue(TEXT("Jump resumes upwards after exit"), Eye.Z > Before.Eye.Z + 10);
 			Next += 1.;
 			break;
-		case Crouched + 9:
+		case Jumping + 4:
 			Test.TestTrue(TEXT("Player lands"), Eye.Z < Before.Eye.Z - 5);
 			Before = View;
 			Key(EKeys::W, true);
 			Next = World->GetTimeSeconds() + .10;
-			Stage = 17;
+			Stage = WalkUp;
 			break;
-		case 17:
+		case WalkUp:
 			Test.TestTrue(TEXT("Can talk while walking up to Runa"),
 			              HUD->InteractionPrompt().Contains(TEXT("Runa")) &&
 			                  FVector::Dist(Eye, Before.Eye) > 5);
 			Before = View;
 			Tap(EKeys::E);
 			break;
-		case 18:
+		case WalkUp + 1:
 			Test.TestTrue(TEXT("Opening stops forward momentum"),
 			              View.Body.Equals(Before.Body, .1) && Page.Title == TEXT("Runa"));
 			Key(EKeys::W, false);
 			Tap(EKeys::Escape);
 			break;
-		case 19:
+		case WalkUp + 2:
 			CheckExit();
 			Turn();
 			Key(EKeys::W, true);
 			break;
-		case 20:
+		case WalkUp + 3:
 			Key(EKeys::W, false);
 			Test.TestTrue(TEXT("Walk and mouse restored"),
 			              FVector::Dist(Eye, Before.Eye) > 5 && !Look.Equals(Before.Look, .1));
 			Player->SetControlRotation((FVector(0, 150, 102) - Eye).Rotation());
 			Next += .4;
 			break;
-		case 21:
+		case WalkUp + 4:
 			Before = View;
 			Capture(TEXT("Tor.png"));
 			break;
-		case 22:
+		case WalkUp + 5:
 			Test.TestTrue(TEXT("Second speaker offers talk"), HUD->InteractionPrompt().Contains(TEXT("Tor")));
 			Tap(EKeys::E);
 			break;
-		case 23:
+		case WalkUp + 6:
 			Test.TestTrue(TEXT("Tor retains normal first-person framing"), View.Matches(Before));
 			Test.TestEqual(TEXT("Different speaker"), Page.Title, FString(TEXT("Tor")));
 			Tap(EKeys::E);
 			break;
-		case 24:
+		case WalkUp + 7:
 			Test.TestTrue(TEXT("Different conversation"), Page.Body.Contains(TEXT("ferry")));
 			Tap(EKeys::Escape);
 			return true;
 		// Approach from the far side of the fire.
-		case 25:
+		case AcrossFire:
 			CheckExit();
 			Player->SetControlRotation({0, 0, 0});
 			Key(EKeys::D, true);
 			Next += .4;
 			break;
-		case 26:
+		case AcrossFire + 1:
 			Key(EKeys::D, false);
 			Key(EKeys::W, true);
 			Next += .53;
 			break;
-		case 27:
+		case AcrossFire + 2:
 			Key(EKeys::W, false);
 			Key(EKeys::A, true);
 			Next += .26;
 			break;
-		case 28:
+		case AcrossFire + 3:
 			Key(EKeys::A, false);
 			break;
-		case 29:
+		case AcrossFire + 4:
 			Test.TestFalse(TEXT("Looking past Runa clears her prompt"),
 			               HUD->InteractionPrompt().Contains(TEXT("Runa")));
 			Player->SetControlRotation((FVector(795, -345, 113) - Eye).Rotation());
 			Next += .6;
 			break;
-		case 30:
+		case AcrossFire + 5:
 			Test.TestTrue(TEXT("Second approach views Runa from the side"),
 			              FMath::Abs((Look - Before.Look).GetNormalized().Yaw) > 30);
 			Test.TestEqual(TEXT("Oblique approach offers conversation"), HUD->InteractionPrompt(),
@@ -367,56 +368,56 @@ public:
 			Capture(TEXT("CampOblique.png"));
 			Before = View;
 			break;
-		case 31:
+		case AcrossFire + 6:
 			Tap(EKeys::E);
 			Next += .5;
 			break;
-		case 32:
+		case AcrossFire + 7:
 			Test.TestTrue(TEXT("Angled approach frames Runa without moving the player"),
 			              View.FOV < Before.FOV && View.Body.Equals(Before.Body, .1));
 			Capture(TEXT("CampObliqueDialogue.png"));
 			Test.TestEqual(TEXT("Oblique approach starts fresh"), Page.Title, FString(TEXT("Runa")));
 			break;
-		case 33:
+		case AcrossFire + 8:
 			Tap(EKeys::Escape);
 			break;
-		case 34:
+		case AcrossFire + 9:
 			CheckExit();
 			if (!FParse::Param(FCommandLine::Get(), TEXT("CaptureDialogue")))
 				return true;
 			// Return around the fire to the aisle. Look below the hands so
 			// neither the reticle nor the interaction prompt covers the grip.
-			Stage = 37;
+			Stage = ReturnToAisle;
 			Player->SetControlRotation({0, 0, 0});
 			Key(EKeys::D, true);
 			Next += .26;
 			break;
-		case 37:
+		case ReturnToAisle:
 			Key(EKeys::D, false);
 			Key(EKeys::S, true);
 			Next += .53;
 			break;
-		case 38:
+		case ReturnToAisle + 1:
 			Key(EKeys::S, false);
 			Key(EKeys::A, true);
 			Next += .71;
 			break;
-		case 39:
+		case ReturnToAisle + 2:
 			Key(EKeys::A, false);
 			break;
-		case 40:
+		case ReturnToAisle + 3:
 			Player->SetControlRotation((FVector(785, -322, 44) - Eye).Rotation());
 			Next += .4;
 			break;
-		case 41:
+		case ReturnToAisle + 4:
 			Capture(TEXT("CampHands.png"));
 			return true;
-		case 35:
+		case WalkAway:
 			Key(EKeys::S, false);
 			Test.TestTrue(TEXT("Walking away clears talk"),
 			              HUD->InteractionPrompt().IsEmpty() && FVector::Dist(Eye, Before.Eye) > 50);
 			break;
-		case 36:
+		case WalkAway + 1:
 			Test.AddInfo(FString::Printf(TEXT("Recorded %d frames at 30 fps"), (Ticks + 1) / 2));
 			return true;
 		}
@@ -424,8 +425,13 @@ public:
 	}
 
 private:
-	static constexpr int Crouched = 42;
-	static constexpr int Obstructed = 52;
+	static constexpr int Obstructed = 20;
+	static constexpr int Crouched = 30;
+	static constexpr int Jumping = 40;
+	static constexpr int WalkUp = 50;
+	static constexpr int AcrossFire = 60;
+	static constexpr int ReturnToAisle = 70;
+	static constexpr int WalkAway = 80;
 	TWeakObjectPtr<UBoxComponent> Screen;
 	FAutomationTestBase& Test;
 	FVisitView Before{};
