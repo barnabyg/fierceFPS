@@ -106,12 +106,16 @@ public:
 			break;
 		case 5:
 			Aim({5090, 1940, 85});
-			Next = Now + .2;
+			SendVaultKey(Player, EKeys::W, true);
+			Next = Now + .25;
 			++Stage;
 			break;
 		case 6:
-			if (!Test.TestTrue(TEXT("Steel grille guards the rack"),
-			                   HUD->InteractionPrompt().Contains(TEXT("Bound to the sentinel"))))
+			SendVaultKey(Player, EKeys::W, false);
+			Tap(EKeys::E);
+			if (!Test.TestTrue(TEXT("After an entrance retry the portcullis still blocks the rack"),
+			                   Eye.Y < 1800 &&
+			                       HUD->InteractionPrompt().Contains(TEXT("Defeat the Oathbound sentinel"))))
 				return true;
 			++Stage;
 			break;
@@ -140,6 +144,12 @@ public:
 			// Stay outside mace reach. The deflected cut must bring the sentinel to us.
 			if (!Swinging())
 				break;
+			if (Openings == 2)
+			{
+				Take.Begin(TEXT("Portcullis"), 4);
+				if (FParse::Param(FCommandLine::Get(), TEXT("CaptureArmoury")))
+					UAudioMixerBlueprintLibrary::StartRecordingOutput(World, 5);
+			}
 			Tap(EKeys::RightMouseButton);
 			++Stage;
 			break;
@@ -167,32 +177,61 @@ public:
 				              HUD->CombatPrompt().EndsWith(TEXT("   0 health")));
 				Test.TestEqual(TEXT("Blocking the heavy swings keeps the player unwounded"),
 				               HUD->Resources().Health, 100);
-				Tap(EKeys::Tab);
+				TurnStart = Now;
 				++Stage;
 			}
 			break;
 		case 13: {
-			const auto Pack = HUD->MenuPage().Pack;
-			if (!Test.TestTrue(TEXT("The pack shows the 40 XP reward"),
-			                   Pack && Pack->Progress.Contains(TEXT("40 / 100 XP"))))
-				return true;
-			Tap(EKeys::Tab);
-			++Stage;
+			const double Elapsed = Now - TurnStart;
+			const FRotator Target = (FVector(5150, 1812, 110) - Eye).Rotation();
+			Player->SetControlRotation(FMath::RInterpConstantTo(Look, Target, World->GetDeltaSeconds(), 375));
+			if (Elapsed > .58)
+			{
+				Tap(EKeys::E);
+				++Stage;
+			}
 			break;
 		}
 		case 14:
-			if (Walk(5150, 1695))
-				++Stage;
+			if (Now - TurnStart < 1.45)
+			{
+				Walk(5150, 1865);
+				if (Now - TurnStart < 1.1)
+					Tap(EKeys::E);
+				break;
+			}
+			if (!Test.TestTrue(TEXT("The rising iron still stops a standing player at the sill"),
+			                   Eye.Y > 1730 && Eye.Y < 1800))
+				return true;
+			++Stage;
 			break;
 		case 15:
 			if (Walk(5150, 1865))
+			{
+				Test.TestTrue(TEXT("Repeated use cannot restart the lift"), Now - TurnStart < 2.65);
+				Aim({5090, 1940, 85});
+				Next = Now + 1.5;
 				++Stage;
+			}
 			break;
 		case 16:
 			if (Walk(5150, 1695))
+			{
+				if (FParse::Param(FCommandLine::Get(), TEXT("CaptureArmoury")))
+					UAudioMixerBlueprintLibrary::StopRecordingOutput(
+					    World, EAudioRecordingExportType::WavFile, TEXT("RackRelease"), TEXT(""));
+				Tap(EKeys::Tab);
 				++Stage;
+			}
 			break;
 		case 17:
+			if (const auto Pack = HUD->MenuPage().Pack)
+			{
+				Test.TestTrue(TEXT("The pack shows the 40 XP reward"),
+				              Pack->Progress.Contains(TEXT("40 / 100 XP")));
+				Tap(EKeys::Tab);
+				break;
+			}
 			if (Walk(4000, 1695))
 				++Stage;
 			break;
@@ -539,6 +578,7 @@ private:
 	FVaultTake Take;
 	FAutomationTestBase& Test;
 	int32 Stage = 0;
+	double TurnStart = 0;
 	double Deadline = 0;
 	int32 Openings = 0;
 	double Next = .5;

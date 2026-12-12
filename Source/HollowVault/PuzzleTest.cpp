@@ -1133,7 +1133,19 @@ void VaultWalk::QueueEncounter(FAutomationTestBase& Test)
 void VaultWalk::QueueGuardPairs(FAutomationTestBase& Test)
 {
 	// The sparring-floor retry leaves the pack open with Sunbrand and shield restored.
-	static const FStep RetreatToPack[] = {{S::Pack}, {S::X, 4950}, {S::Wait, 3}, {S::Pack}, {S::Wait, .1}};
+	// Revisit the defeated sentinel and cross the restored grille in both directions.
+	static const FStep RetreatToPack[] = {
+	    {S::Pack},
+	    {S::X, 4770},
+	    {S::RememberHealth},
+	    {S::Wait, 3},
+	    {S::StillSafe, 0, TEXT("Sparring-floor retry leaves the rack sentinel defeated")},
+	    {S::X, 5150},
+	    {S::Y, 1860},
+	    {S::Y, 1750},
+	    {S::X, 4950},
+	    {S::Pack},
+	    {S::Wait, .1}};
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(Test, RetreatToPack));
 	static const FStep Axe[] = {
 	    {S::SelectItem, 0, TEXT("Hand axe")}, {S::Use}, {S::Hand, 4, TEXT("Hand axe")}};

@@ -37,6 +37,7 @@ class AVaultDoor : public AActor, public IVaultInteraction
 	GENERATED_BODY()
 public:
 	AVaultDoor();
+	void ConfigureLiftSounds(USoundWave* Movement, USoundWave* Stop);
 	void ConfigureHinge(const FVaultHinge& Hinge, FString LockedReason = {});
 	void Open();
 	FVaultDoorState Snapshot() const
@@ -78,6 +79,7 @@ private:
 	FVaultDoorState State;
 	double ClosedZ = 0;
 	float Travel = 0;
+	float MotionSeconds = 1;
 };
 
 // The forward face carries the bar, accessible from one side of the door.

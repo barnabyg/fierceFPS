@@ -32,6 +32,13 @@ void AVaultDoor::Configure(UStaticMesh* Mesh, float Height, FString LockedReason
 	Travel = Height;
 	State.LockReason = MoveTemp(LockedReason);
 }
+void AVaultDoor::ConfigureLiftSounds(USoundWave* Movement, USoundWave* Stop)
+{
+	// The final chain link and stop coincide even after resuming mid-lift.
+	MotionSound = Movement;
+	LatchSound = Stop;
+	MotionSeconds = Movement && Movement->GetDuration() > 0 ? Movement->GetDuration() : 1.f;
+}
 void AVaultDoor::ConfigureHinge(const FVaultHinge& Hinge, FString LockedReason)
 {
 	State.LockReason = MoveTemp(LockedReason);
@@ -107,13 +114,14 @@ void AVaultDoor::StartMotion(EVaultDoorMotion Motion)
 	State.Motion = Motion;
 	SetActorTickEnabled(true);
 	Voice->SetSound(MotionSound);
-	Voice->Play(Motion == EVaultDoorMotion::Opening ? State.Progress : 1.f - State.Progress);
+	Voice->Play(MotionSeconds *
+	            (Motion == EVaultDoorMotion::Opening ? State.Progress : 1.f - State.Progress));
 }
 void AVaultDoor::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	const float Target = State.Motion == EVaultDoorMotion::Opening ? 1.f : 0.f;
-	const float Next = FMath::FInterpConstantTo(State.Progress, Target, DeltaSeconds, 1.f);
+	const float Next = FMath::FInterpConstantTo(State.Progress, Target, DeltaSeconds, 1.f / MotionSeconds);
 	if (Threshold && Obstructed(Next))
 	{
 		// Reopen on a blocked close. Wait for clearance on a blocked opening.

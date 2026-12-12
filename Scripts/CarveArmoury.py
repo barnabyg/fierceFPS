@@ -1,4 +1,4 @@
-"""Original Oathbound flanged mace, banded shield, grille and iron sounds."""
+"""Original Oathbound flanged mace, banded shield, forge and iron sounds."""
 
 from array import array
 from math import cos, exp, sin, tau, tanh
@@ -122,12 +122,6 @@ for i in range(6):
         48,
     )
 export("FlangedMace")
-
-for x in range(-135, 136, 18):
-    box(x, 0, 117, 5, 6, 234, "Iron", 0.5)
-for z in (12, 88, 175, 230):
-    box(0, 0, z, 284, 8, 8, "Bronze", 0.6)
-export("RackGrille")
 
 # A working forge with an ash door, corbelled smoke hood, riveted lip and tools.
 for course in range(3):

@@ -10,7 +10,6 @@ tools = u.AssetToolsHelpers.get_asset_tools()
 for name in (
     "WatchShield",
     "FlangedMace",
-    "RackGrille",
     "Forge",
     "IronWatch",
     "IronDraw",
@@ -29,7 +28,7 @@ for name in (
         options.import_materials = False
         options.import_textures = False
         options.static_mesh_import_data.combine_meshes = True
-        options.static_mesh_import_data.auto_generate_collision = name == "RackGrille"
+        options.static_mesh_import_data.auto_generate_collision = False
         options.static_mesh_import_data.generate_lightmap_u_vs = False
         task.options = options
     tools.import_asset_tasks([task])
