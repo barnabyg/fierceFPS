@@ -1661,6 +1661,16 @@ bool FCheckpointTest::RunTest(const FString&)
 	                             {S::StillSafe, 0, TEXT("The square stays safe with the pack open")},
 	                             {S::Pack}};
 	VaultWalk::QueueSteps(*this, Rest);
+	// The cottage was closed when we entered the cistern. Leave it open after
+	// stopping the leaf with the explorer's shoulder on the way home.
+	static const FStep AtShop[] = {
+	    {S::View}, {S::Y, -546}, {S::Turn, -90}, {S::Prompt, 0, TEXT("[E] Open door")}};
+	static const FStep Obstruct[] = {{S::Use},     {S::Wait, 1.2}, {S::View},
+	                                 {S::Y, -705}, {S::Turn, -90}, {S::Prompt, 0, TEXT("[E] Close door")},
+	                                 {S::Use},     {S::Wait, 2.2}, {S::Prompt, 0, TEXT("[E] Close door")},
+	                                 {S::View},    {S::Y, -860},   {S::Y, 0}};
+	VaultWalk::QueueSteps(*this, AtShop);
+	VaultWalk::QueueSteps(*this, Obstruct);
 	VaultWalk::QueueToCistern(*this);
 	// Evade the original creatures, lift the bar, kill the bridge wisp, then fall to its guard.
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, OpenOverlook));
@@ -1684,6 +1694,7 @@ bool FCheckpointTest::RunTest(const FString&)
 	                                {S::Use}};
 	VaultWalk::QueueSteps(*this, Recover);
 	VaultWalk::QueueToSquare(*this);
+	VaultWalk::QueueSteps(*this, AtShop);
 	static const FStep Salvage[] = {{S::Pack},
 	                                {S::Purse, 0, TEXT("10 marks")},
 	                                {S::SelectItem, 0, TEXT("Salvaged ferry fitting")},

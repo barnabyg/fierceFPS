@@ -1,7 +1,8 @@
-"""Synthesize the oak leaf's one-second creak and separate latch stop."""
+"""Synthesize the oak or cottage leaf's one-second swing and separate latch stop."""
 
 import math
 import random
+import sys
 import wave
 from array import array
 
@@ -9,9 +10,9 @@ rate = 48000
 rng = random.Random(90)
 
 
-def render(name, duration, sound):
+def render(name, duration, sound, peak=24500):
     samples = [sound(i / rate) for i in range(int(rate * duration))]
-    scale = 24500 / max(map(abs, samples))
+    scale = peak / max(map(abs, samples))
     data = array("h", (int(s * scale) for s in samples))
     with wave.open("Saved/" + name + ".wav", "wb") as wav:
         wav.setparams((1, 2, rate, 0, "NONE", "not compressed"))
@@ -48,5 +49,27 @@ def latch(t):
     )
 
 
-render("OakSwing", 1, swing)
-render("OakLatch", 0.8, latch)
+def cottage(t):
+    # Small brass latch and a short rising squeak as the weight comes off the pin.
+    note = math.tau * (254 * t + 129 * t * t)
+    return (
+        tap(t, 1100, 0.026)
+        + 0.45 * tap(t - 0.041, 515, 0.034)
+        + math.sin(math.pi * t) ** 4
+        * (0.27 * math.sin(note) + 0.09 * math.sin(2.03 * note))
+    )
+
+
+if "--cottage" in sys.argv:
+    render("CottageSwing", 1, cottage, 14800)
+    render(
+        "CottageLatch",
+        0.38,
+        lambda t: tap(t, 620, 0.04)
+        + 0.84 * tap(t - 0.056, 1180, 0.028)
+        + 0.4 * tap(t - 0.06, 213, 0.05),
+        17400,
+    )
+else:
+    render("OakSwing", 1, swing)
+    render("OakLatch", 0.8, latch)
