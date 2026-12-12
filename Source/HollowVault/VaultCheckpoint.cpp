@@ -89,6 +89,8 @@ void AVaultCharacter::Retry()
 	for (const auto& Door : Checkpoint.Doors)
 		if (Door.Key.IsValid())
 			Door.Key->Restore(Door.Value);
+	for (TActorIterator<AVaultSwitch> Switch(GetWorld()); Switch; ++Switch)
+		Switch->Restore();
 	for (const auto& Lock : Checkpoint.FloodLevels)
 		if (Lock.Key.IsValid())
 			Lock.Key->Restore(Lock.Value);

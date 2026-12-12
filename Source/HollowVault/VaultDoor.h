@@ -4,11 +4,31 @@
 #include "VaultInteraction.h"
 #include "VaultDoor.generated.h"
 
+// Leaf mesh origins are bottom centre, actor origin is the centre of the sill.
+// Size is the collision envelope of ONE leaf (thickness, width, height in cm).
+struct FVaultHinge
+{
+	UStaticMesh* Leaf;
+	FVector Size;
+	class USoundWave* Creak;
+	USoundWave* Latch;
+	UStaticMesh* Frame = nullptr;
+	UStaticMesh* RightLeaf = nullptr;
+};
+
+enum class EVaultDoorMotion
+{
+	Idle,
+	Opening,
+	Closing
+};
+
 struct FVaultDoorState
 {
 	FString LockReason;
 	float Progress = 0;
-	bool bOpening = false;
+	EVaultDoorMotion Motion = EVaultDoorMotion::Idle;
+	int Swing = 1;
 };
 
 UCLASS(Blueprintable)
@@ -17,19 +37,20 @@ class AVaultDoor : public AActor, public IVaultInteraction
 	GENERATED_BODY()
 public:
 	AVaultDoor();
+	void ConfigureHinge(const FVaultHinge& Hinge, FString LockedReason = {});
 	void Open();
 	FVaultDoorState Snapshot() const
 	{
-		return {LockReason, Progress, bOpening};
+		return State;
 	}
-	void Restore(const FVaultDoorState& State);
+	void Restore(const FVaultDoorState& Saved);
 	void Unlock()
 	{
-		LockReason.Reset();
+		State.LockReason.Reset();
 	}
 	bool IsLocked() const
 	{
-		return !LockReason.IsEmpty();
+		return !State.LockReason.IsEmpty();
 	}
 	UFUNCTION(BlueprintCallable, Category = "Vault")
 	void Configure(UStaticMesh* Mesh, float Height, FString LockedReason = FString());
@@ -40,14 +61,23 @@ private:
 	UPROPERTY()
 	TObjectPtr<UStaticMeshComponent> Panel;
 	UPROPERTY()
-	TObjectPtr<class USoundWave> LiftSound;
+	TObjectPtr<USoundWave> MotionSound;
+	UPROPERTY()
+	TObjectPtr<USoundWave> LatchSound;
+	UPROPERTY()
+	TArray<TObjectPtr<class UBoxComponent>> Leaves;
+	UPROPERTY()
+	TObjectPtr<UBoxComponent> Threshold;
+	void StartMotion(EVaultDoorMotion Motion);
+	UPROPERTY()
+	TObjectPtr<class UAudioComponent> Voice;
 	void Tick(float DeltaSeconds) override;
 	void PositionPanel();
-	FString LockReason;
+	FTransform LeafPose(int32 Index, double Fraction) const;
+	bool Obstructed(float NextProgress) const;
+	FVaultDoorState State;
 	double ClosedZ = 0;
 	float Travel = 0;
-	float Progress = 0;
-	bool bOpening = false;
 };
 
 // The forward face carries the bar, accessible from one side of the door.
@@ -83,6 +113,7 @@ class AVaultSwitch : public AActor, public IVaultInteraction
 public:
 	AVaultSwitch();
 	void Configure(UStaticMesh* Mesh, AVaultDoor* Door);
+	void Restore();
 	FVaultOffer Offer() const override;
 	void Use(APawn& User) override;
 
@@ -90,4 +121,5 @@ private:
 	UPROPERTY()
 	TObjectPtr<UStaticMeshComponent> Button;
 	TWeakObjectPtr<AVaultDoor> Target;
+	FVector Raised;
 };

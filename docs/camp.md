@@ -16,7 +16,7 @@ For a round trip, take Sunbrand and solve the [mural](puzzle.md). Defeat the hou
 
 Walk through the arch. Look across the blue shaft of light and follow the crackle to the left. Approach the stone ring, turn in place, then walk towards the sun emblem and return. Check that embers rise, shadows move gently, the path stays legible and the crackle changes sides when you turn. Listen for air above the right aisle and occasional distant impacts towards the gallery.
 
-Walk with W, sprint with left Shift and crouch with left Ctrl. Listen for alternating boots, quicker and louder at a sprint and softer in a crouch. Jump with Space or push against a wall. No new steps should start while airborne or blocked. Approach the sun gate, press E and listen for one scrape that settles as the panel reaches the top.
+Walk with W, sprint with left Shift and crouch with left Ctrl. Listen for alternating boots, quicker and louder at a sprint and softer in a crouch. Jump with Space or push against a wall. No new steps should start while airborne or blocked. Approach the sun gate. Look for iron straps, hinge pins and a bronze ring pull before the prompt appears. Press E once. The oak leaf should swing away from you with a creak and a knock at the stop. Step just through the doorway and look back. Press E again to close it. If you stand in its path the leaf should reverse without moving you. Step clear, aim at the open leaf and try again. You can reopen it from either side. See the [first-person recording and switch check](interactions.md).
 
 ## Review evidence
 

@@ -130,6 +130,11 @@ public:
 			break;
 		case 14:
 			Test.TestEqual(TEXT("Released door can now be opened"), Prompt, FString(TEXT("[E] Open door")));
+			if (Retry == 0)
+			{
+				Stage = 16;
+				break;
+			}
 			Use();
 			Key(EKeys::W, true);
 			Wait(2);
@@ -137,11 +142,51 @@ public:
 		case 15:
 			Test.TestTrue(TEXT("Can pass the unlocked door"), Eye.X > 550);
 			Key(EKeys::W, false);
-			Key(EKeys::S, true);
-			Wait(2.3);
+			break;
+		case 16:
+		case 17:
+		case 18:
+		case 19:
+			Key(EKeys::H, true);
+			Key(EKeys::H, false);
+			Wait(.1);
+			break;
+		case 20:
+			Test.TestEqual(TEXT("Defeat at door checkpoint"), Prompt,
+			               Retry == 0 ? FString(TEXT("[Enter] Retry from the switch"))
+			                          : FString(TEXT("[Enter] Retry from the doorway")));
+			Key(EKeys::Enter, true);
+			Key(EKeys::Enter, false);
+			Wait(.05);
+			break;
+		case 21:
+			if (Retry++ == 0)
+			{
+				Test.TestEqual(TEXT("Retry restores the lock"), Prompt,
+				               FString(TEXT("Locked - use the wall switch")));
+				Face(90);
+				Stage = 12;
+			}
+			else
+			{
+				Test.TestTrue(TEXT("The saved swing leaves the landing clear"),
+				              Eye.X > 574 && Eye.X < 576 && FMath::Abs(Eye.Y - 45) < 1);
+				Face(180);
+			}
+			Wait(.05);
+			break;
+		case 22:
+			Test.TestTrue(TEXT("Restored swing is still underway"), Prompt.IsEmpty());
+			Wait(.5);
+			break;
+		case 23:
+			Test.TestEqual(TEXT("Restored swing completes from the saved angle"), Prompt,
+			               FString(TEXT("[E] Close door")));
+			Key(EKeys::W, true);
+			Wait(2);
 			break;
 		default:
-			Key(EKeys::S, false);
+			Key(EKeys::W, false);
 			Test.TestTrue(TEXT("Both doors stay open for return"), Eye.X < 180);
 			return true;
 		}
@@ -151,6 +196,7 @@ public:
 private:
 	FAutomationTestBase& Test;
 	int Stage = 0;
+	int Retry = 0;
 	double Next = 0;
 };
 } // namespace
