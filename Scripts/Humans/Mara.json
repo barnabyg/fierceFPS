@@ -14,7 +14,7 @@
     "arms": "resting"
   },
   "layers": ["coat", "cap"],
-  "accessories": ["spectacles"],
+  "accessories": ["spectacles", "tally-chain"],
   "finishes": {
     "wool":    {"tint": "ffdfd8", "wear": 0.62, "roughness": 0.81, "detail": 1},
     "leather": {"tint": "e6d4c9", "wear": 0.56, "roughness": 0.51, "detail": 1},

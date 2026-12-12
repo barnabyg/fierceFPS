@@ -1,6 +1,8 @@
 """Relaxed palms on the thighs. Ease the cuffs into the bent sleeves."""
 
+from math import cos, sin, tau
 from mathutils import Matrix, Vector
+from Humans import coat
 from Humans.surfaces import finish
 
 
@@ -17,16 +19,27 @@ def frame(figure, side):
 
 def grip(figure, side):
     sign = 1 if side == "L" else -1
-    fingers = [
-        [
-            (-0.74 * sign, -1, -0.36),
-            (-0.52 * sign, -1, -0.32),
-            (-0.38 * sign, -1, -0.19),
+    # Relax the longer fingers over the crown of each knee. The left thumb
+    # drops farther into the inside fold, the right fingers group together.
+    if side == "L":
+        thumb = (-0.28, -0.63, -0.71)
+        bends = [
+            (-0.26, -0.42, -0.86, -1.29),
+            (-0.05, -0.31, -0.88, -1.4),
+            (0.04, -0.27, -0.73, -1.26),
+            (0.20, -0.41, -0.8, -1.68),
         ]
-    ]
-    for digit in range(4):
-        spread = (digit - 2) * 0.11 * sign
-        fingers.append([(spread, -1, z - 0.025 * digit) for z in (-0.31, -0.78, -1.35)])
+    else:
+        thumb = (-0.36, -0.34, -0.19)
+        bends = [
+            (-0.16, -0.28, -0.76, -1.39),
+            (-0.11, -0.46, -0.94, -1.67),
+            (-0.05, -0.49, -0.87, -1.48),
+            (0.07, -0.36, -0.95, -1.61),
+        ]
+    fingers = [[(sign * x, -1, z) for x, z in zip((-0.74, -0.52, -0.38), thumb)]]
+    for spread, first, middle, tip in bends:
+        fingers.append([(spread * sign, -1, z) for z in (first, middle, tip)])
     return frame(figure, side)[0], Matrix.Identity(3), fingers
 
 
@@ -37,6 +50,8 @@ def correct(side, result):
 def dress(part):
     cloth = finish(part, "wool")
     hide = finish(part, "leather")
+    if "coat" in part.spec["layers"]:
+        brass = finish(part, "brass")
     for side, sign in (("L", 1), ("R", -1)):
         start = Vector(elbow(sign))
         end = frame(part.figure, side)[0]
@@ -53,6 +68,9 @@ def dress(part):
             36,
             0.038,
         )
+        if "coat" in part.spec["layers"]:
+            cuff(part, cloth, hide, brass, bone, start, end, sign)
+            continue
         part.tube(
             [start.lerp(end, t) for t in (0.80, 0.83, 0.88, 0.98, 1.02, 1.04)],
             [5.2, 5.6, 5.1, 4.8, 4.95, 4.3],
@@ -62,3 +80,98 @@ def dress(part):
             36,
             0.018,
         )
+
+
+def cuff(part, cloth, hide, brass, bone, start, end, sign):
+    # Fit all three layers in the forearm frame. The linen narrows around
+    # the wrist, with a turned edge peeping out under the coat sleeve.
+    axis = (end - start).normalized()
+    up = axis.cross(Vector((1, 0, 0))).normalized()
+    outer = sign * up.cross(axis)
+    for profile, material, color, ripple in [
+        (
+            [
+                (-2, 4.4, 3.9),
+                (0.5, 4.2, 3.21),
+                (1.65, 3.98, 2.97),
+                (1.97, 4.04, 3.02),
+                (2.31, 3.7, 2.67),
+            ],
+            cloth,
+            "ebdbb6",
+            0.031,
+        ),
+        (
+            [
+                (-6.4, 5.6, 5.51),
+                (-5.8, 6.21, 6.0),
+                (-4.7, 5.94, 5.65),
+                (-4, 6, 5.7),
+                (-2, 5.57, 5.28),
+                (-0.8, 5.32, 5.13),
+                (-0.44, 5.56, 5.07),
+                (0, 5.3, 4.78),
+                (0.34, 4.26, 3.28),
+            ],
+            cloth,
+            "7e3728",
+            0.024,
+        ),
+        (
+            [
+                (-4.9, 6.14, 5.89),
+                (-4.68, 6.19, 6.04),
+                (-2.13, 5.88, 5.64),
+                (-1.89, 5.67, 5.44),
+            ],
+            hide,
+            "6e4633",
+            0.009,
+        ),
+        (
+            [(-5.93, 6.29, 6.16), (-5.68, 6.38, 6.23), (-5.44, 6.24, 6.08)],
+            cloth,
+            "c08652",
+            0.013,
+        ),
+        (
+            [(-0.76, 5.49, 5.15), (-0.52, 5.77, 5.37), (-0.27, 5.54, 5.15)],
+            cloth,
+            "c08652",
+            0.013,
+        ),
+    ]:
+        part.tube(
+            [end + axis * d for d, _, _ in profile],
+            [(w, h) for _, w, h in profile],
+            material,
+            color,
+            bone,
+            36,
+            ripple,
+        )
+    # Overlapping guard and fastener turned toward the outside of the wrist.
+    path = [
+        end + d * axis + u * up + v * outer
+        for d, u, v in [
+            (-3.31, 4.4, -3.8),
+            (-3.31, 5.82, -1.6),
+            (-3.31, 5.96, 0),
+            (-3.31, 5.68, 2.25),
+            (-3.31, 4.98, 3.72),
+            (-3.31, 4.39, 4.32),
+        ]
+    ]
+    part.rings(
+        [
+            [
+                p + axis * r * cos(a) - (sign * up) * 0.29 * sin(a)
+                for a in [tau * j / 16 for j in range(16)]
+            ]
+            for p, r in zip(path, (1.4, 1.88, 1.91, 1.91, 1.21, 0.39))
+        ],
+        hide,
+        "925235",
+        bone,
+    )
+    coat.stud(part, brass, path[3] + up * 0.23, up + 0.39 * outer, bone, 0.89)

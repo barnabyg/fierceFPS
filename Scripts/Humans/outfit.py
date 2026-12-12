@@ -50,13 +50,15 @@ def build(part):
     )
     part.tube([(0, -1, 56), (0, -1, 62)], [(20, 16)] * 2, hide, "573626", torso, 48)
     if "coat" in layers:
-        coat.build(part, cloth, brass, torso)
+        coat.build(part, cloth, hide, brass, torso)
     if "bag" in accessories:
         bag(part, hide, brass, torso)
     if "mantle" in layers:
         mantle(part, cloth, trim)
     if "scarf" in layers:
         scarf(part, cloth)
+    elif "coat" in layers:
+        coat.collar(part, cloth)
     else:
         part.tube(
             [(0, -7, 90), (0, -8, 95), (0, -10, 97), (0, -10, 98), (0, -10, 98.5)],
@@ -702,3 +704,5 @@ def sleeve(part, s, side, cloth):
 
     color = "a8563a" if "coat" in part.spec["layers"] else "927866"
     part.rings(rows, cloth, color, shoulder)
+    if "coat" in part.spec["layers"]:
+        coat.shoulder_seam(part, cloth, rows, s, shoulder)
