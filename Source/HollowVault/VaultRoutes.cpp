@@ -310,8 +310,7 @@ void AVaultGameMode::BuildRoutes()
 	VaultBelfry::Build(Rooms);
 	BuildFerryRoute(Rooms);
 	BuildRegistry();
-	auto* Clerk = GetWorld()->SpawnActor<AVaultSeatedSpeaker>(FVector(4210, -1600, 0), FRotator(0, 90, 0));
-	Clerk->SetUpMara();
+	GetWorld()->SpawnActor<AVaultMara>(FVector(4210, -1600, 0), FRotator(0, 90, 0));
 	GetWorld()->SpawnActor<AVaultFareCounter>(FVector(4320, -1490, 94), FRotator::ZeroRotator);
 	Rooms.Sign({4320, -1460, 66}, TEXT("FARES"), 12);
 	auto* Hound = GetWorld()->SpawnActor<AVaultHound>(FVector(4055, 0, 43), FRotator(0, 180, 0));

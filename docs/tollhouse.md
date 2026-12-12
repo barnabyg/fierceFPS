@@ -11,6 +11,8 @@ pwsh -File ./Scripts/Game.ps1 Play
 3. Read the notched boarding tally with E. It counts twelve passengers. Ask Mara where the names went and follow her directions to the **Flooded Lock** and **Registry** signs at the far end of the hall. You can read either sign, reopen the tally and speak to Mara again.
 4. Return through the same arch. On the direct stair to the Bridge of Names, look left for **Last ferry** on the first level stretch of the deck. Read the unlettered stone below the lintel. From the bell you can also reach the bridge by the armoury and chapel.
 
+See [Mara at the fare counter](mara-seat.md) for the seated clerk, trade checks and character rebuild.
+
 ## Flooded Lock and Ferry Grave
 
 From the Tollhouse, take the signed Flooded Lock doorway. The freight hatch in the west wall has its bar on the far side. Read the lock marks beside the water. A Silt Crab crouches at the intake. Its brass-edged shell turns toward you and catches frontal blows. When the crab taps twice and raises the ivory pincer, step diagonally past it. The pincer snaps along its original heading. Aim at the amber gills beneath the lifted shell and strike with Sunbrand before the crab turns again. Shut the intake wheel and look at the bronze gauge bands. Open the outfall wheel. As the water drops below the towpath, its timber gate lifts. Cross the lower walkway into the wreck.

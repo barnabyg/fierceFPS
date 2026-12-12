@@ -1,4 +1,5 @@
 #include "VaultSpeaker.h"
+#include "Presentation/Mara.h"
 #include "Presentation/Runa.h"
 #include "VaultCharacter.h"
 #include "VaultBelfry.h"
@@ -77,8 +78,10 @@ AVaultRuna::AVaultRuna()
 	                    "boarding tally at the Tollhouse, on the left as you enter the Bell Cistern."),
 	               {{TEXT("Ask something else"), Greeting}}});
 }
-void AVaultSeatedSpeaker::SetUpMara()
+
+AVaultMara::AVaultMara()
 {
+	Dress(TEXT("Mara"), VaultPresentation::Mara());
 	Conversation.Speaker = TEXT("Mara");
 	Conversation.RevisitAfter = TEXT("Tollhouse.Tally");
 	Conversation.OutcomeGreeting = VaultBelfry::Rite;
@@ -101,9 +104,6 @@ void AVaultSeatedSpeaker::SetUpMara()
 	    FVaultLine{TEXT("I heard you count them. Ivar had no mark of his own, so he drew a little boat. "
 	                    "I remember his hand now. Pull this rope and listen. It answers from the far wall."),
 	               {}});
-
-	MantleMesh->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Belfry/ClerkCoat.ClerkCoat")));
-	HeadMesh->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Belfry/MaraHead.MaraHead")));
 }
 
 void AVaultSeatedSpeaker::DressBellTender()

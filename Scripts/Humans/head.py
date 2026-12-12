@@ -6,6 +6,7 @@ from random import Random
 import bpy
 import numpy as np
 from mathutils import Vector
+from Humans import millinery
 from Humans.body import blend, cm, source, weights, obj
 from Humans.textures import save
 
@@ -301,6 +302,15 @@ def card(part, mat, knots, color, bind="head"):
         shift = part.figure.face(part.figure.joint("eye.L")).y + 18.0
         for point in points:
             point.y += shift * min(1, max(0, (point.z - 103) / 12))
+    if "cap" in part.spec["layers"]:
+        for point in points:
+            # Pin back the temple locks clear of the frames and tuck the
+            # parting under the band of the cap.
+            point.y += 3.1 * min(1, abs(point.x) / 6)
+            fall = min(1, max(0, (108 - point.z) / 11))
+            point.y += 2 * fall
+            point.x *= 1 + 0.085 * sin(point.z * 0.7) * fall
+            point.z = min(point.z, 118.3)
     part.surface(points, quads, mat, color, bind)
 
 
@@ -492,6 +502,7 @@ def plait(part, hair, locks):
 
 def build(part):
     portrait(part)
+    millinery.build(part)
     style = part.spec["hair"]["style"]
     if style == "none":
         return

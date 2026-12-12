@@ -3,6 +3,7 @@
 from mathutils import Vector
 from math import cos, exp, sin, tau
 from Humans.body import blend
+from Humans import coat
 from Humans.surfaces import finish
 
 
@@ -13,7 +14,7 @@ def build(part):
     accessories = part.spec["accessories"]
     cloth = finish(part, "wool")
     hide = finish(part, "leather")
-    if accessories:
+    if "coat" in layers or "clasp" in accessories or "bag" in accessories:
         brass = finish(part, "brass")
     if "mantle" in layers:
         trim = finish(part, "embroidery")
@@ -42,12 +43,14 @@ def build(part):
         ],
         [(20, 15), (23, 16), (19, 14), (17, 14), (20, 16), (22, 16), (12, 10)],
         cloth,
-        "30494a",
+        "a8563a" if "coat" in layers else "30494a",
         torso,
         72,
         0.055,
     )
     part.tube([(0, -1, 56), (0, -1, 62)], [(20, 16)] * 2, hide, "573626", torso, 48)
+    if "coat" in layers:
+        coat.build(part, cloth, brass, torso)
     if "bag" in accessories:
         bag(part, hide, brass, torso)
     if "mantle" in layers:
@@ -691,4 +694,11 @@ def sleeve(part, s, side, cloth):
             ]
             for x, z, r in [(14, 94, 2), (16, 93, 5), (17.5, 91.4, 7.1)]
         ]
-    part.rings(rows, cloth, "927866", "arm_" + side)
+
+    def shoulder(i, p):
+        if part.spec["pose"]["arms"] == "resting":
+            return blend("forearm_" + side, "arm_" + side, (p.z - 70) / 11)
+        return {"arm_" + side: 1}
+
+    color = "a8563a" if "coat" in part.spec["layers"] else "927866"
+    part.rings(rows, cloth, color, shoulder)

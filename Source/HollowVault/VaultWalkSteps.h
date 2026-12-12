@@ -13,6 +13,8 @@ enum class EStep
 	Wait,
 	Use,
 	Prompt,
+	Portrait,
+	ViewRestored,
 	View,
 	AimRight,
 	Hand,

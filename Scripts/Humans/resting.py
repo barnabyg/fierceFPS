@@ -11,7 +11,7 @@ def elbow(sign):
 def frame(figure, side):
     sign = 1 if side == "L" else -1
     x, y, z = figure.knee(sign)
-    wrist = Vector((x + sign, y + 9, z + 17.2))
+    wrist = Vector((x + sign, y + 9, z + 15.2))
     return wrist, Vector((-0.14 * sign, -1, -0.1)).normalized(), Vector((0, 0, -1))
 
 
@@ -26,7 +26,7 @@ def grip(figure, side):
     ]
     for digit in range(4):
         spread = (digit - 2) * 0.11 * sign
-        fingers.append([(spread, -1, z - 0.025 * digit) for z in (-0.17, -0.39, -0.62)])
+        fingers.append([(spread, -1, z - 0.025 * digit) for z in (-0.31, -0.78, -1.35)])
     return frame(figure, side)[0], Matrix.Identity(3), fingers
 
 
@@ -48,7 +48,7 @@ def dress(part):
             ],
             [6.1, 6.7, 6.1, 6.35, 5.6, 5.2, 5.6, 4.8, 4.2],
             cloth,
-            "927866",
+            "a8563a" if "coat" in part.spec["layers"] else "927866",
             bone,
             36,
             0.038,

@@ -438,7 +438,17 @@ public:
 			Next = World->TimeSeconds + (bHoldGreeting ? 4.25 : .03);
 			bHoldGreeting = false;
 			break;
+		case S::Portrait:
+			Test.TestTrue(TEXT("Conversation moves closer to the speaker"),
+			              FVector::Dist(Eye, Step.Target) < FVector::Dist(Approach, Step.Target) - 20);
+			break;
+		case S::ViewRestored:
+			Test.TestTrue(TEXT("Leaving restores the original eye and aim"),
+			              Approach.Equals(Eye, 1) && Aim.Equals(Look, .5));
+			break;
 		case S::Prompt:
+			Approach = Eye;
+			Aim = Look;
 			if (Step.BeginTake && Take.Recording())
 			{
 				Next += 2;
@@ -941,6 +951,8 @@ private:
 	FVaultFrameTimes BridgeFrames;
 	FVaultTake Take;
 	bool bHoldGreeting = false;
+	FVector Approach = FVector::ZeroVector;
+	FRotator Aim = FRotator::ZeroRotator;
 	FKey Moving;
 	int32 LandingHealth = 100;
 	TWeakObjectPtr<AActor> Opponent;
@@ -1091,6 +1103,8 @@ bool FTollhouseTest::RunTest(const FString&)
 	                              {S::AimAt, 0, TEXT(""), {4210, -1600, 100}},
 	                              {S::Prompt, 0, TEXT("[E] Talk to Mara"), {}, TEXT("Mara")},
 	                              {S::Use},
+	                              {S::Wait, .45},
+	                              {S::Portrait, 0, TEXT(""), {4210, -1580, 112}},
 	                              {S::ReadText, 0, TEXT("twelve fares")},
 	                              {S::Use},
 	                              {S::ReadText, 0, TEXT("Flooded Lock")},
@@ -1099,6 +1113,7 @@ bool FTollhouseTest::RunTest(const FString&)
 	                              {S::Use},
 	                              {S::ReadText, 0, TEXT("twelve fares")},
 	                              {S::Dismiss},
+	                              {S::ViewRestored},
 	                              {S::View},
 	                              {S::Y, -1870},
 	                              {S::X, 3580},

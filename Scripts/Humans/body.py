@@ -144,7 +144,9 @@ def skeleton(figure):
         elbow = figure.arms.elbow(sign)
         wrist = figure.hand_frame(side)[0]
         bone("arm_" + side, (sign * 18, -6, 90), "chest", elbow)
-        bone("forearm_" + side, elbow, "arm_" + side, wrist)
+        # Hold relaxed hands on the thighs. Let the elbow absorb the breath.
+        support = "pelvis" if figure.pose["arms"] == "resting" else "arm_" + side
+        bone("forearm_" + side, elbow, support, wrist)
         bone("hand_" + side, wrist, "forearm_" + side)
         for digit in range(1, 6):
             parent = "hand_" + side

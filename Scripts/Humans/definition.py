@@ -70,12 +70,14 @@ def load(path: Path) -> dict:
                 rise=(-4, 7),
                 arms={"supported", "resting"},
             ),
-            layers=frozenset(("mantle", "scarf", "hood")),
-            accessories=frozenset(("bag", "clasp")),
+            layers=frozenset(("mantle", "scarf", "hood", "cap", "coat")),
+            accessories=frozenset(("bag", "clasp", "spectacles")),
             finishes=dict(wool=finish, leather=finish, brass=finish),
         ),
         path.stem,
     )
     if "clasp" in spec["accessories"] and "mantle" not in spec["layers"]:
         raise ValueError("accessories.clasp needs layers.mantle")
+    if {"cap", "hood"}.issubset(spec["layers"]):
+        raise ValueError(f"{path.stem}.layers cannot fit both cap and hood")
     return spec
