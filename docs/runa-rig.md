@@ -22,7 +22,7 @@ pwsh -File ./Scripts/Runa/Rebuild.ps1
 
 The script prints a fresh directory under `Saved/Runa-*/Saved`. Inspect the generated `Runa.blend` in Blender with the armature in Pose Mode. Mesh data include the UVs, vertex tint, named material slots and skin weights. Author persistent changes in the source modules, since the script rebuilds this scene. Blender exports one FBX per selected mesh with the same armature. Unreal's Python commandlet imports them into an isolated staging project, verifies the shared skeleton, assigns the materials by slot name and copies the selected cooked-build inputs back. Check `Export.txt` and `Import.txt` there, then run the playable review above.
 
-Use the same command with a single `-Part` argument for an independent iteration.
+The rebuild checks Blender and Unreal diagnostics before copying assets. Use the same command with a single case-insensitive `-Part` argument for an independent iteration.
 
 | Argument | Editable source | Output under Content/Runa |
 | --- | --- | --- |

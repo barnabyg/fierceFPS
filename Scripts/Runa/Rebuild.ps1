@@ -14,8 +14,8 @@ if (Test-Path $rig) {
     Copy-Item $rig "$stage/Content/Runa/Outfit"
 }
 Copy-Item "$PSScriptRoot/hm08/*.png" $logs
-Invoke-Step -Name Export -Exe (Get-Command blender).Source -ArtImport -Arguments (@('-b', '--factory-startup', '--python-exit-code', '1', '-P', "$PSScriptRoot/export.py", '--', $logs) + $parts)
-Invoke-Step -Name Import -Exe "$ue/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" -ArtImport -Arguments @(
+Invoke-Step -Name Export -Exe (Get-Command blender).Source -Arguments (@('-b', '--factory-startup', '--python-exit-code', '1', '-P', "$PSScriptRoot/export.py", '--', $logs) + $parts)
+Invoke-Step -Name Import -Exe "$ue/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" -Arguments @(
     "$stage/Art.uproject", '-EnablePlugins=PythonScriptPlugin,EditorScriptingUtilities', '-run=pythonscript',
     "-script=$PSScriptRoot/import_runa.py", '-unattended', '-nullrhi', '-stdout', '-FullStdOutLogOutput',
     '-ini:Engine:[ConsoleVariables]:Interchange.FeatureFlags.Import.FBX=0'
