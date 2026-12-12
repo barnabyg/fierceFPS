@@ -144,6 +144,13 @@ bool AVaultCharacter::TrySpendStamina(float Cost)
 void AVaultCharacter::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	// Movement ticks before the character. Resume next frame so the first
+	// view after dismissal still has the original jump or crouch height.
+	if (bMovementHeld && !IsMenuOpen(*Dialogue))
+	{
+		GetCharacterMovement()->SetComponentTickEnabled(true);
+		bMovementHeld = false;
+	}
 	if (IsDefeated())
 		return;
 	AdvanceCombat(DeltaSeconds);
@@ -347,9 +354,16 @@ void AVaultCharacter::Interact()
 		if (Target && Target->Offer().bAvailable)
 		{
 			Target->Use(*this);
-			// Blocking input alone lets a walking player coast past the point of interaction.
-			if (Cast<AVaultRuna>(Dialogue->ActiveSpeaker()) && GetCharacterMovement()->IsMovingOnGround())
-				GetCharacterMovement()->StopMovementImmediately();
+			if (Cast<AVaultRuna>(Dialogue->ActiveSpeaker()))
+			{
+				// Stop coasting on foot. In midair retain velocity for the rest
+				// of the jump. Crouch releases take effect when movement resumes.
+				auto* Movement = GetCharacterMovement();
+				if (Movement->IsMovingOnGround())
+					Movement->StopMovementImmediately();
+				Movement->SetComponentTickEnabled(false);
+				bMovementHeld = true;
+			}
 		}
 	}
 }

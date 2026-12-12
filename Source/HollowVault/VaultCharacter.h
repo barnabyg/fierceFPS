@@ -169,6 +169,7 @@ private:
 	IVaultMenu* ActiveMenu = nullptr;
 	UPROPERTY()
 	TObjectPtr<class UVaultDialogue> Dialogue;
+	bool bMovementHeld = false;
 	double PortraitStart = -1;
 	FTransform Portrait;
 	bool FrameRuna(FMinimalViewInfo& View);

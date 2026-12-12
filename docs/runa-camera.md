@@ -21,6 +21,10 @@ the fire towards the bucket. From there, aim at her hood and press E.
 Expect a fresh greeting, the same clear view and no collision with the
 pillar. Wait a moment, then press Esc to resume from this side of the fire.
 
+Try speaking while crouched. Release Left Ctrl during the greeting. Esc
+should restore the crouched view before you stand. If you speak just after
+jumping, the jump should pause and continue from the same height on exit.
+
 ## What the camera changes
 
 Only Runa gets a close view. Her seat sets the framing, so a breath, head

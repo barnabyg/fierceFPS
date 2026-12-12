@@ -215,8 +215,59 @@ public:
 			break;
 		case 16:
 			CheckExit();
+			Key(EKeys::LeftControl, true);
+			Stage = Crouched;
+			break;
+		case Crouched:
+			Test.TestTrue(TEXT("Crouching lowers the view"), Eye.Z < Before.Eye.Z - 10);
+			Before = View;
+			Tap(EKeys::E);
+			break;
+		case Crouched + 1:
+			Key(EKeys::LeftControl, false);
+			Next += .6;
+			break;
+		case Crouched + 2:
+			Test.TestTrue(TEXT("Releasing crouch while reading keeps the player crouched"),
+			              Page.Title == TEXT("Runa") && View.Body.Equals(Before.Body, .1));
+			Tap(EKeys::Escape);
+			Next = 0;
+			break;
+		case Crouched + 3:
+			CheckExit();
+			break;
+		case Crouched + 4:
+			Test.TestTrue(TEXT("Released crouch stands after exit"), Eye.Z > Before.Eye.Z + 10);
+			Before = View;
+			Key(EKeys::SpaceBar, true);
+			Next = World->GetTimeSeconds() + .05;
+			break;
+		case Crouched + 5:
+			Key(EKeys::SpaceBar, false);
+			Test.TestTrue(TEXT("Jump lifts the view"), Eye.Z > Before.Eye.Z + 5);
+			Before = View;
+			Tap(EKeys::E);
+			Next += 1.;
+			break;
+		case Crouched + 6:
+			Test.TestTrue(TEXT("Reading in midair suspends the jump"),
+			              Page.Title == TEXT("Runa") && View.Body.Equals(Before.Body, .1));
+			Tap(EKeys::Escape);
+			Next = 0;
+			break;
+		case Crouched + 7:
+			CheckExit();
+			break;
+		case Crouched + 8:
+			Test.TestTrue(TEXT("Jump resumes upwards after exit"), Eye.Z > Before.Eye.Z + 10);
+			Next += 1.;
+			break;
+		case Crouched + 9:
+			Test.TestTrue(TEXT("Player lands"), Eye.Z < Before.Eye.Z - 5);
+			Before = View;
 			Key(EKeys::W, true);
 			Next = World->GetTimeSeconds() + .10;
+			Stage = 17;
 			break;
 		case 17:
 			Test.TestTrue(TEXT("Can talk while walking up to Runa"),
@@ -351,6 +402,7 @@ public:
 	}
 
 private:
+	static constexpr int Crouched = 42;
 	FAutomationTestBase& Test;
 	FVisitView Before{};
 	FVisitView Reading{};
