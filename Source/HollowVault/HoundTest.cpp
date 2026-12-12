@@ -115,6 +115,7 @@ public:
 			if (FVector::Dist2D(Eye, Enemy) > 206)
 				return false;
 			// The hound plants its forefeet before springing on this line.
+			ApproachY = Enemy.Y;
 			Aim(Enemy);
 			Key(EKeys::D, true);
 			Next = Now + .41;
@@ -135,6 +136,10 @@ public:
 			Key(EKeys::W, false);
 			Test.AddInfo(FString::Printf(TEXT("After sidestep, eye %s, hound %s, health %d"), *Eye.ToString(),
 			                             *Enemy.ToString(), HUD->Resources().Health));
+			if (!bArrivedArmed &&
+			    !Test.TestTrue(TEXT("Spring stays on the causeway centre line after the sidestep"),
+			                   FMath::Abs(Enemy.Y - ApproachY) < 5))
+				return true;
 			if (!Test.TestTrue(TEXT("Lunge passed the player without a wound"),
 			                   (bShortBlade || Enemy.X < Eye.X) && HUD->Resources().Health == 100))
 				return true;
@@ -190,6 +195,7 @@ public:
 				return false;
 			Key(EKeys::W, false);
 			Aim(Enemy);
+			Capture(TEXT("HoundFallen.png"));
 			Tap(EKeys::E);
 			Tap(EKeys::LeftMouseButton);
 			Next = Now + .45;
@@ -218,7 +224,7 @@ private:
 	bool bArrivedArmed;
 	bool bShortBlade;
 	TWeakObjectPtr<AActor> Hound;
-	double Start = -1, Next = 0;
+	double Start = -1, Next = 0, ApproachY = 0;
 	int Step = 0;
 };
 } // namespace

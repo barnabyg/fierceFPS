@@ -34,7 +34,15 @@ private:
 	UPROPERTY()
 	TObjectPtr<UStaticMeshComponent> Head;
 	UPROPERTY()
-	TArray<TObjectPtr<UStaticMeshComponent>> Legs;
+	TObjectPtr<UStaticMeshComponent> Jaw;
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> Tail;
+	UPROPERTY()
+	TArray<TObjectPtr<UStaticMeshComponent>> UpperLegs;
+	UPROPERTY()
+	TArray<TObjectPtr<UStaticMeshComponent>> LowerLegs;
+	UPROPERTY()
+	TArray<TObjectPtr<UStaticMeshComponent>> Paws;
 	UPROPERTY()
 	TObjectPtr<class USoundWave> Scrape;
 	UPROPERTY()

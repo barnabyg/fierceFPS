@@ -40,20 +40,25 @@ AVaultHound::AVaultHound()
 		return Mesh;
 	};
 	Body = Part(TEXT("Body"), Hull, TEXT("Flank"), FVector::ZeroVector);
-	Head = Part(TEXT("Head"), Body, TEXT("Mask"), {40, 0, 18});
-	for (int End : {1, -1})
-		for (int Side : {-1, 1})
-		{
-			const FString Name = FString::Printf(TEXT("Leg_%d_%d"), End, Side);
-			Legs.Add(Part(*Name, Body, End > 0 ? TEXT("Foreleg") : TEXT("Haunch"),
-			              {End > 0 ? 25. : -37., Side * 14., 0}));
-		}
+	Head = Part(TEXT("Head"), Body, TEXT("Mask"), {37, 0, 20});
+	Jaw = Part(TEXT("Jaw"), Head, TEXT("Jaw"), {7, 0, -5});
+	Tail = Part(TEXT("Tail"), Body, TEXT("Tail"), {-48, 0, 15});
+	for (int i = 0; i < 4; ++i)
+	{
+		auto Limb = [&](const TCHAR* Name) {
+			return Part(*FString::Printf(TEXT("%s_%d"), Name, i), Hull, Name, FVector::ZeroVector);
+		};
+		UpperLegs.Add(Limb(i < 2 ? TEXT("Foreleg") : TEXT("Haunch")));
+		LowerLegs.Add(Limb(i < 2 ? TEXT("Shank") : TEXT("Hock")));
+		Paws.Add(Limb(TEXT("Paw")));
+	}
 	Scrape = LoadObject<USoundWave>(nullptr, TEXT("/Game/Hound/ClawScrape.ClawScrape"));
 }
 void AVaultHound::BeginPlay()
 {
 	Super::BeginPlay();
 	Home = GetActorTransform();
+	Pose();
 	Life->OnHit.AddUObject(this, &AVaultHound::React);
 	Life->OnCheckpointRestore.AddUObject(this, &AVaultHound::RestoreEncounter);
 	Range = NewObject<USoundAttenuation>(this);
@@ -64,6 +69,10 @@ void AVaultHound::Enter(EPhase Next)
 {
 	Phase = Next;
 	Age = 0;
+	if (Next == EPhase::Fallen)
+		Head->SetMaterialByName(TEXT("Amber"), Head->GetMaterial(Head->GetMaterialIndex(TEXT("Sable"))));
+	else if (Next == EPhase::Watch)
+		Head->EmptyOverrideMaterials();
 	if (Next == EPhase::Scrape)
 		UGameplayStatics::PlaySoundAtLocation(this, Scrape, GetActorLocation(), 1, 1, 0, Range);
 	if (Next == EPhase::Lunge)
@@ -102,7 +111,7 @@ bool AVaultHound::Advance(FVector Direction, float Travel)
 	                                             Stone, Params))
 		return false;
 	SetActorLocation({Next.X, Next.Y, Hit.ImpactPoint.Z + BellyHeight});
-	Stride += Travel / 19.f;
+	Stride += Travel / 88.f;
 	return true;
 }
 void AVaultHound::Tick(float Delta)
@@ -184,24 +193,93 @@ void AVaultHound::Tick(float Delta)
 	}
 	Pose();
 }
+namespace
+{
+// The paw target is fixed in the hull frame. Bend the elbow back and the stifle forward.
+// Both links are modelled down -Z. Small stretches at full reach keep the toes on the floor.
+void PlaceLink(USceneComponent& Link, FVector Start, FVector End, double Length)
+{
+	const FVector Span = End - Start;
+	Link.SetRelativeLocationAndRotation(Start,
+	                                    FQuat::FindBetweenNormals(-FVector::UpVector, Span.GetSafeNormal()));
+	Link.SetRelativeScale3D({1, 1, Span.Size() / Length});
+}
+
+void BendLeg(USceneComponent& Upper, USceneComponent& Lower, FVector Hip, FVector Ankle, FVector Right,
+             bool Front)
+{
+	const double Thigh = Front ? 22 : 24;
+	const double Shin = Front ? 28 : 30;
+	const FVector Span = Ankle - Hip;
+	const double Reach = Span.Size();
+	const double Along = (Thigh * Thigh - Shin * Shin + Reach * Reach) / (2 * Reach);
+	const double Bend = FMath::Sqrt(FMath::Max(0., Thigh * Thigh - Along * Along));
+	const FVector Forward = FVector::CrossProduct(Span, Right).GetSafeNormal();
+	const FVector Joint = Hip + Span * (Along / Reach) + Forward * (Front ? -Bend : Bend);
+	PlaceLink(Upper, Hip, Joint, Thigh);
+	PlaceLink(Lower, Joint, Ankle, Shin);
+}
+
+float Stroke(float Age, float Start, float Duration)
+{
+	const float Pulse = FMath::Sin(PI * FMath::Clamp((Age - Start) / Duration, 0.f, 1.f));
+	return Pulse * Pulse;
+}
+} // namespace
+
 void AVaultHound::Pose()
 {
 	const bool Running = Phase == EPhase::Close || Phase == EPhase::Return;
-	const float Gallop = Running ? FMath::Sin(Stride) : 0;
-	const float Brace = Phase == EPhase::Scrape ? FMath::SmoothStep(0.f, .3f, Age) : 0;
-	const float Leap = Phase == EPhase::Lunge ? FMath::Sin(PI * FMath::Clamp(Age / Spring, 0.f, 1.f)) : 0;
-	const float Skid = Phase == EPhase::Recover ? 1 - FMath::SmoothStep(.65f, Recovery, Age) : 0;
-	const float Fall = Phase == EPhase::Fallen ? FMath::SmoothStep(0.f, .75f, Age) : 0;
-	Body->SetRelativeLocation({0, 0, 3 * FMath::Abs(Gallop) - 10 * Brace + 22 * Leap - 9 * Skid - 24 * Fall});
-	Body->SetRelativeRotation(
-	    FRotator(4 * Gallop - 12 * Brace + 12 * Leap - 11 * Skid + 20 * Flinch, 0, 80 * Fall));
-	Head->SetRelativeRotation(FRotator(5 * Gallop - 12 * Brace + 8 * Leap + 8 * Skid, 0, 0));
-	for (int i = 0; i < Legs.Num(); ++i)
+	const bool Scraping = Phase == EPhase::Scrape;
+	const bool Airborne = Phase == EPhase::Lunge;
+	const bool Landing = Phase == EPhase::Recover;
+	const float Trot = Running ? FMath::Sin(Stride * 2 * PI) : 0;
+	const float Breath = Phase == EPhase::Watch ? FMath::Sin(Age * 3) : 0;
+	// Keep the two weight transfers in time with ClawScrape.wav.
+	const float Rake = Scraping ? Stroke(Age, 0, .22f) + Stroke(Age, .24f, .43f) : 0;
+	const float Brace = Scraping ? FMath::SmoothStep(0.f, .32f, Age) : 0;
+	const float Flight = Airborne ? FMath::Clamp(Age / Spring, 0.f, 1.f) : 0;
+	const float Leap = FMath::Sin(PI * Flight);
+	const float Load = Airborne ? 1 - FMath::SmoothStep(0.f, .3f, Flight) : Brace;
+	const float Recover = Landing ? 1 - FMath::SmoothStep(.82f, Recovery, Age) : 0;
+	const float Compress = Landing ? Stroke(Age, 0, .25f) : 0;
+	const float Low = Landing ? Recover : FMath::SmoothStep(.7f, 1.f, Flight);
+	const float Fall = Phase == EPhase::Fallen ? FMath::SmoothStep(0.f, .62f, Age) : 0;
+	const float Crouch = 10 * Load + 9 * Low + 6 * Compress;
+	Body->SetRelativeLocationAndRotation(
+	    {-7 * Load - 4 * Rake + 5 * Low, 2 * Rake, Breath + 3 * Trot * Trot - Crouch + 23 * Leap - 19 * Fall},
+	    FRotator(10 * Leap - 11 * Load - 8 * Low - 5 * Compress + 19 * Flinch, 0,
+	             4 * Trot - 6 * Rake + 86 * Fall));
+	Head->SetRelativeRotation(
+	    FRotator(2 * Breath - 5 * Rake + 5 * Load - 4 * Low - 7 * Leap, -5 * Rake + 7 * Fall, 0));
+	Jaw->SetRelativeRotation(FRotator(-3 - 9 * Load - 16 * Leap - 4 * Low - 4 * Rake, 0, 0));
+	Tail->SetRelativeRotation(FRotator(-8 * Trot + 6 * Low - 17 * Leap, 7 * Breath + 13 * Trot, 0));
+
+	const FTransform Torso = Body->GetRelativeTransform();
+	// Turn the bend plane with the ribs during collapse so the lower elbow cannot fold into the floor.
+	const FVector Right = FRotator(0, 0, 86 * Fall).RotateVector(FVector::RightVector);
+	for (int i = 0; i < Paws.Num(); ++i)
 	{
 		const bool Front = i < 2;
-		const float Beat = Running ? FMath::Sin(Stride + (i % 2) * 1.3f + (Front ? 0.f : PI)) : 0;
-		const float Paw = Brace * (i == 0 ? 14 * FMath::Sin(Age * 23) : -6);
-		Legs[i]->SetRelativeRotation(
-		    FRotator(26 * Beat + Paw + (Front ? 1 : -1) * (35 * Leap + 19 * Skid), 0, 0));
+		const double Side = i % 2 ? 1 : -1;
+		const double End = Front ? 1 : -1;
+		const FVector Hip = Torso.TransformPosition({Front ? 24. : -34., Side * 13, 8});
+		// Diagonal pairs support the body for half of each 88 cm stride.
+		// Retract during stance at the exact rate the hull moves forward.
+		const float Beat = FMath::Frac(Stride + (Side == End ? 0.f : .5f));
+		const float Swing = Running ? FMath::Max(2 * Beat - 1, 0.f) : 0;
+		const float Travel = Running ? 22 - 88 * Beat + 88 * FMath::SmoothStep(0.f, 1.f, Swing) : 0;
+		const float Lift = 12 * FMath::Square(FMath::Sin(PI * Swing));
+		const float Reach = 24 * Leap + 10 * Low;
+		FVector Foot(Front ? 32 : -41, Side * (Front ? 19 : 16), -BellyHeight);
+		Foot += FVector(Travel + End * Reach, 0, Lift + 40 * Leap);
+		const FVector Rest(End * (42 + Side * 10), -35 - Side * 4, -BellyHeight + 6);
+		Foot = FMath::Lerp(Foot, Rest, Fall);
+		// Pivot around the claws while the near shoulder bears down.
+		const FRotator PawPose(-9 * Rake * (i == 0) - 24 * Leap - 16 * Lift / 12, 0, 86 * Fall);
+		const FVector ToClaws(12, 0, 0);
+		Foot += ToClaws - PawPose.RotateVector(ToClaws);
+		Paws[i]->SetRelativeLocationAndRotation(Foot, PawPose);
+		BendLeg(*UpperLegs[i], *LowerLegs[i], Hip, Foot + PawPose.RotateVector({0, 0, 6}), Right, Front);
 	}
 }
