@@ -1,6 +1,6 @@
 # Reviewing the cast in play
 
-The [approved Runa walk](runa-review.md) sets the standard. Start at playing distance and leave the controls, prompts and room lights on. The other ten subjects below show the **starting game**, including its shortcomings. Compare new art in the same place before judging a closer camera.
+The [approved Runa walk](runa-review.md) sets the standard. See [Mara and Runa](mara-rebuild.md) for the finished clerk and a step-by-step rebuild. Start at playing distance and leave the controls, prompts and room lights on. The other ten subjects below show the **starting game**, including its shortcomings. Compare new art in the same place before judging a closer camera.
 
 ## Three things to look for
 

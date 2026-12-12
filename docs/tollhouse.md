@@ -11,7 +11,7 @@ pwsh -File ./Scripts/Game.ps1 Play
 3. Read the notched boarding tally with E. It counts twelve passengers. Ask Mara where the names went and follow her directions to the **Flooded Lock** and **Registry** signs at the far end of the hall. You can read either sign, reopen the tally and speak to Mara again.
 4. Return through the same arch. On the direct stair to the Bridge of Names, look left for **Last ferry** on the first level stretch of the deck. Read the unlettered stone below the lintel. From the bell you can also reach the bridge by the armoury and chapel.
 
-See [Mara at the fare counter](mara-seat.md) for the seated clerk, trade checks and character rebuild.
+See [Mara and Runa](mara-rebuild.md) for the packaged greeting, trade checks and a temporary character variant.
 
 ## Flooded Lock and Ferry Grave
 
