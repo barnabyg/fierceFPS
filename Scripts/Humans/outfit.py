@@ -719,9 +719,7 @@ def sleeve(part, s, side, cloth):
         ]
 
     def shoulder(i, p):
-        if part.spec["pose"]["arms"] != "supported":
-            return blend("forearm_" + side, "arm_" + side, (p.z - 70) / 11)
-        return {"arm_" + side: 1}
+        return part.figure.arms.sleeve_weights(side, p)
 
     color = garment_dye(part, "927866")
     part.rings(rows, cloth, color, shoulder)

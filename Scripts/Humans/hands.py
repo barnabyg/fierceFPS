@@ -80,8 +80,7 @@ def build(part):
 
         posed = grip(figure, side)
         points = [posed(i, binding) for i, binding in zip(original, bindings)]
-        if side == "L" and figure.pose["arms"] == "supported":
-            figure.arms.settle_palm(points, faces)
+        figure.arms.settle_palm(side, points, faces)
         part.surface(
             points,
             faces,

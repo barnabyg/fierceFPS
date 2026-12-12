@@ -64,7 +64,10 @@ if ($parts.Count) {
 # staging for recovery and remove obsolete material slots on a style change.
 $backup = "$stage/Previous"
 New-Item -ItemType Directory -Force $content, $backup | Out-Null
-$files = @{ "$root/Source/HollowVault/Presentation/$Character.h" = $header }
+$files = @{
+    "$root/Source/HollowVault/Presentation/$Character.h" = $header
+    "$PSScriptRoot/Fitted/$Character.json"               = "$logs/$Character.json"
+}
 foreach ($name in $parts) { $files["$content/$name"] = "$output/$name" }
 $replaced = @()
 try {

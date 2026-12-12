@@ -22,15 +22,16 @@ pwsh -File ./Scripts/Humans/Rebuild.ps1 -Character Runa
 
 Edit [Runa.json](../Scripts/Humans/Runa.json) or the [source modules](../Scripts/Humans) for lasting changes. The JSON stem names the output folder. Copying it under a new name builds an independent model. Set the [motion and portrait](speaker-presentation.md#set-a-speakers-pose-and-camera) in the same JSON and commit the generated presentation header. Creating the actor and placing it in a room are separate game changes. The runtime loads checked-in Unreal assets directly.
 
-**Rebuild everything** on the first pass, after changing the skeleton, body target, breadth, knees, arms, pitch, lean or rise, or when a change crosses parts. A full build makes a fitted skeleton under `Outfit`. Independent passes use that speaker’s existing skeleton. Changing a bone position in a part-only pass leaves the other meshes in the wrong pose. Append one of these arguments to the command for a local change.
+**Rebuild everything** on the first pass, after changing the skeleton, body target, breadth, knees, arms, pitch, lean or rise, or when a change crosses parts. A full build makes a fitted skeleton under `Outfit`. Independent passes use that speaker’s existing skeleton. Every successful build records the fitted choices in [Fitted](../Scripts/Humans/Fitted). Commit this generated snapshot with the artwork. A part-only pass compares your definition with the installed snapshot before export. An incompatible change reports the speaker and choice and leaves the previous files in place. Restore the choice or rebuild all parts. Append one of these arguments to the command for a local change.
 
 | Argument | Editable choices | Output under Content/Runa |
 | --- | --- | --- |
 | `-Part Head` | Jaw, nose, cheeks, mouth, brows, complexion or hair | `Head` |
 | `-Part Hands` | Hand tint, finger curl, wrap, bracer and stain | `Hands` |
-| `-Part Outfit` | Seat, garments, bag, clasp and their finishes | `Outfit` |
+| `-Part Outfit` | Seat, mantle, scarf, bag, clasp and tally chain | `Outfit` |
+| `-Part Presentation` | Only motion or portrait settings | No asset changes |
 
-A hood change affects the hair underneath. A wool or leather edit also affects resting cuffs. Use a full build in either case.
+A hood change affects the hair underneath. A wool or leather edit also affects resting cuffs. Rebuild all for shared changes including age, coat, dress, oilskin, hood and finishes. Runa’s supported arms and bare hair under the hood leave her finishes local to Outfit. Use Head for spectacles, fillet, cap or storm brim. Rebuild all after editing common source code or base geometry. The snapshot checks definition choices only.
 
 ### Version 1 choices
 

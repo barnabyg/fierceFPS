@@ -68,7 +68,17 @@ def correct(side, result):
     return result
 
 
-def settle_palm(points, faces):
+def support(side):
+    return "arm_" + side
+
+
+def sleeve_weights(side, point):
+    return {"arm_" + side: 1}
+
+
+def settle_palm(side, points, faces):
+    if side != "L":
+        return
     # Relax the web of the thumb where the opposing rotations meet.
     neighbors: list[set[int]] = [set() for _ in points]
     for ring, _ in faces:

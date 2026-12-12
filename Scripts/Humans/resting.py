@@ -3,6 +3,7 @@
 from math import cos, sin, tau
 from mathutils import Matrix, Vector
 from Humans import coat, oilskin
+from Humans.body import blend
 from Humans.surfaces import finish, garment_dye
 
 
@@ -56,6 +57,19 @@ def grip(figure, side):
 
 def correct(side, result):
     return result
+
+
+def support(side):
+    return "pelvis"
+
+
+def sleeve_weights(side, point):
+    return blend("forearm_" + side, "arm_" + side, (point.z - 70) / 11)
+
+
+def settle_palm(side, points, faces):
+    # Resting palms have no opposing thumb grip to relax.
+    pass
 
 
 def dress(part):

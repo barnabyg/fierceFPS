@@ -36,6 +36,8 @@ Run `pwsh -File ./Scripts/Game.ps1 Play` to inspect each fitting with the walk a
 3. **Cloth.** Keep the face edits and change `finishes.wool.tint` from `"ffdfd8"` to `"35fff8"`. Repeat the full Mara command above because the wool crosses parts. Compare the cap, sleeves and coat in the Tollhouse. Visit Runa to check the teal mantle and clasp.
 4. **Restore.** In this disposable checkout only, run `git restore --worktree -- Scripts/Humans/Mara.json` and repeat the full Mara build. Check the original jaw and russet wool in play. Unreal can rewrite equivalent packages during import. Discard the experiment checkout after review.
 
+**Check the fitted parts.** After restoring Mara, change the first knee depth from −44 to −40 and run `pwsh -File ./Scripts/Humans/Rebuild.ps1 -Character Mara -Part Hands`. Expect `Mara.pose.knees`. A different wrist position needs the matching sleeve and skeleton. The same check rejects a Head pass after a body target change, Outfit after a shared wool tint change and Presentation after a lean change. Restore the original definition before continuing. All four failed trials and the out-of-range jaw trial preserved the installed Mara and Runa assets, fitted snapshots and compiled presets by SHA-256.
+
 ## Compare the fittings
 
 | Clean rebuild | Head only, after the rejected edit |
