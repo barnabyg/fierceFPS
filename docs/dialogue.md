@@ -32,7 +32,7 @@ Keep text short enough to fit a single panel. Check each branch at the smallest
 target resolution. A visit starts on Greeting unless a discovery unlocks
 Revisit or the outcome greeting. Replies can record discoveries.
 
-`AVaultSpeaker` owns collision, interaction and the script. All four speakers
+`AVaultSpeaker` owns collision, interaction and the script. All five speakers
 use `AVaultPosedSpeaker` and a
 [pose and portrait preset](speaker-presentation.md). During a visit,
 `UVaultDialogue::ActiveSpeaker()` identifies the participant independently of
@@ -48,7 +48,8 @@ builds remain subject to the [engine terms](https://www.unrealengine.com/eula/un
 Blender 5.2.2 LTS is free software under the GPL. Its licence does not attach
 to original meshes exported with it.
 
-Use the [named rebuild](runa-rig.md#authoring) for all four current speakers.
+Use the [named rebuild](runa-rig.md#authoring) with `-Character` followed by
+`Runa`, `Mara`, `Edda`, `Tor` or `Halvar`.
 
 ## Review
 

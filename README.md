@@ -20,7 +20,7 @@ pwsh -File ./Scripts/Game.ps1 Package -Tests HollowVault.Route -Launch
 
 Allow time for the first build and shaders. Click the game window to capture the mouse. To play again, open `Saved/Package/Windows/HollowVault.exe` with its sibling directories intact. For quicker development runs use `pwsh -File ./Scripts/Game.ps1 Play`. Neither command requires opening the editor yourself.
 
-Compare [all four speakers and seven creatures](docs/cast-review.md) in the Windows game. The review pairs gameplay views with motion clips, [frame times](docs/cast-review.md#frame-times) and a [character rebuild](docs/cast-review.md#rebuild-a-speaker). See [Runa at the fire](docs/runa-review.md) for the original benchmark and the [cast guide](docs/cast-guide.md) to repeat the captures.
+Compare [the original four speakers and seven creatures](docs/cast-review.md) in the Windows game. Meet the fifth speaker, Halvar, in [his shop in Hollowmere](docs/shop.md). The review pairs gameplay views with motion clips, [frame times](docs/cast-review.md#frame-times) and a [character rebuild](docs/cast-review.md#rebuild-a-speaker). See [Runa at the fire](docs/runa-review.md) for the original benchmark and the [cast guide](docs/cast-guide.md) to repeat the captures.
 
 | Action | Controls |
 | --- | --- |
