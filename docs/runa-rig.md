@@ -39,7 +39,7 @@ All fields are explicit. Start with the checked-in values below. Use pairs in an
 | Group | Runa’s settings and available changes |
 | --- | --- |
 | `shape` | `target` selects `young` or the unmodified `neutral` hm08 body. `breadth` 1 (0.85–1.25) scales the shoulders. `jaw` 1 (0.75–1.35) widens the lower face and `nose` 1 (0.6–1.6) changes bridge projection. `cheeks` and `mouth` 1 (−2 to 2) scale the cheek hollow and uneven mouth. `brows` [0.53, 0.38] (−0.5 to 0.9) lift the inner brows. |
-| `skin` | `face` dabfad and `hands` ac9586 tint the atlas. `freckles`, `flush` and pore `detail` 1 (0–2) and `roughness` 0.59 (0–1) affect the face. |
+| `skin` | `face` dabfad and `hands` ac9586 tint the atlas. `freckles`, `flush` and pore `detail` 1 (0–2) and `roughness` 0.59 (0–1) affect the face. Optional `lines` (0–2, default 0) adds expression lines and under-eye shading. Optional `iris` (hex, default ffffff) tints the blue-green irises before the catchlights are applied. See [Mara](mara-face.md) for both. |
 | `hair` | `style` selects `plait`, `swept` or `none`. `tint` ffffff multiplies the strands and `brow` 9f6346 sets the brow colour. |
 | `pose` | `seat` is a `crate` with a 40 cm top or `external` to supply the seat in the room. `knees` [−31, −49] give the depth of each bent leg (−54 to −28). `pitch` −11° (−15° to 12°) raises the face for a standing visitor. `lean` 0 (−6 to 10) shifts the upper body forward and `rise` 0 (−4 to 7) changes its height. `arms` selects the `supported` injury or `resting` palms on the thighs. |
 | `layers`, `accessories` | Choose any subset of `mantle`, `scarf`, `hood` over the belted tunic and boots. Add `bag` or `clasp` independently. The clasp requires the mantle. Runa wears all five. |

@@ -63,6 +63,18 @@ def complexion(part):
     nose = wash(1786, 0, 22, 27)
     lips = wash(1860, 0, 20, 38)
     crease = wash(1742 - 0.006 * (abs(y) - 62) ** 2, 63, 3, 25)
+    # Track the lower socket, outer canthus and folds beside the mouth.
+    # Vary their depth and length slightly on the two sides of the atlas.
+    lines = settings["lines"]
+    fold = wash(1748 - 0.01 * (abs(y) - 65) ** 2, 65, 3.2, 34)
+    fold += wash(1717 + 0.45 * (abs(y) - 96), 103, 1.8, 14)
+    fold += wash(1714 - 0.16 * (abs(y) - 96), 101, 1.7, 17)
+    fold += 0.63 * wash(1833, 53 + 0.45 * (x - 1833) + 0.04 * y, 35, 5.2)
+    fold += 0.52 * wash(1874, 51 + 0.13 * (x - 1874), 17, 3.1)
+    fold += wash(1662 - 0.0015 * y * y + 1.5 * np.sin(y / 17), 15, 2.4, 62)
+    fold += 0.75 * wash(1647 - 0.001 * y * y, 20, 2.5, 57)
+    crease += lines * fold
+    skin *= 1 - lines * wash(1744, 68, 14, 37)[:, :, None] * [0.08, 0.12, 0.084]
     # Warm windburn, cool hollows, a slightly uneven dusting of freckles.
     rng = np.random.default_rng(61)
     spots = np.zeros_like(eye)
@@ -106,6 +118,7 @@ def eyes(part):
     # rings and dilate the pupils for a traveller sitting in a dark vault.
     rgba = load("bluegreen_eye")
     v, u = np.mgrid[:1024, :1024]
+    tint = np.array(list(bytes.fromhex(part.spec["skin"]["iris"]))) / 255
     for cx, cy in ((722, 719), (300, 307)):
         x, y = u - cx, v - cy
         r = np.hypot(x, y)
@@ -114,6 +127,7 @@ def eyes(part):
         rim = np.clip((r - 97) / 16, 0, 0.72)
         rgb = rgba[:, :, :3]
         rgb *= 1 - iris[:, :, None] * [0.05, 0.16, 0.22]
+        rgb *= 1 - iris[:, :, None] * (1 - tint)
         rgb *= (1 - iris * (1 - pupil * (1 - rim)))[:, :, None]
         # A small painted catchlight remains legible below the hood at 720p.
         rgb += np.exp(-((x - 29) ** 2 + (y - 19) ** 2) / 21**2)[:, :, None]
@@ -185,8 +199,14 @@ def portrait(part):
                 * (0.009 if p.x > 0 else 0.021)
                 * exp(-((x - 2.2) ** 2) - (z - 62) ** 2)
             )
-        # Vary the jaw below the mouth and the nasal bridge between
-        # the eyes without deforming the eyelid loops.
+        # Broaden the jaw and bring the chin forward. Keep both jaw and
+        # nasal bridge offsets clear of the eyelid loops.
+        p.z += (
+            (shape["jaw"] - 1)
+            * 0.18
+            * exp(-((x / 2.6) ** 2) - ((z - 59.6) / 1.4) ** 2)
+            * max(0, min(1, p.z))
+        )
         p.x *= 1 + (shape["jaw"] - 1) * exp(-(((z - 61) / 2.9) ** 2))
         p.z += (
             (shape["nose"] - 1)
@@ -245,10 +265,17 @@ def strands(part):
     rgba[:, :, 1] = 0.5
     rgba[:, :, 2:] = 1
     save(part, "StrandsNormal", rgba, True)
+    swept = part.spec["hair"]["style"] == "swept"
     return (
-        part.material("Hair", 0.57, texture="Strands", normal="StrandsNormal"),
         part.material(
-            "Locks", 0.56, texture="Strands", normal="StrandsNormal", masked=True
+            "Hair", 0.73 if swept else 0.57, texture="Strands", normal="StrandsNormal"
+        ),
+        part.material(
+            "Locks",
+            0.72 if swept else 0.56,
+            texture="Strands",
+            normal="StrandsNormal",
+            masked=True,
         ),
     )
 
@@ -297,12 +324,12 @@ def card(part, mat, knots, color, bind="head"):
                         [(u - 0.25, v0), (u, v0), (u, v1), (u - 0.25, v1)],
                     )
                 )
-    if part.spec["hair"]["style"] == "swept":
+    if part.spec["hair"]["style"] == "swept" and "cap" not in part.spec["layers"]:
         # Move the parting forward with the brow of an upright head.
         shift = part.figure.face(part.figure.joint("eye.L")).y + 18.0
         for point in points:
             point.y += shift * min(1, max(0, (point.z - 103) / 12))
-    if "cap" in part.spec["layers"]:
+    if "cap" in part.spec["layers"] and part.spec["hair"]["style"] == "plait":
         for point in points:
             # Pin back the temple locks clear of the frames and tuck the
             # parting under the band of the cap.
@@ -332,12 +359,129 @@ def crown(part, hair):
             a = tau * i / 72
             fall = max(0, cos(a))
             start = 104 + 12 * fall**1.4 + 0.52 * sin(4 * a)
+            if "cap" in part.spec["layers"]:
+                # Keep the opaque hairline behind the finer swept locks.
+                start += 3.3 * min(1, 2.6 * fall) * (1.25 - 0.73 * fall)
             z = start + t * (top - start)
             taper = (1 - max(0, (z - 114) / (top - 114)) ** 2) ** 0.5
             r = max(0.03, taper) * (1 + 0.012 * sin(21 * a + 3 * t))
             row.append((8.55 * r * sin(a), centre - depth * r * cos(a), z))
         rows.append(row)
-    part.rings(rows, hair, "783e27", "head")
+    part.rings(rows, hair, "783e27", "head", caps="cap" not in part.spec["layers"])
+
+
+def pinned(part, hair, locks):
+    """Sweep a deep part behind the temples. Leave loose curls at the jaw."""
+    rng = Random(72)
+    # Sweep the part from one side under the band, above the brows.
+    for side in (-1, 1):
+        for j in range(12):
+            t = j / 11
+            shade = rng.choice(("8e543a", "b9764d", "673f32", "915742", "c18a56"))
+            card(
+                part,
+                locks,
+                [
+                    (2.65, -20, 118.1, 1.6),
+                    (2.5 + side * (1.4 + t), -21.75, 117.4 + 0.38 * t, 2.1),
+                    (
+                        side * (4.1 + 0.65 * t),
+                        -21.48 + 0.4 * t,
+                        116.36 + 1.2 * t + side * 0.3,
+                        2.5,
+                    ),
+                    (side * (6.21 + t), -19.82 + 1.36 * t, 114.8 + 1.1 * t, 2.29),
+                    (side * (7.35 + t), -17.65 + 1.12 * t, 112.42 + 1.37 * t, 1.7),
+                    (side * 8.2, -15.3, 111, 0.38),
+                ],
+                shade,
+            )
+        # Solid curved locks give a silhouette from the counter aisle too.
+        # The varying widths tuck in at the ear, then fan back out.
+        for j in range(6):
+            t = j / 5
+            path = smooth(
+                [
+                    (side * 7.8, -15 + 5 * t, 114.7),
+                    (side * (7.7 + t), -16.5 + 6 * t, 110),
+                    (side * (7.26 + 1.4 * t), -17.45 + 8 * t, 106.7 + 0.6 * sin(j)),
+                    (side * (7.75 + t), -16.7 + 7 * t, 103.4 + 0.78 * cos(j)),
+                    (side * (6.26 + 1.4 * t), -15.65 + 5 * t, 100 + 0.76 * sin(j)),
+                    (side * (6.56 + t), -15.9 + 5 * t, 99 + 0.75 * cos(j)),
+                ]
+            )
+            radii = [
+                max(0.09, min(1.12, (len(path) - i) * 0.15)) for i in range(len(path))
+            ]
+            part.tube(
+                path,
+                radii,
+                hair,
+                ("754230", "8c5339", "764635")[j % 3],
+                "head",
+                12,
+                0.048,
+            )
+        for j in range(13):
+            t = j / 12
+            shade = rng.choice(("8b4d36", "c77a51", "784631", "a15b39", "ca9464"))
+            card(
+                part,
+                locks,
+                [
+                    (side * (6.35 + t), -19.45, 115.8, 0.9),
+                    (side * (6.6 + 1.82 * t), -18.7 + 0.45 * t, 112.2, 1.64),
+                    (
+                        side * (6.55 + 2.4 * t),
+                        -18.9 + 1.33 * t,
+                        109 + 0.58 * cos(j),
+                        2.04,
+                    ),
+                    (
+                        side * (5.8 + 2.46 * t),
+                        -19.7 + 1.31 * t,
+                        106.5 + 0.88 * sin(j),
+                        1.84,
+                    ),
+                    (side * (6.19 + 2.78 * t), -19.3 + 1.36 * t, 104 + sin(j), 1.51),
+                    (
+                        side * (5.41 + 2.86 * t),
+                        -18.5 + 0.71 * t,
+                        102 + 1.24 * cos(j),
+                        0.95,
+                    ),
+                    (
+                        side * (5.95 + 1.7 * t),
+                        -17.74 + 0.57 * t,
+                        100.5 + 2.1 * cos(j),
+                        0.07,
+                    ),
+                ],
+                shade,
+            )
+
+        # Silver wisps at the temples break the edge of the thicker curls.
+        for j in range(8):
+            t = j / 7
+            shade = rng.choice(("ecd6b8", "e0b989", "af8e73", "d3a16d"))
+            card(
+                part,
+                locks,
+                [
+                    (side * (5.7 + 0.52 * t), -20.49, 116.6, 0.26),
+                    (side * (6.4 + 1.42 * t), -19.99, 114 + 0.24 * sin(j), 0.61),
+                    (side * (6.61 + 1.67 * t), -19.31, 111.3, 0.52),
+                    (side * (6.1 + 2.24 * t), -19.52 + 0.48 * t, 109.1 + sin(j), 0.4),
+                    (
+                        side * (5.95 + 1.91 * t),
+                        -20.06 + 0.43 * t,
+                        106 + 0.81 * cos(j),
+                        0.28,
+                    ),
+                    (side * (6.94 + 1.73 * t), -19.5, 103.4 + 1.4 * sin(j), 0.06),
+                ],
+                shade,
+            )
 
 
 def fringe(part, locks):
@@ -509,6 +653,9 @@ def build(part):
     hair, locks = strands(part)
     if "hood" not in part.spec["layers"]:
         crown(part, hair)
-    fringe(part, locks)
+    if style == "swept" and "cap" in part.spec["layers"]:
+        pinned(part, hair, locks)
+    else:
+        fringe(part, locks)
     if style == "plait":
         plait(part, hair, locks)

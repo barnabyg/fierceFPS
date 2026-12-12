@@ -40,6 +40,11 @@ def load(path: Path) -> dict:
             raise ValueError(f"{field} = {value!r}, expected {rule}")
 
     finish = dict(tint="hex", wear=(0, 1), roughness=(0, 1), detail=(0, 2))
+    # Version 1 portraits used the blue-green iris and smooth skin.
+    skin = spec.get("skin") if isinstance(spec, dict) else None
+    if isinstance(skin, dict):
+        skin.setdefault("lines", 0)
+        skin.setdefault("iris", "ffffff")
     check(
         spec,
         dict(
@@ -55,6 +60,8 @@ def load(path: Path) -> dict:
             ),
             skin=dict(
                 face="hex",
+                lines=(0, 2),
+                iris="hex",
                 hands="hex",
                 freckles=(0, 2),
                 flush=(0, 2),

@@ -1,5 +1,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Misc/AutomationTest.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "VaultWalk.h"
 #include "VaultWalkSteps.h"
 
@@ -80,7 +82,16 @@ void QueueEdda(FAutomationTestBase& Test, bool bTolled)
 }
 void QueueRite(FAutomationTestBase& Test, bool bVisitEdda = false)
 {
-	QueueSteps(Test, Rite);
+	if (FParse::Param(FCommandLine::Get(), TEXT("CaptureBelfry")))
+	{
+		// Hold the reply until Mara has finished turning back to the player.
+		QueueSteps(Test, MakeArrayView(Rite).LeftChop(1));
+		static const FStep Revisit[] = {
+		    {S::Wait, 1.2}, {S::Capture, 0, TEXT("BelfryGreeting.png")}, {S::Dismiss}};
+		QueueSteps(Test, Revisit);
+	}
+	else
+		QueueSteps(Test, Rite);
 	if (bVisitEdda)
 		QueueEdda(Test, true);
 	QueueSteps(Test, Stair);

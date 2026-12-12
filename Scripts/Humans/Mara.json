@@ -1,14 +1,14 @@
 {
   "version": 1,
   "shape": {
-    "target": "young", "breadth": 0.94, "jaw": 1.12, "nose": 1.34,
-    "cheeks": -0.4, "mouth": -0.6, "brows": [0.03, 0.21]
+    "target": "young", "breadth": 0.94, "jaw": 1.22, "nose": 1.44,
+    "cheeks": 1.28, "mouth": -1.6, "brows": [0.18, 0.49]
   },
   "skin": {
-    "face": "c28f72", "hands": "a37a62", "freckles": 0.18, "flush": 0.32,
-    "detail": 1.2, "roughness": 0.61
+    "face": "c19d87", "hands": "a37a62", "freckles": 0.78, "flush": 0.74,
+    "detail": 1.38, "roughness": 0.64, "lines": 1.25, "iris": "bb8957"
   },
-  "hair": {"style": "swept", "tint": "93a6b4", "brow": "56322b"},
+  "hair": {"style": "swept", "tint": "c6c9cb", "brow": "724536"},
   "pose": {
     "seat": "crate", "knees": [-44, -47], "pitch": -13, "lean": 0, "rise": 0,
     "arms": "resting"
