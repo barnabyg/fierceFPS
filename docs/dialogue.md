@@ -48,10 +48,7 @@ builds remain subject to the [engine terms](https://www.unrealengine.com/eula/un
 Blender 5.2.2 LTS is free software under the GPL. Its licence does not attach
 to original meshes exported with it.
 
-To rebuild the legacy art, close running instances, put Blender on PATH and run
-`pwsh -File ./Scripts/Explorer/Rebuild.ps1` at the repository root. It imports
-into an empty Unreal project under Saved to avoid replacing meshes held by
-the game's class defaults, then copies the five assets into Content/Explorer.
+Use the [named rebuild](runa-rig.md#authoring) for all four current speakers.
 
 ## Review
 

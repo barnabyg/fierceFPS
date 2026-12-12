@@ -6,6 +6,8 @@ from pathlib import Path
 
 
 def load(path: Path) -> dict:
+    if not re.fullmatch("[A-Za-z][A-Za-z0-9]*", path.stem):
+        raise ValueError(f"Invalid character name {path.stem!r}")
     spec = json.loads(path.read_text(encoding="utf-8-sig"))
 
     def check(value, rule, field):
@@ -20,10 +22,13 @@ def load(path: Path) -> dict:
         if isinstance(rule, tuple):
             valid = type(value) in (int, float) and rule[0] <= value <= rule[1]
         elif isinstance(rule, list):
-            valid = isinstance(value, list) and len(value) == 2
+            # Fixed-size vectors, or a variable list of points for framing.
+            valid = isinstance(value, list) and (
+                len(value) == len(rule) if len(rule) > 1 else len(value) <= 16
+            )
             if valid:
-                for item in value:
-                    check(item, rule[0], field)
+                for i, item in enumerate(value):
+                    check(item, rule[0], f"{field}[{i}]")
         elif rule == "hex":
             valid = isinstance(value, str) and bool(
                 re.fullmatch("[0-9a-fA-F]{6}", value)
@@ -53,6 +58,12 @@ def load(path: Path) -> dict:
     if isinstance(skin, dict):
         skin.setdefault("lines", 0)
         skin.setdefault("iris", "ffffff")
+    point = [(-500, 500)] * 3
+    rotation = [(-90, 90)] * 3
+    rate = (0.1, 3)
+    portrait = spec.get("portrait") if isinstance(spec, dict) else None
+    if isinstance(portrait, dict):
+        portrait.setdefault("Details", [])
     check(
         spec,
         dict(
@@ -66,7 +77,7 @@ def load(path: Path) -> dict:
                 crook=(-1, 1),
                 cheeks=(-2, 2),
                 mouth=(-2, 2),
-                brows=[(-0.5, 0.9)],
+                brows=[(-0.5, 0.9)] * 2,
             ),
             skin=dict(
                 face="hex",
@@ -85,11 +96,31 @@ def load(path: Path) -> dict:
             ),
             pose=dict(
                 seat={"crate", "external"},
-                knees=[(-54, -28)],
+                knees=[(-54, -28)] * 2,
                 pitch=(-15, 12),
                 lean=(-6, 10),
                 rise=(-4, 7),
                 arms={"supported", "resting", "braced"},
+            ),
+            motion=dict(
+                EyeOffset=[(-5, 5)] * 3,
+                BindOffset=(-10, 10),
+                Rest=rotation,
+                HeadBias=rotation,
+                Slouch=(-20, 20),
+                Phase=(0, 60),
+                Tempo=rate,
+                BreathRate=rate,
+                BlinkRate=rate,
+                MotionRange=(0, 2),
+                ChestRange=(0, 2),
+            ),
+            portrait=dict(
+                Lens=point,
+                Target=point,
+                YawOffset=(-90, 90),
+                FieldOfView=(20, 120),
+                Details=[point],
             ),
             layers=frozenset(
                 (
@@ -110,6 +141,8 @@ def load(path: Path) -> dict:
         ),
         path.stem,
     )
+    if spec["portrait"]["Lens"] == spec["portrait"]["Target"]:
+        raise ValueError(f"{path.stem}.portrait.Target must differ from Lens")
     if "clasp" in spec["accessories"] and "mantle" not in spec["layers"]:
         raise ValueError("accessories.clasp needs layers.mantle")
     if "tally-chain" in spec["accessories"] and "coat" not in spec["layers"]:

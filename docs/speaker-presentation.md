@@ -33,15 +33,21 @@ The shared pose, camera and test work used the existing rig and captures, with n
 
 ## Set a speaker’s pose and camera
 
-Start with [Runa’s preset](../Source/HollowVault/Presentation/Runa.h) and [the defaults](../Source/HollowVault/VaultPresentation.h). The C++ preset is the presentation part of a speaker’s definition. Recompile to change it. It requires no mesh rebuild or runtime file reader. The model supplies fitted contact points and weights.
+Start with [Runa.json](../Scripts/Humans/Runa.json). Edit `motion` and `portrait` there. If you have an early version 1 definition without those two sections, copy them from the closest speaker before rebuilding. Follow the [authoring prerequisites](runa-rig.md#authoring). For a timing or camera change alone, run from the repository root
+
+```powershell
+pwsh -File ./Scripts/Humans/Rebuild.ps1 -Character Runa -Part Presentation
+```
+
+Every build writes the [compiled preset](../Source/HollowVault/Presentation/Runa.h) from the fitted figure. Keep this generated file with the definition in Git. The presentation pass skips Unreal asset import. Rebuild all parts for a new physical pose, then check the framing in the room. The launch command above recompiles the game. No JSON or art tools are needed during play.
 
 | Fields | How to set them |
 | --- | --- |
-| `Eyes`, `BindPitch`, `Rest` | Use the midpoint between the eyes in seat-local centimetres, +X forward, +Y right, +Z up. Supply the upward angle already modelled into the eyes, then resting pitch and yaw offsets in degrees. Runa alone has 10° of built-in lift. |
-| `HeadBias`, `Slouch` | Set chin pitch, yaw and roll in degrees. Negative slouch leans the chest forward at rest, easing out as the player speaks. |
-| `Phase`, `Tempo`, `BreathRate`, `BlinkRate` | Offset elapsed time in seconds, then use positive multipliers. Tempo changes the turn, glance and greeting. Breath and blink run independently. At 1, one breath takes 4 s and four uneven blinks span 13.7 s. Only the active speaker adopts the listening posture. |
-| `MotionRange`, `ChestRange` | Start at 1. Reduce head travel and glances with the first, chest pitch and lift with the second. Runa’s hands share the chest motion. For a fixed support, anchor the contact in the rig and blend movement into the sleeves. Leave the pelvis, seat and feet planted. |
-| `Lens`, `Target`, `YawOffset`, `FieldOfView` | Position the camera and aim point in the same seat coordinates. Use degrees for the horizontal offset and field of view. Check the panel and prompt at the smallest supported window. |
-| `Details` | Optional list of local points to keep visible. Runa adds the wrapped forearm. The camera checks 12 cm clearance to the eyes and each point, first centrally and then 43 cm to either side, nearer side first. A blocked transition cuts directly to a clear view. |
+| `motion.EyeOffset`, `BindOffset` | Start at zero. The build fits the eye midpoint and adds the calibration in seat-local centimetres (±5 per axis, +X forward, +Y right, +Z up). Bind pitch is the negative of the modelled pitch plus calibration (±10°). Runa uses [1.1, 0, −0.1] and −1° to retain (20, 0, 112) and 10° lift from a −11° model. Edda also has 10° lift. |
+| `Rest`, `HeadBias`, `Slouch` | Set resting gaze and chin pitch, yaw and roll in degrees (±90°). Leave resting roll at zero. Negative slouch (±20°) leans the chest forward at rest, easing out as the player speaks. |
+| `Phase`, `Tempo`, `BreathRate`, `BlinkRate` | Offset elapsed time by 0–60 seconds, then use multipliers of 0.1–3. Tempo changes the turn, glance and greeting. Breath and blink run independently. At 1, one breath takes 4 s and four uneven blinks span 13.7 s. Only the active speaker adopts the listening posture. |
+| `MotionRange`, `ChestRange` | Start at 1 (range 0–2). Reduce head travel and glances with the first, chest pitch and lift with the second. Runa’s hands share the chest motion. For a fixed support, anchor the contact in the rig and blend movement into the sleeves. Leave the pelvis, seat and feet planted. |
+| `portrait.Lens`, `Target`, `YawOffset`, `FieldOfView` | Position the camera and a distinct aim point in the same seat coordinates (±500 cm). Use degrees for the horizontal offset (±90°) and field of view (20–120°). Adjust these and the detail points manually after changing fit. Look over Mara’s tally, under Tor’s brim and below Edda’s landing lamp. Check the panel and prompt at the smallest supported window. |
+| `Details` | Optional list of up to 16 local points (±500 cm) to keep visible. Runa adds the wrapped forearm. The camera checks 12 cm clearance to the eyes and each point, first centrally and then 43 cm to either side, nearer side first. A blocked transition cuts directly to a clear view. |
 
-A fitted speaker derives from `AVaultPosedSpeaker` and calls `Dress` in its constructor with the Unreal folder name and preset. This loads Outfit, Head and Hands together using the [seated rig conventions](runa-rig.md). Keep the [conversation and targeting](dialogue.md) independent. Speakers still using the legacy art retain their own movement and view.
+All four speakers derive from `AVaultPosedSpeaker` and call `Dress` in their [constructors](../Source/HollowVault/VaultSpeaker.cpp) with the Unreal folder name and generated preset. This loads Outfit, Head and Hands together using the [seated rig conventions](runa-rig.md). Keep [conversation and targeting](dialogue.md) independent.

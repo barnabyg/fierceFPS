@@ -29,7 +29,7 @@ pwsh -File ./Scripts/Humans/Rebuild.ps1 -Character Runa
 pwsh -File ./Scripts/Humans/Rebuild.ps1 -Character Mara
 ```
 
-Run `pwsh -File ./Scripts/Game.ps1 Play` to inspect each fitting with the walk above. This uses the current assets even if an older package still exists. The game build compiles the [Runa](../Source/HollowVault/Presentation/Runa.h) and [Mara](../Source/HollowVault/Presentation/Mara.h) attention and camera settings. Leave these in place for all comparisons. Edit only [Mara.json](../Scripts/Humans/Mara.json).
+Run `pwsh -File ./Scripts/Game.ps1 Play` to inspect each fitting with the walk above. This uses the current assets even if an older package still exists. The game build compiles the [Runa](../Source/HollowVault/Presentation/Runa.h) and [Mara](../Source/HollowVault/Presentation/Mara.h) attention and camera settings. Each build generates these headers from the corresponding definition. Leave motion and portrait values unchanged for the comparisons below. Edit only [Mara.json](../Scripts/Humans/Mara.json).
 
 1. **Head only.** Under `shape`, set `jaw` to 0.84, `cheeks` to `-1.25`, `mouth` to 1.8 and `brows` to `[-0.25, -0.25]`. Set `skin.lines` to 0.2. Run `pwsh -File ./Scripts/Humans/Rebuild.ps1 -Character Mara -Part Head`. Check for a narrower chin and lower brows above the russet coat.
 2. **Rejected edit.** Change `jaw` to 1.8 and repeat the Head command. Expect `Mara.shape.jaw = 1.8` and the allowed range of 0.75–1.35. Put 0.84 back in the file. Without rebuilding, play again. The last successful head should still be in use.

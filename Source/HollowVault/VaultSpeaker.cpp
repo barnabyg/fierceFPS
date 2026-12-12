@@ -30,7 +30,7 @@ AVaultSpeaker::AVaultSpeaker()
 
 AVaultRuna::AVaultRuna()
 {
-	Dress(TEXT("Runa"), VaultPresentation::Runa());
+	Dress(TEXT("Runa"), VaultPresentation::ForRuna());
 	Conversation.Speaker = TEXT("Runa");
 	Conversation.Lines.Add(Greeting,
 	                       FVaultLine{TEXT("Mind the blood. I can still read the old marks, but I "
@@ -52,7 +52,7 @@ AVaultRuna::AVaultRuna()
 
 AVaultMara::AVaultMara()
 {
-	Dress(TEXT("Mara"), VaultPresentation::Mara());
+	Dress(TEXT("Mara"), VaultPresentation::ForMara());
 	Conversation.Speaker = TEXT("Mara");
 	Conversation.RevisitAfter = TEXT("Tollhouse.Tally");
 	Conversation.OutcomeGreeting = VaultBelfry::Rite;
@@ -79,12 +79,12 @@ AVaultMara::AVaultMara()
 
 AVaultEdda::AVaultEdda()
 {
-	Dress(TEXT("Edda"), VaultPresentation::Edda());
+	Dress(TEXT("Edda"), VaultPresentation::ForEdda());
 }
 
 AVaultTor::AVaultTor()
 {
-	Dress(TEXT("Tor"), VaultPresentation::Tor());
+	Dress(TEXT("Tor"), VaultPresentation::ForTor());
 }
 
 FVaultOffer AVaultSpeaker::Offer() const

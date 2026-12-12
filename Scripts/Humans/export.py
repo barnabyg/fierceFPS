@@ -8,7 +8,7 @@ import bpy
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 # Blender does not include the repo in its module path until the setup above.
-from Humans import body, head, hands, outfit, definition  # noqa: E402
+from Humans import body, head, hands, outfit, definition, presentation  # noqa: E402
 
 folder, speaker, *parts = sys.argv[sys.argv.index("--") + 1 :]
 out = Path(folder)
@@ -16,6 +16,7 @@ spec = definition.load(Path(__file__).with_name(speaker + ".json"))
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.context.scene.unit_settings.scale_length = 0.01
 figure = body.Figure(spec)
+presentation.write(out / (speaker + ".h"), figure)
 arm = body.skeleton(figure)
 manifest = {}
 for name, module in (("Outfit", outfit), ("Head", head), ("Hands", hands)):

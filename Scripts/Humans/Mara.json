@@ -13,6 +13,17 @@
     "seat": "crate", "knees": [-44, -47], "pitch": -13, "lean": 0, "rise": 0,
     "arms": "resting"
   },
+  "motion": {
+    "EyeOffset": [0, 0, 0], "BindOffset": 0,
+    "Rest": [-16, 5, 0], "HeadBias": [1.5, 0, -1], "Slouch": -0.6,
+    "Phase": 2.25, "Tempo": 1.18, "BreathRate": 0.86, "BlinkRate": 1.17,
+    "MotionRange": 0.92, "ChestRange": 0.76
+  },
+  "portrait": {
+    "Lens": [122, 0, 160], "Target": [32, 0, 85],
+    "YawOffset": -22, "FieldOfView": 63,
+    "Details": [[39, -17, 59], [41, 17, 59]]
+  },
   "layers": ["coat", "cap"],
   "accessories": ["spectacles", "tally-chain"],
   "finishes": {

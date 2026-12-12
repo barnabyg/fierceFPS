@@ -14,13 +14,13 @@ Use [the two-speaker room](dialogue.md) to check Tor after Runa. He should retai
 
 ## Authoring
 
-Close the game and editor. In addition to the Windows prerequisites above, put Blender 5.2.2 on PATH. Its bundled NumPy and the Unreal 5.9 Python Script and Editor Scripting Utilities plugins are sufficient. From the repository root in PowerShell 7 run
+Close the game and editor. In addition to the Windows prerequisites above, put Blender 5.2.2 on PATH and install clang-format 22.1.3 on PATH or through Visual Studio. Blender’s bundled NumPy and the Unreal 5.9 Python Script and Editor Scripting Utilities plugins are sufficient. From the repository root in PowerShell 7 run
 
 ```powershell
 pwsh -File ./Scripts/Humans/Rebuild.ps1 -Character Runa
 ```
 
-Edit [Runa.json](../Scripts/Humans/Runa.json) or the [source modules](../Scripts/Humans) for lasting changes. The JSON stem names the output folder. Copying it under a new name builds an independent model. Placing that speaker in a room and configuring the [motion and portrait preset](speaker-presentation.md#set-a-speakers-pose-and-camera) are separate game changes. The runtime loads checked-in Unreal assets directly.
+Edit [Runa.json](../Scripts/Humans/Runa.json) or the [source modules](../Scripts/Humans) for lasting changes. The JSON stem names the output folder. Copying it under a new name builds an independent model. Set the [motion and portrait](speaker-presentation.md#set-a-speakers-pose-and-camera) in the same JSON and commit the generated presentation header. Creating the actor and placing it in a room are separate game changes. The runtime loads checked-in Unreal assets directly.
 
 **Rebuild everything** on the first pass, after changing the skeleton, body target, breadth, knees, arms, pitch, lean or rise, or when a change crosses parts. A full build makes a fitted skeleton under `Outfit`. Independent passes use that speaker’s existing skeleton. Changing a bone position in a part-only pass leaves the other meshes in the wrong pose. Append one of these arguments to the command for a local change.
 

@@ -178,7 +178,7 @@ Use [full verification](../README.md#verification-and-packaging) to repeat the c
 
 ## Rebuild a speaker
 
-Use the [clean rebuild walkthrough](mara-rebuild.md#make-a-temporary-variant) in a disposable checkout with Blender 5.2.2 and the [authoring prerequisites](runa-rig.md#authoring). The steps cover full Runa and Mara builds, a head-only edit, validation failure, a new dye and restoration. Recompile after changing a [motion or portrait preset](speaker-presentation.md#set-a-speakers-pose-and-camera).
+Use the [clean rebuild walkthrough](mara-rebuild.md#make-a-temporary-variant) in a disposable checkout with Blender 5.2.2 and the [authoring prerequisites](runa-rig.md#authoring). The steps cover full Runa and Mara builds, a head-only edit, validation failure, a new dye and restoration. Edit [motion and portrait](speaker-presentation.md#set-a-speakers-pose-and-camera) in the JSON, rebuild with `-Part Presentation` and recompile.
 
 | [Temporary face and wool](mara-rebuild.md#compare-the-fittings) | [Restored from the tracked definition](../Scripts/Humans/Mara.json) |
 | --- | --- |

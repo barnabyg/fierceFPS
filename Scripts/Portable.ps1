@@ -4,12 +4,7 @@ $ErrorActionPreference = 'Stop'
 Import-Module PSScriptAnalyzer -RequiredVersion 1.24.0
 Push-Location (Split-Path $PSScriptRoot)
 try {
-    $format = (Get-Command clang-format.exe -ErrorAction Ignore).Source
-    if (!$format) {
-        $format = (Get-Item 'C:/Program Files/Microsoft Visual Studio/*/*/VC/Tools/Llvm/x64/bin/clang-format.exe' |
-                Select-Object -Last 1).FullName
-    }
-    if ((& $format --version) -notmatch 'version 22\.1\.3(\s|$)') { throw 'Install clang-format 22.1.3' }
+    $format = & "$PSScriptRoot/Get-ClangFormat.ps1"
     $cpp = git ls-files -- '*.cpp' '*.h'
     $python = git ls-files -- '*.py'
     $scripts = git ls-files -- '*.ps1' '*.psm1' '*.psd1'

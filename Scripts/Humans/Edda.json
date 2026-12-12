@@ -13,6 +13,17 @@
     "seat": "crate", "knees": [-40, -44], "pitch": -10, "lean": 9.8, "rise": -3.7,
     "arms": "resting"
   },
+  "motion": {
+    "EyeOffset": [0, 0, 0], "BindOffset": 0,
+    "Rest": [-15, -9, 0], "HeadBias": [-1.7, -3, 1], "Slouch": -5.1,
+    "Phase": 3.9, "Tempo": 0.69, "BreathRate": 0.68, "BlinkRate": 0.73,
+    "MotionRange": 0.84, "ChestRange": 0.73
+  },
+  "portrait": {
+    "Lens": [119, -16, 141], "Target": [34, 0, 87],
+    "YawOffset": -19, "FieldOfView": 65,
+    "Details": [[40, -17, 58], [44, 17, 58]]
+  },
   "layers": ["dress"],
   "accessories": ["fillet"],
   "finishes": {
