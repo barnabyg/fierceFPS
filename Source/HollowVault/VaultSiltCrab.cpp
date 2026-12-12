@@ -88,6 +88,7 @@ void AVaultSiltCrab::React(int32 Remaining, int32)
 void AVaultSiltCrab::RestoreEncounter(int32 Health)
 {
 	Pursuit.Restore(*this);
+	Stride = Gait = 0;
 	SetActorEnableCollision(Health > 0);
 	SetActorTickEnabled(Health > 0);
 	bMissed = false;
@@ -111,7 +112,8 @@ void AVaultSiltCrab::Tick(float Delta)
 	auto* Hero = Cast<AVaultCharacter>(UGameplayStatics::GetPlayerCharacter(this, 0));
 	if (!Hero)
 		return;
-	const FVector Offset = Hero->GetActorLocation() - GetActorLocation();
+	const FVector Start = GetActorLocation();
+	const FVector Offset = Hero->GetActorLocation() - Start;
 	const bool OnBank = !Hero->IsDefeated() && FMath::Abs(Offset.Z) < 110 &&
 	                    Hero->GetActorLocation().X > 3420 && Hero->GetActorLocation().Y < -2300;
 	switch (Phase)
@@ -149,6 +151,11 @@ void AVaultSiltCrab::Tick(float Delta)
 			SetActorTickEnabled(false);
 		break;
 	}
+	// Pursuit clears its stride on arrival. Hold the last step phase
+	// while the gait eases back to centred, grounded toes over 125 ms.
+	const float Distance = FVector::Dist2D(Start, GetActorLocation());
+	Gait = FMath::FInterpConstantTo(Gait, Distance > 0 ? 1.f : 0.f, Delta, 8.f);
+	Stride = Gait > 0 ? Stride + Distance : 0;
 	Pose();
 }
 namespace
@@ -182,7 +189,8 @@ void AVaultSiltCrab::Pose()
 	const float Raise = Lift * (1 - Fall);
 	const float Extension = Reach * (1 - Fall);
 	const float Open = Exposure * (1 - Fall);
-	const float Step = Phase == EPhase::Guard ? FMath::Sin(Pursuit.Stride / 7) : 0;
+	const float Weight = FMath::SmoothStep(0.f, 1.f, Gait);
+	const float Step = Weight * FMath::Sin(Stride / 7);
 	Abdomen->SetRelativeLocationAndRotation({20 * Extension, 2 * Step, 1.5 * Step * Step - 19 * Fall},
 	                                        FRotator(-4 * Extension, 0, 9 * Fall));
 	Shell->SetRelativeLocationAndRotation({-4 * Open, 0, 19 * Open}, FRotator(9 * Open - 6 * Raise, 0, 0));
@@ -211,11 +219,10 @@ void AVaultSiltCrab::Pose()
 		const FVector Hip = Torso.TransformPosition({Row * 16, Side * (39 - 5 * Fan), -13});
 		// Opposite sets of four: stay fixed on the bank during the support
 		// half of each 44 cm stride. The wrist lunge never drags the toes.
-		const float Beat = FMath::Frac(Pursuit.Stride / 44 + (((i + i / 4) % 2) != 0 ? .5f : 0.f));
+		const float Beat = FMath::Frac(Stride / 44 + (((i + i / 4) % 2) != 0 ? .5f : 0.f));
 		const float Swing = FMath::Max(0.f, 2 * Beat - 1);
-		const float Travel =
-		    Pursuit.Stride > 0 ? 11 - 44 * Beat + 44 * FMath::SmoothStep(0.f, 1.f, Swing) : 0;
-		const float Clearance = 8 * FMath::Square(FMath::Sin(PI * Swing));
+		const float Travel = Weight * (11 - 44 * Beat + 44 * FMath::SmoothStep(0.f, 1.f, Swing));
+		const float Clearance = Weight * 8 * FMath::Square(FMath::Sin(PI * Swing));
 		const FVector Toe(Row * (34 - 9 * Fall) + Travel, Side * (95 - 7 * Fan - 19 * Fall), -43 + Clearance);
 		const FVector Knee((Toe.X + Hip.X) * .5, Side * (72 - 5 * Fan + 3 * Fall),
 		                   -3 + Clearance * .5 - 31 * Fall);
