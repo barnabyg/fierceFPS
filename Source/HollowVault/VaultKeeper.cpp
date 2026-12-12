@@ -45,10 +45,10 @@ AVaultKeeper::AVaultKeeper()
 		auto* Hand = Part(TEXT("Hand"), Cuff, Name);
 		Hand->SetRelativeLocation({0, 0, -29});
 		Hand->SetRelativeScale3D({1, double(Side), 1});
-		const int Index = Side < 0 ? 0 : 1;
-		Sleeves[Index] = Sleeve;
-		Cuffs[Index] = Cuff;
-		Hands[Index] = Hand;
+		auto& Arm = ShroudArms[Side < 0 ? 0 : 1];
+		Arm.Sleeve = Sleeve;
+		Arm.Cuff = Cuff;
+		Arm.Hand = Hand;
 	}
 	Ember = CreateDefaultSubobject<UPointLightComponent>(TEXT("Ember"));
 	Ember->SetupAttachment(Body);
@@ -227,13 +227,15 @@ void AVaultKeeper::Pose(float Delta)
 	{
 		const float Side = i ? 1.f : -1.f;
 		const float Drift = Side * 5 * Wave * (1 - Raise);
-		Sleeves[i]->SetRelativeRotation(FRotator(-8 * Rise + Drift - 57 * Raise - 38 * Swing,
-		                                         Side * (9 * Raise + 24 * Swing),
-		                                         Side * (-11 - 10 * Raise - 23 * Fall)));
-		Cuffs[i]->SetRelativeRotation(FRotator(-11 - 12 * Rise - 41 * Raise - 7 * Swing - Drift - 12 * Recoil,
-		                                       Side * (6 * Raise + 11 * Swing), Side * 12 * Raise));
-		Hands[i]->SetRelativeRotation(FRotator(9 - 19 * Rise + 23 * Raise + 26 * Swing + 24 * Fall,
-		                                       Side * (14 * Raise + 9 * Wave), Side * (6 + 7 * Raise)));
+		ShroudArms[i].Sleeve->SetRelativeRotation(FRotator(-8 * Rise + Drift - 57 * Raise - 38 * Swing,
+		                                                   Side * (9 * Raise + 24 * Swing),
+		                                                   Side * (-11 - 10 * Raise - 23 * Fall)));
+		ShroudArms[i].Cuff->SetRelativeRotation(
+		    FRotator(-11 - 12 * Rise - 41 * Raise - 7 * Swing - Drift - 12 * Recoil,
+		             Side * (6 * Raise + 11 * Swing), Side * 12 * Raise));
+		ShroudArms[i].Hand->SetRelativeRotation(FRotator(9 - 19 * Rise + 23 * Raise + 26 * Swing + 24 * Fall,
+		                                                 Side * (14 * Raise + 9 * Wave),
+		                                                 Side * (6 + 7 * Raise)));
 	}
 	Ember->SetIntensity((1 - Fall) * (15 + 67 * Lift + 245 * Raise + 170 * Recoil));
 }

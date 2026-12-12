@@ -48,9 +48,10 @@ AVaultHound::AVaultHound()
 		auto Limb = [&](const TCHAR* Name) {
 			return Part(*FString::Printf(TEXT("%s_%d"), Name, i), Hull, Name, FVector::ZeroVector);
 		};
-		UpperLegs.Add(Limb(i < 2 ? TEXT("Foreleg") : TEXT("Haunch")));
-		LowerLegs.Add(Limb(i < 2 ? TEXT("Shank") : TEXT("Hock")));
-		Paws.Add(Limb(TEXT("Paw")));
+		auto& Leg = Legs.AddDefaulted_GetRef();
+		Leg.Upper = Limb(i < 2 ? TEXT("Foreleg") : TEXT("Haunch"));
+		Leg.Lower = Limb(i < 2 ? TEXT("Shank") : TEXT("Hock"));
+		Leg.Paw = Limb(TEXT("Paw"));
 	}
 	Scrape = LoadObject<USoundWave>(nullptr, TEXT("/Game/Hound/ClawScrape.ClawScrape"));
 }
@@ -279,8 +280,9 @@ void AVaultHound::Pose()
 	const FTransform Torso = Body->GetRelativeTransform();
 	// Turn the bend plane with the ribs during collapse so the lower elbow cannot fold into the floor.
 	const FVector Right = FRotator(0, 0, 86 * Fall).RotateVector(FVector::RightVector);
-	for (int i = 0; i < Paws.Num(); ++i)
+	for (int i = 0; i < Legs.Num(); ++i)
 	{
+		const auto& Leg = Legs[i];
 		const bool Front = i < 2;
 		const double Side = i % 2 ? 1 : -1;
 		const double End = Front ? 1 : -1;
@@ -300,7 +302,7 @@ void AVaultHound::Pose()
 		const FRotator PawPose(-9 * Rake * (i == 0) - 24 * Leap - 16 * Lift / 12, 0, 86 * Fall);
 		const FVector ToClaws(12, 0, 0);
 		Foot += ToClaws - PawPose.RotateVector(ToClaws);
-		Paws[i]->SetRelativeLocationAndRotation(Foot, PawPose);
-		BendLeg(*UpperLegs[i], *LowerLegs[i], Hip, Foot + PawPose.RotateVector({0, 0, 6}), Right, Front);
+		Leg.Paw->SetRelativeLocationAndRotation(Foot, PawPose);
+		BendLeg(*Leg.Upper, *Leg.Lower, Hip, Foot + PawPose.RotateVector({0, 0, 6}), Right, Front);
 	}
 }

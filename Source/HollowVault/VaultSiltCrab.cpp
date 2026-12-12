@@ -41,16 +41,18 @@ AVaultSiltCrab::AVaultSiltCrab()
 	{
 		auto* Claw = Part(Side < 0 ? TEXT("Left claw") : TEXT("Right claw"), Abdomen, TEXT("Pincer"));
 		Claw->SetRelativeScale3D({1., static_cast<double>(Side), 1.});
-		Claws.Add(Claw);
+		auto& Pincer = Pincers.AddDefaulted_GetRef();
+		Pincer.Claw = Claw;
 		auto* Thumb = Part(Side < 0 ? TEXT("Left finger") : TEXT("Right finger"), Claw, TEXT("Thumb"));
 		Thumb->SetRelativeLocation({20, -7, 0});
-		Thumbs.Add(Thumb);
-		Arms.Add(Part(Side < 0 ? TEXT("Left arm") : TEXT("Right arm"), Abdomen, TEXT("Carpus")));
+		Pincer.Thumb = Thumb;
+		Pincer.Carpus = Part(Side < 0 ? TEXT("Left arm") : TEXT("Right arm"), Abdomen, TEXT("Carpus"));
 	}
 	for (int i = 0; i < 8; ++i)
 	{
-		UpperLegs.Add(Part(*FString::Printf(TEXT("Hip_%d"), i), Hull, TEXT("Merus")));
-		LowerLegs.Add(Part(*FString::Printf(TEXT("Foot_%d"), i), Hull, TEXT("Dactyl")));
+		auto& Leg = Legs.AddDefaulted_GetRef();
+		Leg.Upper = Part(*FString::Printf(TEXT("Hip_%d"), i), Hull, TEXT("Merus"));
+		Leg.Lower = Part(*FString::Printf(TEXT("Foot_%d"), i), Hull, TEXT("Dactyl"));
 	}
 	Knock = LoadObject<USoundWave>(nullptr, TEXT("/Game/Crab/ShellKnock.ShellKnock"));
 	Snap = LoadObject<USoundWave>(nullptr, TEXT("/Game/Crab/ClawSnap.ClawSnap"));
@@ -185,22 +187,23 @@ void AVaultSiltCrab::Pose()
 	                                        FRotator(-4 * Extension, 0, 9 * Fall));
 	Shell->SetRelativeLocationAndRotation({-4 * Open, 0, 19 * Open}, FRotator(9 * Open - 6 * Raise, 0, 0));
 
-	for (int32 Index = 0; Index < Claws.Num(); ++Index)
+	for (int32 Index = 0; Index < Pincers.Num(); ++Index)
 	{
+		const auto& Pincer = Pincers[Index];
 		const double Side = Index == 0 ? -1 : 1;
 		const bool Lead = Index == 1;
 		const float Thrust = Lead ? Extension : 0;
 		const float Hoist = Lead ? Raise : 0;
 		const FVector Wrist(51 - 9 * Hoist + 23 * Thrust, Side * (46 + 8 * Hoist - 10 * Thrust),
 		                    1 + 23 * Hoist - 5 * Thrust - 9 * Fall);
-		FitLink(*Arms[Index], {26, Side * 30, -9}, Wrist);
-		Claws[Index]->SetRelativeLocationAndRotation(Wrist,
-		                                             FRotator(84 * Hoist + 9 * Raise - 4 * Thrust - 5 * Fall,
-		                                                      Side * (-29 + 17 * Hoist + 18 * Open), 0));
-		Thumbs[Index]->SetRelativeRotation(FRotator(0, -11 - 27 * Hoist + 11 * Thrust, 0));
+		FitLink(*Pincer.Carpus, {26, Side * 30, -9}, Wrist);
+		Pincer.Claw->SetRelativeLocationAndRotation(Wrist,
+		                                            FRotator(84 * Hoist + 9 * Raise - 4 * Thrust - 5 * Fall,
+		                                                     Side * (-29 + 17 * Hoist + 18 * Open), 0));
+		Pincer.Thumb->SetRelativeRotation(FRotator(0, -11 - 27 * Hoist + 11 * Thrust, 0));
 	}
 	const FTransform Torso = Abdomen->GetRelativeTransform();
-	for (int i = 0; i < UpperLegs.Num(); ++i)
+	for (int i = 0; i < Legs.Num(); ++i)
 	{
 		const double Side = i < 4 ? -1 : 1;
 		const double Row = 1.5 - (i % 4);
@@ -216,7 +219,7 @@ void AVaultSiltCrab::Pose()
 		const FVector Toe(Row * (34 - 9 * Fall) + Travel, Side * (95 - 7 * Fan - 19 * Fall), -43 + Clearance);
 		const FVector Knee((Toe.X + Hip.X) * .5, Side * (72 - 5 * Fan + 3 * Fall),
 		                   -3 + Clearance * .5 - 31 * Fall);
-		FitLink(*UpperLegs[i], Hip, Knee);
-		FitLink(*LowerLegs[i], Knee, Toe);
+		FitLink(*Legs[i].Upper, Hip, Knee);
+		FitLink(*Legs[i].Lower, Knee, Toe);
 	}
 }
