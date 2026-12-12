@@ -170,17 +170,20 @@ try {
         foreach ($subject in $subjects) {
             $base = if ($packaged) { "$root/Saved/Package/Windows/HollowVault/Saved/Screenshots/Windows" } else { "$root/Saved/Screenshots/WindowsEditor" }
             $frames = "$base/Cast/$($takes[$subject])"
+            $rate = Select-String -Path "$logs/$name.txt" -Pattern "CastRate $subject ([1-9]\d*)\b" | Select-Object -First 1
+            if (!$rate) { throw "Missing $subject frame rate in $name" }
+            $fps = [int]$rate.Matches[0].Groups[1].Value
             $records = @(Select-String -Path "$logs/$name.txt" -Pattern "CastFrame $subject (\d{4}) ")
-            if ($records.Count -lt 30) { throw "Missing $subject capture in $name" }
+            if ($records.Count -lt $fps) { throw "Missing $subject capture in $name" }
             for ($index = 0; $index -lt $records.Count; $index++) {
                 $id = '{0:D4}' -f $index
                 if ($records[$index].Matches[0].Groups[1].Value -ne $id -or !(Test-Path "$frames/$id.png")) {
                     throw "Incomplete take at frame $id in $frames"
                 }
             }
-            Invoke-Step "Encode$subject" $FFmpeg @('-nostdin', '-y', '-v', 'error', '-xerror', '-framerate', '30',
+            Invoke-Step "Encode$subject" $FFmpeg @('-nostdin', '-y', '-v', 'error', '-xerror', '-framerate', $fps,
                 '-i', "$frames/%04d.png", '-c:v', 'libx264', '-preset', 'slow', '-crf', '23', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', "$logs/$subject.mp4") 15
-            Write-Output "$($records.Count) frames in $frames and $logs/$subject.mp4"
+            Write-Output "$($records.Count) frames at $fps fps in $frames and $logs/$subject.mp4"
         }
     }
     $scenarios = $cases.Keys | Where-Object { "HollowVault.$_".StartsWith($Tests, [StringComparison]::OrdinalIgnoreCase) }

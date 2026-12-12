@@ -2,6 +2,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Camera/PlayerCameraManager.h"
 #include "GameFramework/PlayerController.h"
+#include "Misc/App.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
@@ -25,7 +26,21 @@ public:
 			return;
 		Folder = Path;
 		Name = Subject;
-		Duration = Seconds * 60;
+		const double Step = FApp::GetFixedDeltaTime();
+		if (!FApp::UseFixedTimeStep() || Step <= 0)
+		{
+			UE_LOG(LogTemp, Error, TEXT("Cast capture needs a fixed timestep"));
+			return;
+		}
+		const int TickRate = FMath::RoundToInt(1. / Step);
+		if (TickRate < TicksPerFrame || TickRate % TicksPerFrame != 0 ||
+		    !FMath::IsNearlyEqual(TickRate * Step, 1., 1.e-5))
+		{
+			UE_LOG(LogTemp, Error, TEXT("Cast capture needs a whole frame rate"));
+			return;
+		}
+		Duration = Seconds * TickRate;
+		UE_LOG(LogTemp, Display, TEXT("CastRate %s %d"), *Name, TickRate / TicksPerFrame);
 	}
 
 	bool Recording() const
@@ -35,12 +50,15 @@ public:
 
 	void Sample(APlayerController* Player)
 	{
-		if (!Recording() || Ticks++ % 2 != 0)
+		if (!Recording())
+			return;
+		const int Tick = Ticks++;
+		if (Tick % TicksPerFrame != 0)
 			return;
 		FVector Eye;
 		FRotator Look;
 		Player->GetPlayerViewPoint(Eye, Look);
-		const int Frame = Ticks / 2;
+		const int Frame = Tick / TicksPerFrame;
 		UE_LOG(LogTemp, Display, TEXT("CastFrame %s %04d %s %s FOV %.3f"), *Name, Frame, *Eye.ToString(),
 		       *Look.ToString(), Player->PlayerCameraManager->GetFOVAngle());
 		FScreenshotRequest::RequestScreenshot(Folder / FString::Printf(TEXT("%04d.png"), Frame), false,
@@ -48,6 +66,7 @@ public:
 	}
 
 private:
+	static constexpr int TicksPerFrame = 2;
 	FString Name;
 	FString Folder;
 	int Ticks = 0;

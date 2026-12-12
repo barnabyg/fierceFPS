@@ -43,7 +43,7 @@ Replace `Test` with `Package` to build, cook and run the Windows Development pac
 
 `-CaptureCast` chooses the scenario and keeps the first encounter on routes that repeat. It checks for missing frames before encoding `Saved/Checks/<subject>.mp4`. An earlier MP4 with the same name is replaced. The command prints the unique PNG directory under `Saved/Screenshots/WindowsEditor/Cast` or `Saved/Package/Windows/HollowVault/Saved/Screenshots/Windows/Cast`.
 
-Match zero-based frame numbers and compare `CastFrame` camera entries in `Saved/Checks/Tests<scenario>.txt` (or `Packaged<scenario>.txt`). The first four digits after the subject are the frame number. Divide by 30 for seconds from the start of that clip. Keep the log with the take if you run another subject in the same scenario.
+Match zero-based frame numbers and compare `CastFrame` camera entries in `Saved/Checks/Tests<scenario>.txt` (or `Packaged<scenario>.txt`). The first four digits after the subject are the frame number. Divide by the logged `CastRate` for seconds from the start of that clip. Unreal derives this rate from the fixed timestep and the sample interval. The encoder reads it from the same log (30 fps for these takes). Keep the log with the take if you run another subject in the same scenario.
 
 **Repeat check.** Two independent Hound runs produced 150 consecutive frames each. All 150 logged positions, angles and fields of view matched. The encoded files differed. Judge pose and timing against the matching frame, allowing for changes in light.
 
