@@ -5,7 +5,7 @@ import numpy as np
 from Humans.textures import save_rgb, wrapped_noise
 
 
-def finish(part, kind, settings=None):
+def finish(part, kind, settings=None, *, label="Brass"):
     """Bake seamless colour, DX tangent normals and roughness per 18 cm swatch."""
     if settings is None:
         settings = part.spec["finishes"]["wool" if kind == "embroidery" else kind]
@@ -66,7 +66,7 @@ def finish(part, kind, settings=None):
     tarnish = wear * np.maximum(0, clouds + 0.5 * nap)
     if kind == "brass":
         return swatch(
-            "Brass",
+            label,
             0.98 - 0.22 * tarnish - 0.08 * nap,
             0.046 * nap + 0.08 * scuff,
             settings["roughness"] + 0.17 * tarnish + 0.06 * nap,

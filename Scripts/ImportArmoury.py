@@ -8,9 +8,6 @@ dest = "/Game/Armoury"
 lib = u.EditorAssetLibrary
 tools = u.AssetToolsHelpers.get_asset_tools()
 for name in (
-    "Harness",
-    "Sallet",
-    "Vambrace",
     "WatchShield",
     "FlangedMace",
     "RackGrille",

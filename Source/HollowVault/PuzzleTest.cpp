@@ -387,6 +387,7 @@ public:
 			}
 			if (!FightDeadline)
 			{
+				bCapturedApproach = false;
 				FightDeadline = World->TimeSeconds + 35;
 				const UClass* Species = Enemy == TEXT("Vault hound") ? AVaultHound::StaticClass()
 				                        : Enemy == TEXT("Root wisp") ? AVaultWisp::StaticClass()
@@ -413,6 +414,16 @@ public:
 			Player->SetControlRotation((Opponent->GetActorLocation() - Eye).Rotation());
 			const double Distance = FVector::Dist2D(Opponent->GetActorLocation(), Eye);
 			Key(EKeys::W, Distance > 130);
+			// A positive distance requests one approach view as we cross it.
+			if (Step.Value > 0 && !bCapturedApproach && Distance < Step.Value &&
+			    FParse::Param(FCommandLine::Get(), TEXT("CaptureRoutes")))
+			{
+				const TCHAR* Shot = Opponent->IsA<AVaultHound>()  ? TEXT("BridgeHound.png")
+				                    : Opponent->IsA<AVaultWisp>() ? TEXT("BridgeWisp.png")
+				                                                  : TEXT("BridgeSentinel.png");
+				FScreenshotRequest::RequestScreenshot(Shot, false, false);
+				bCapturedApproach = true;
+			}
 			const bool Parry = Opponent->IsA<AVaultSentinel>();
 			const bool Opening = !Parry || HUD->CombatPrompt() == TEXT("Blocked");
 			if (Parry && !bGuarding && World->TimeSeconds >= SwingAt)
@@ -521,7 +532,8 @@ public:
 			Key(EKeys::D, false);
 			break;
 		case S::StillSafe:
-			Test.TestEqual(TEXT("Banked enemies stay defeated on returning after retry"),
+			Test.TestEqual(*Step.Text ? Step.Text
+			                          : TEXT("Banked enemies stay defeated on returning after retry"),
 			               HUD->Resources().Health, Health);
 			break;
 		case S::WispFallen:
@@ -943,6 +955,7 @@ private:
 	bool bTriedInput = false;
 	bool bCanLevel = false;
 	bool bGuarding = false;
+	bool bCapturedApproach = false;
 	int32 Health = 0;
 	float Energy = 0;
 	const bool Frost = FParse::Param(FCommandLine::Get(), TEXT("FrostKeeper"));
@@ -1008,6 +1021,13 @@ void VaultWalk::QueueArmouryRetry(FAutomationTestBase& Test)
 	    {S::X, 4270},
 	    {S::RememberHealth},
 	    {S::Exposed, 0, TEXT("The sentinel follows beyond its watch range and strikes again")},
+	    {S::X, 4090},
+	    {S::Wait, 5},
+	    {S::X, 4470},
+	    {S::RememberHealth},
+	    {S::Wait, 3},
+	    {S::StillSafe, 0, TEXT("Withdrawing past the aisle ends pursuit on the next approach")},
+	    {S::X, 4750},
 	    {S::AwaitRetry, 0, TEXT("[Enter] Retry from the armoury entrance")},
 	    {S::Enter},
 	    {S::Restored, 4000, TEXT(""), {0, 1070, 0}}};
@@ -1147,7 +1167,7 @@ bool FDirectRouteTest::RunTest(const FString&)
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, CentreAisle));
 	static const FStep Span[] = {{S::X, 6080},
 	                             {S::BridgeParty},
-	                             {S::Fight, 0, TEXT("Vault hound")},
+	                             {S::Fight, 245, TEXT("Vault hound")},
 	                             {S::Y, 0},
 	                             {S::Pack},
 	                             {S::Hand, 2, TEXT("Sunbrand")},
@@ -1343,8 +1363,8 @@ bool FChapelRouteTest::RunTest(const FString&)
 	                             {S::View},
 	                             {S::Y, 0},
 	                             {S::BridgeParty, 1},
-	                             {S::Fight, 0, TEXT("Root wisp")},
-	                             {S::Fight, 0, TEXT("Oathbound sentinel")},
+	                             {S::Fight, 245, TEXT("Root wisp")},
+	                             {S::Fight, 245, TEXT("Oathbound sentinel")},
 	                             {S::Y, 0},
 	                             {S::X, 6250},
 	                             {S::Pack},

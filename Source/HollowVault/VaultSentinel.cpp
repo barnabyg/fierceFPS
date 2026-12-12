@@ -8,6 +8,7 @@
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Materials/MaterialInterface.h"
 #include "Kismet/GameplayStatics.h"
 
 AVaultSentinel::AVaultSentinel()
@@ -27,20 +28,41 @@ AVaultSentinel::AVaultSentinel()
 		auto* Mesh = CreateDefaultSubobject<UStaticMeshComponent>(Name);
 		Mesh->SetupAttachment(Parent);
 		Mesh->SetStaticMesh(
-		    LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Armoury/%s.%s"), Asset, Asset)));
+		    LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Armoury/%s"), Asset)));
 		Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		Mesh->SetRelativeLocation(Position);
 		return Mesh;
 	};
-	Body = Part(TEXT("Harness"), Hull, TEXT("Harness"), FVector::ZeroVector);
-	Part(TEXT("Sallet"), Body, TEXT("Sallet"), FVector::ZeroVector);
-	ShieldArm = Part(TEXT("ShieldArm"), Body, TEXT("Vambrace"), {0, -34, 31});
-	MaceArm = Part(TEXT("MaceArm"), Body, TEXT("Vambrace"), {0, 34, 31});
-	Shield = Part(TEXT("Shield"), ShieldArm, TEXT("WatchShield"), {15, 0, -44});
-	Mace = Part(TEXT("Mace"), MaceArm, TEXT("FlangedMace"), {14, 0, -50});
-	ShieldArm->SetRelativeRotation(FRotator(62, 20, 0));
-	Shield->SetRelativeRotation(FRotator(-62, 0, 0));
-	MaceArm->SetRelativeRotation(FRotator(33, 0, 0));
+	Suit = CreateDefaultSubobject<USceneComponent>(TEXT("Suit"));
+	Suit->SetupAttachment(Hull);
+	Body = Part(TEXT("Cuirass"), Suit, TEXT("Sentinel/Cuirass"), FVector::ZeroVector);
+	Helm = Part(TEXT("Helm"), Body, TEXT("Sentinel/Helm"), {0, 0, 49});
+	for (int32 I = 0; I < 2; ++I)
+	{
+		auto Plate = [&](const TCHAR* Name, USceneComponent* Parent, FVector Position) {
+			return Part(*FString::Printf(TEXT("%s%d"), Name, I), Parent,
+			            *FString::Printf(TEXT("Sentinel/%s"), Name), Position);
+		};
+		FVaultPlateArm& Arm = Arms[I];
+		const FVector Shoulder(0, I ? 32 : -32, 39);
+		Arm.Cap = Plate(TEXT("Mantle"), Body, Shoulder);
+		Arm.Upper = Plate(TEXT("Sleeve"), Body, Shoulder);
+		Arm.Cuff = Plate(TEXT("Cuff"), Arm.Upper, {0, 0, -29});
+		Arm.Hand = Plate(TEXT("Fist"), Arm.Cuff, {0, 0, -30});
+		Thighs[I] = Plate(TEXT("Thigh"), Suit, {0, I ? 15. : -15., -7});
+		Greaves[I] = Plate(TEXT("Greave"), Thighs[I], {0, 0, -41});
+		Boots[I] = Plate(TEXT("Boot"), Greaves[I], {0, 0, -39});
+	}
+	auto* Shield = Part(TEXT("Shield"), Arms[0].Hand, TEXT("WatchShield"), {10, 0, 0});
+	auto* Mace = Part(TEXT("Mace"), Arms[1].Hand, TEXT("FlangedMace"), FVector::ZeroVector);
+	// Keep the original props and match their fittings to this suit only.
+	auto* Steel = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Armoury/Sentinel/M_Steel"));
+	auto* Brass = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Armoury/Sentinel/M_Brass"));
+	for (auto* Held : {Shield, Mace})
+	{
+		Held->SetMaterialByName(TEXT("Iron"), Steel);
+		Held->SetMaterialByName(TEXT("Bronze"), Brass);
+	}
 }
 void AVaultSentinel::BeginPlay()
 {
@@ -81,6 +103,7 @@ void AVaultSentinel::React(int32 Remaining, int32 Stagger)
 		Recoil = .36f;
 		if (Stagger >= 3 && Posture != EPosture::Recover)
 		{
+			bStaggered = true;
 			Posture = EPosture::Recover;
 			Age = 0;
 			Sound(Watch, .72f);
@@ -102,6 +125,8 @@ void AVaultSentinel::RestorePost(int32 Health)
 	Posture = Health > 0 ? EPosture::Guard : EPosture::Fallen;
 	Age = Health > 0 ? 0 : 1;
 	RattleIn = Recoil = 0;
+	bStaggered = false;
+	Travel = LastStride = Walking = 0;
 	Pursuit.Restore(*this);
 	SetActorEnableCollision(Health > 0);
 	SetActorTickEnabled(Health > 0);
@@ -109,21 +134,50 @@ void AVaultSentinel::RestorePost(int32 Health)
 }
 void AVaultSentinel::Pose()
 {
-	const float Breath = FMath::Sin(GetWorld()->GetTimeSeconds() * 2.0f);
-	const float Raise = Posture == EPosture::Raise ? FMath::SmoothStep(0.f, .87f, Age) : 0.f;
-	const float Swing = Posture == EPosture::Recover ? 1.f - FMath::SmoothStep(.58f, 1.46f, Age) : 0.f;
+	const float Breath = FMath::Sin(GetWorld()->GetTimeSeconds() * 2.f);
 	const float Fall = Posture == EPosture::Fallen ? FMath::SmoothStep(0.f, .88f, Age) : 0.f;
 	const float Jolt = FMath::Sin(Recoil / .36f * PI);
-	const float Step = Posture == EPosture::Guard ? FMath::Sin(Pursuit.Stride / 18) : 0;
-	Body->SetRelativeLocation({0, 2 * Step, 3 * FMath::Abs(Step) - 74 * Fall});
-	Body->SetRelativeRotation(
-	    FRotator(4 * Raise - 12 * Swing + 7 * Jolt, -14 * Raise + 22 * Swing, 74 * Fall));
-	const float Lift = 62 + 4 * Breath - 49 * Swing + 10 * Jolt;
-	ShieldArm->SetRelativeRotation(FRotator(Lift, 20 - 31 * Swing, 0));
-	Shield->SetRelativeRotation(FRotator(-Lift, 8 * Swing, -16 * Swing));
-	const float ArmPitch = 33 + 104 * Raise + 29 * Swing + 2 * Breath;
-	MaceArm->SetRelativeRotation(FRotator(ArmPitch, 18 * Raise - 20 * Swing, -24 * Raise));
-	Mace->SetRelativeRotation(FRotator(-25 + 56 * Raise - 68 * Swing - ArmPitch, 0, 0));
+	// Complete the wind-up, then drive the arc to the existing contact frame.
+	const float Arc = Posture == EPosture::Raise ? FMath::SmoothStep(.88f, 1.14f, Age) : 0.f;
+	const float Raise = Posture == EPosture::Raise ? FMath::SmoothStep(0.f, .82f, Age) - Arc : 0.f;
+	const float Recover = Posture == EPosture::Recover ? 1.f - FMath::SmoothStep(.56f, 1.46f, Age) : 0.f;
+	const float Break = bStaggered ? Recover * FMath::SmoothStep(0.f, .17f, Age) : 0.f;
+	const float Swing = bStaggered ? 0.f : Recover + Arc;
+	const float Open = Swing + Break;
+	const float Bend = 2.5f + 6.f * Swing + 4.f * Break;
+
+	Suit->SetRelativeLocationAndRotation({0, 0, -61 * Fall}, FRotator(0, 0, 85 * Fall));
+	Body->SetRelativeLocationAndRotation(
+	    {0, 0, -Bend},
+	    FRotator(4 * Raise - 13 * Swing + 9 * Jolt, -8 * Raise + 15 * Swing - 24 * Break, 12 * Break));
+	Helm->SetRelativeRotation(
+	    FRotator(-3 * Raise - 6 * Swing + 7 * Jolt + Breath, 6 * Raise - 10 * Swing, -7 * Break));
+	Arms[0].Pose(23 - 47 * Open, 17 - 10 * Open - 8 * Jolt, 109 + 2 * Breath - 52 * Open, -8 * Open,
+	             -17 * Open);
+	Arms[1].Pose(10 + 23 * Raise - 24 * Swing + 27 * Break, -1 + 86 * Raise + 47 * Swing - 17 * Break,
+	             61 + 78 * Raise + 15 * Swing - 18 * Break + 2 * Breath,
+	             -19 + 54 * Raise - 78 * Swing - 18 * Break);
+
+	// Track distance across pursuit resets. Each planted foot travels backwards
+	// at ground speed, and the opposite greave folds up for the return step.
+	const float Delta = FMath::Max(0.f, Pursuit.Stride - LastStride);
+	LastStride = Pursuit.Stride;
+	Travel += Delta;
+	Walking = FMath::FInterpConstantTo(Walking, Delta > 0 ? 1.f : 0.f, GetWorld()->GetDeltaSeconds(), 7.f);
+	for (int32 I = 0; I < 2; ++I)
+	{
+		const float Phase = FMath::Fmod(Travel / 72 + I * .5f, 1.f);
+		const float Reach = (72 * FMath::Abs(Phase - .5f) - 18) * Walking;
+		const float Lift = FMath::Max(0.f, -FMath::Sin(2 * PI * Phase)) * 10 * Walking;
+		const float Drop = 80 - Bend - Lift;
+		const float Length = FMath::Sqrt(Reach * Reach + Drop * Drop);
+		const float Knee = FMath::Acos((Length * Length - 41 * 41 - 39 * 39) / (2.f * 41 * 39));
+		const float Hip = FMath::Atan2(Reach, Drop) + FMath::Asin(39 * FMath::Sin(Knee) / Length);
+		Thighs[I]->SetRelativeLocationAndRotation({0, I ? 15. : -15., -7 - Bend},
+		                                          FRotator(FMath::RadiansToDegrees(Hip), 0, 0));
+		Greaves[I]->SetRelativeRotation(FRotator(-FMath::RadiansToDegrees(Knee), 0, 0));
+		Boots[I]->SetRelativeRotation(FRotator(FMath::RadiansToDegrees(Knee - Hip), 0, 0));
+	}
 }
 void AVaultSentinel::Tick(float Delta)
 {
@@ -154,6 +208,7 @@ void AVaultSentinel::Tick(float Delta)
 		if (Pursuit.ReadyToAttack(*this, *Hero, FMath::Abs(Offset.Z) < 110, 460, 186, 165 * Delta))
 		{
 			Hero->MeetEnemy(*this);
+			bStaggered = false;
 			Posture = EPosture::Raise;
 			Age = 0;
 			Sound(Draw, 1);
