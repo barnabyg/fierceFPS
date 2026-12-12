@@ -46,7 +46,8 @@ private:
 	UPROPERTY()
 	TMap<FName, TObjectPtr<UStaticMesh>> Kit;
 	TArray<TWeakObjectPtr<AActor>> BridgeEnemies;
-	void BuildAntechamber();
+	void BuildAntechamber(bool WithVillage);
+	void BuildHollowmere();
 	void BuildTreasury(double EntranceX, bool Standalone = false);
 	void BuildRoutes();
 	void BuildRegistry();

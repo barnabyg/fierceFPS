@@ -199,9 +199,17 @@ bool FBelfryRelicTest::RunTest(const FString&)
 	                                   {S::Pack},
 	                                   {S::View},
 	                                   {S::X, 7000},
-	                                   {S::X, 4000},
-	                                   {S::Y, -1390}};
+	                                   {S::X, 4000}};
 	QueueSteps(*this, RelicFirst);
+	QueueToSquare(*this);
+	static const FStep Home[] = {{S::Pack},
+	                             {S::SelectItem, 0, TEXT("Namesake relic")},
+	                             {S::ReadText, 0, TEXT("mother's hand")},
+	                             {S::Pack}};
+	QueueSteps(*this, Home);
+	QueueToCistern(*this);
+	static const FStep Tollhouse[] = {{S::X, 4000}, {S::Y, -1390}};
+	QueueSteps(*this, Tollhouse);
 	QueueRegistry(*this);
 	QueueThreshold(*this);
 	static const FStep MissingRoll[] = {{S::Prompt, 0, TEXT("Find the passenger roll in the Ferry Grave")}};
@@ -211,9 +219,11 @@ bool FBelfryRelicTest::RunTest(const FString&)
 	QueueThreshold(*this);
 	QueueSteps(*this, Enter);
 	// The old keeper landing is already behind us. Bank the relic and both leads before the Warden.
-	static const FStep Fall[] = {{S::X, 4050},
-	                             {S::Y, -1390},
-	                             {S::X, 4000},
+	QueueSteps(*this, Return);
+	QueueToSquare(*this);
+	QueueSteps(*this, Home);
+	QueueToCistern(*this);
+	static const FStep Fall[] = {{S::X, 4000},
 	                             {S::Y, 1730},
 	                             {S::X, 4670},
 	                             {S::AwaitRetry, 0, TEXT("[Enter] Retry from the Mourning Belfry")},

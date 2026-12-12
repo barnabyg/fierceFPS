@@ -115,7 +115,7 @@ void DrawArrival(const FVaultMenuCanvas& Draw, float Top)
 	Draw.Plate(L, Top, W, 106);
 	Draw.Seal(L + 24, Top + 24, 12);
 	Draw.Label(TEXT("The Hollow Vault"), L + 47, Top + 6, 1.72f, VaultInk::Paper, W - 60);
-	Draw.Label(TEXT("Find Runa by the fire. Bring the Namesake home."), L + 14, Top + 42, 1.f,
+	Draw.Label(TEXT("Find Runa in the barrow. Bring the Namesake home."), L + 14, Top + 42, 1.f,
 	           VaultInk::Paper, W - 28);
 	Draw.Box(L + 14, Top + 66, W - 28, 1, VaultInk::Rule);
 	float X = L + 14;

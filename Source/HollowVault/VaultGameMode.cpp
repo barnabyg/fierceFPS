@@ -101,7 +101,20 @@ void AVaultGameMode::InitGame(const FString& MapName, const FString& Options, FS
 	else if (FParse::Param(FCommandLine::Get(), TEXT("TraversalRoom")))
 		BuildTraversalRoom();
 	else
-		BuildAntechamber();
+	{
+		bool Focused = false;
+		for (const TCHAR* Flag :
+		     {TEXT("CombatRoom"), TEXT("ResourceRoom"), TEXT("ChapelRoom"), TEXT("HoundRoom"),
+		      TEXT("SampleBook"), TEXT("OpenVault"), TEXT("FrostKeeper")})
+			Focused |= FParse::Param(FCommandLine::Get(), Flag);
+		BuildAntechamber(!Focused);
+		if (!Focused)
+		{
+			BuildHollowmere();
+			Start = GetWorld()->SpawnActor<APlayerStart>(FVector(-4000, 0, 400), FRotator::ZeroRotator);
+			return;
+		}
+	}
 	if (FParse::Param(FCommandLine::Get(), TEXT("CombatRoom")))
 		GetWorld()->SpawnActor<AVaultEffigy>(FVector(168, 0, 0), FRotator::ZeroRotator);
 	FVector StartPosition(0, 0, 100);
@@ -217,7 +230,7 @@ void AVaultGameMode::BuildInteractionRoom()
 	}
 }
 
-void AVaultGameMode::BuildAntechamber()
+void AVaultGameMode::BuildAntechamber(bool WithVillage)
 {
 	AActor* Room = GetWorld()->SpawnActor<AActor>();
 	auto Place = [this, Room](FName Name, double X) {
@@ -239,7 +252,7 @@ void AVaultGameMode::BuildAntechamber()
 		}
 	};
 	Hall(-150, 1);
-	Place(TEXT("EndWall"), -150);
+	Place(WithVillage ? TEXT("Portal") : TEXT("EndWall"), -150);
 	Place(TEXT("Portal"), 200);
 	Hall(200, 4);
 	auto PlaceTable = [Room](FVector Position) {

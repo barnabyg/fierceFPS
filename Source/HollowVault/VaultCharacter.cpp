@@ -290,8 +290,8 @@ FVaultPage AVaultCharacter::MenuPage() const
 	Page.Title = TEXT("Paused");
 	Page.Body = Inventory->Has(TEXT("Namesake"))
 	                ? TEXT("Carry the Namesake through the outer gate beside the shrine.")
-	                : TEXT("Bring the Namesake home. Runa and her supplies are by the campfire. Beyond the "
-	                       "mural, the keeper guards the treasury.");
+	                : TEXT("From Hollowmere, follow the road down to Runa's fire for supplies. "
+	                       "Find the Namesake beyond the mural and the keeper.");
 	Page.Exploration = {{TEXT("WASD"), TEXT("Walk")},         {TEXT("Mouse"), TEXT("Look")},
 	                    {TEXT("Left Shift"), TEXT("Sprint")}, {TEXT("Left Ctrl"), TEXT("Crouch")},
 	                    {TEXT("Space"), TEXT("Jump")},        {TEXT("E"), TEXT("Interact")},

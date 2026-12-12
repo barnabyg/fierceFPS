@@ -6,6 +6,7 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "VaultTestInput.h"
+#include "VaultWalk.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -504,6 +505,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FExplorerTest, "HollowVault.Explorer",
                                  EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
 bool FExplorerTest::RunTest(const FString&)
 {
+	VaultWalk::QueueDescent(*this);
 	ADD_LATENT_AUTOMATION_COMMAND(FVisitCamp(*this, true));
 	return true;
 }

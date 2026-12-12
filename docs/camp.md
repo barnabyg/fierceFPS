@@ -6,6 +6,14 @@ Use the [Windows prerequisites](../README.md) and stereo headphones. From the re
 pwsh -File ./Scripts/Game.ps1 Play
 ```
 
+## Hollowmere and the barrow
+
+Press Tab at the village approach. You should have 10 marks. Close the pack and walk straight between the fire and the well. The shop site is on the left. Follow the road under the sun emblem and down the stone steps. Runa waits by the fire on your left. Her table supplies are free.
+
+For a round trip, take Sunbrand and solve the [mural](puzzle.md). Defeat the hound and take the salvaged ferry fitting from the table just beyond the seal. Retrace your steps past Runa and climb the stairs to the square. Check the pack for the fitting and the same balance. Go back down. The gate and seal should still be open, the hound should stay down and the table should have no second fitting. You can also make this trip carrying the Namesake. Visiting the square keeps the run and your latest checkpoint active.
+
+## Runa’s camp
+
 Walk through the arch. Look across the blue shaft of light and follow the crackle to the left. Approach the stone ring, turn in place, then walk towards the sun emblem and return. Check that embers rise, shadows move gently, the path stays legible and the crackle changes sides when you turn. Listen for air above the right aisle and occasional distant impacts towards the gallery.
 
 Walk with W, sprint with left Shift and crouch with left Ctrl. Listen for alternating boots, quicker and louder at a sprint and softer in a crouch. Jump with Space or push against a wall. No new steps should start while airborne or blocked. Approach the sun gate, press E and listen for one scrape that settles as the panel reaches the top.
@@ -23,6 +31,12 @@ These views isolate the atmosphere work before the separate explorer and supplie
 [Listen to the stereo walkthrough](camp-walk.wav). The first walk starts at 2 s. The 48 kHz master mix measured −36.1 dBFS RMS from 2–5 s, down from −32.3 dBFS on the previous run. These readings include the room and fire. Above 1.8 kHz the left channel led by about 20 dB at 15.6–16.9 s. After turning around, the right led by about 16 dB at 17.6–18.9 s.
 
 To repeat with graphics and audio output available, run `pwsh -File ./Scripts/Game.ps1 Test -Tests HollowVault.Camp -CaptureCamp`. This plays audio even when the window lacks focus. Inspect named views and moving samples under Saved/Screenshots/WindowsEditor and CampWalk.wav under Saved/BouncedWavFiles. Ordinary automated runs use fixed time and check movement silently. Capture runs use real time to keep audio aligned. Frame sampling can miss transient artefacts. Judge motion, sound balance and the visual target in free play.
+
+The Camp walk includes the approach, square, barrow and climb back out. Use the named Hollowmere, Square, Barrow, Descent, Climb and Home views to compare lighting on the way in and out. The packaged review separates the outdoor walk, descent and climb in Saved/Checks/FrameTimes.csv. From the repository root use
+
+```powershell
+pwsh -File ./Scripts/Game.ps1 Package -Tests HollowVault.Camp -ReviewVault -NoPlay
+```
 
 ## Sources and rights
 

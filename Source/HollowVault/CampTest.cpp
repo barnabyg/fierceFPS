@@ -9,9 +9,89 @@
 #include "Misc/Parse.h"
 #include "UnrealClient.h"
 #include "VaultFrameTimes.h"
+#include "VaultWalkSteps.h"
+#include "VaultWalk.h"
 
 namespace
 {
+class FWalkBarrow final : public IAutomationLatentCommand
+{
+public:
+	FWalkBarrow(FAutomationTestBase& InTest, bool Return) : Test(InTest), bReturn(Return)
+	{
+	}
+	bool Update() override
+	{
+		auto* World = GEngine->GetCurrentPlayWorld();
+		auto* Player = World ? World->GetFirstPlayerController() : nullptr;
+		if (!Player || !Player->GetPawn())
+		{
+			Test.AddError(TEXT("Missing explorer"));
+			return true;
+		}
+		FVector Eye;
+		FRotator Look;
+		Player->GetPlayerViewPoint(Eye, Look);
+		if (!Deadline)
+		{
+			if (!bReturn)
+				Test.TestTrue(TEXT("Start on the high approach to Hollowmere"), Eye.X < -3500 && Eye.Z > 440);
+			Player->SetControlRotation({0, bReturn ? 180. : 0., 0});
+			Deadline = World->TimeSeconds + 60;
+			SendVaultKey(Player, EKeys::W, true);
+		}
+		Frames.Sample(Eye.X < -1200 ? 0 : bReturn ? 2 : 1);
+		if (bCapture && Eye.X >= -3800 && Eye.X <= 100 && World->TimeSeconds >= NextFrame)
+		{
+			FScreenshotRequest::RequestScreenshot(
+			    FString::Printf(TEXT("%s%03d.png"), bReturn ? TEXT("Climb") : TEXT("Descent"), Frame++),
+			    false, false);
+			NextFrame = World->TimeSeconds + .25;
+		}
+		if (bReview)
+		{
+			auto View = [&](double X, const TCHAR* Name) {
+				if (!Taken.Contains(Name) && (bReturn ? Eye.X < X : Eye.X > X))
+				{
+					FScreenshotRequest::RequestScreenshot(Name, false, false);
+					Taken.Add(Name);
+				}
+			};
+			if (bReturn)
+			{
+				View(-580, TEXT("Climb.png"));
+				View(-1430, TEXT("Home.png"));
+			}
+			else
+			{
+				View(-3950, TEXT("Hollowmere.png"));
+				View(-3170, TEXT("Square.png"));
+				View(-1830, TEXT("Barrow.png"));
+				View(-730, TEXT("Descent.png"));
+			}
+		}
+		if ((bReturn ? Eye.X > -2700 : Eye.X < -12) && World->TimeSeconds < Deadline)
+			return false;
+		SendVaultKey(Player, EKeys::W, false);
+		Test.TestTrue(
+		    *FString::Printf(TEXT("Walk between the square and Runa's camp at %s"), *Eye.ToString()),
+		    bReturn ? Eye.X <= -2700 && Eye.Z > 440 : FMath::Abs(Eye.X) < 40 && Eye.Z < 170);
+		Frames.Report(Test, TEXT("HollowmereFrame"));
+		return true;
+	}
+
+private:
+	FAutomationTestBase& Test;
+	bool bReturn;
+	const bool bCapture = FParse::Param(FCommandLine::Get(), TEXT("CaptureCamp"));
+	const bool bReview = bCapture || FParse::Param(FCommandLine::Get(), TEXT("ReviewViews"));
+	FVaultFrameTimes Frames;
+	TSet<FString> Taken;
+	double Deadline = 0;
+	double NextFrame = 0;
+	int Frame = 0;
+};
+
 class FVisitFire final : public IAutomationLatentCommand
 {
 public:
@@ -132,11 +212,23 @@ private:
 	int Frame = 0;
 };
 } // namespace
+void VaultWalk::QueueDescent(FAutomationTestBase& Test)
+{
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkBarrow(Test, false));
+}
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCampTest, "HollowVault.Camp",
                                  EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
 bool FCampTest::RunTest(const FString&)
 {
+	using namespace VaultWalk;
+	static const FStep Arrival[] = {{EStep::Pack},
+	                                {EStep::Purse, 0, TEXT("10 marks")},
+	                                {EStep::Pack},
+	                                {EStep::Pause, 0, TEXT("Hollowmere")}};
+	QueueSteps(*this, Arrival);
+	QueueDescent(*this);
 	ADD_LATENT_AUTOMATION_COMMAND(FVisitFire(*this));
+	ADD_LATENT_AUTOMATION_COMMAND(FWalkBarrow(*this, true));
 	return true;
 }
 #endif

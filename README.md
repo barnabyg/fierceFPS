@@ -40,7 +40,7 @@ The [combat HUD screenshot](docs/hud.png) shows a blocked strike, the keeper's r
 pwsh -File ./Scripts/Game.ps1 Play
 ```
 
-Walk up to Runa and aim at her. A framed **E** should appear beside **Talk to Runa** below the centre dot. Look away to dismiss it. Sprint with Shift and W to see the stamina gauge at the lower right. Stop and let it refill to clear the gauge. Press Esc to compare the lettering and key hints with the pause menu.
+Start on the road into Hollowmere. Press Tab to check your 10 marks and Tab again to close the pack. Walk between the well and the fire. Take the stone steps beneath the sun emblem and find Runa on the left. Aim at her. A framed **E** should appear beside **Talk to Runa** below the centre dot. Look away to dismiss it. Sprint with Shift and W to see the stamina gauge at the lower right. Stop and let it refill to clear the gauge. Press Esc to compare the lettering and key hints with the pause menu.
 
 See the [menu screenshots, including the ending](docs/menus.jpg). To try the menus from camp with the journal and multi-page watch ledger available, run this from the repository root.
 
@@ -62,13 +62,13 @@ For a first visit, use the Windows prerequisites above. From the repository root
 pwsh -File ./Scripts/Game.ps1 Package -Tests HollowVault.Crab -Launch
 ```
 
-You should start at Runa’s fire with 10 marks in the pack. Follow whichever lead interests you and try to bring the relic home. An observer can use the [first-visit sheet and packaged encounter results](docs/last-crossing-review.md). The [Tollhouse](docs/tollhouse.md), [Registry](docs/registry.md) and [Belfry](docs/belfry.md) walkthroughs contain spoilers.
+You start in Hollowmere with 10 marks. The path through the barrow leads down to Runa’s fire and free supplies. You can walk back to the square at any time. Follow whichever lead interests you and try to bring the relic home. An observer can use the [first-visit sheet and packaged encounter results](docs/last-crossing-review.md). The [Tollhouse](docs/tollhouse.md), [Registry](docs/registry.md) and [Belfry](docs/belfry.md) walkthroughs contain spoilers.
 
 The direct stair and the optional armoury and chapel meet at the Bridge of Names. Both lead to the keeper and the Namesake. For spoilers, see the [two route scenarios and expansion playtest](docs/routes.md). Earlier captures and authoring examples are in the [original adventure review](docs/adventure.md).
 
 ## Development rooms and systems
 
-Normal play connects the [camp](docs/camp.md), [mural](docs/puzzle.md), [Bell Cistern](docs/cistern.md), [two routes beyond the mural](docs/routes.md), [Vault hound](docs/hound.md), [Root Chapel](docs/chapel.md), [keeper](docs/guardian.md) and [treasury](docs/treasury.md). The [explorer](docs/dialogue.md), [pack](docs/inventory.md), [equipment](docs/equipment.md), [combat](docs/combat.md), [resources](docs/resources.md) and [retry](docs/retry.md) guides include focused checks. Use `Play -OpenVault` for the [open gallery](docs/architecture.md).
+Normal play connects [Hollowmere](docs/camp.md#hollowmere-and-the-barrow), the [camp](docs/camp.md), [mural](docs/puzzle.md), [Bell Cistern](docs/cistern.md), [two routes beyond the mural](docs/routes.md), [Vault hound](docs/hound.md), [Root Chapel](docs/chapel.md), [keeper](docs/guardian.md) and [treasury](docs/treasury.md). The [explorer](docs/dialogue.md), [pack](docs/inventory.md), [equipment](docs/equipment.md), [combat](docs/combat.md), [resources](docs/resources.md) and [retry](docs/retry.md) guides include focused checks. Use `Play -OpenVault` for the [open gallery](docs/architecture.md).
 
 ### Play the traversal room
 

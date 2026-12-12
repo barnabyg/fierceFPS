@@ -559,6 +559,12 @@ public:
 			                               [&](const FString& Row) { return Row.StartsWith(Prefix); }));
 			break;
 		}
+		case S::Purse: {
+			const auto Pack = HUD->MenuPage().Pack;
+			Test.TestTrue(*FString::Printf(TEXT("Purse shows %s"), Step.Text),
+			              Pack && Pack->Purse == Step.Text);
+			break;
+		}
 		case S::Appraisal: {
 			const auto Pack = HUD->MenuPage().Pack;
 			Test.TestTrue(TEXT("Selected item shows its value per unit"),
@@ -868,6 +874,9 @@ public:
 			Test.TestTrue(TEXT("Controls describe blocking from any direction"),
 			              HUD->MenuPage().Combat.Contains(
 			                  FVaultBinding{TEXT("Hold right mouse"), TEXT("Block from any direction")}));
+			if (*Step.Text)
+				Test.TestTrue(TEXT("Pause gives directions from the village"),
+				              HUD->MenuPage().Body.Contains(Step.Text));
 			Test.TestTrue(TEXT("Escape shows controls and freezes incoming damage despite menu input"),
 			              HUD->MenuPage().Title == TEXT("Paused") &&
 			                  HUD->MenuPage().Help.Contains(FVaultBinding{TEXT("Esc"), TEXT("Resume")}) &&
@@ -981,6 +990,18 @@ void VaultWalk::QueueSteps(FAutomationTestBase& Test, TConstArrayView<FStep> Ste
 {
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(Test, Steps));
 }
+void VaultWalk::QueueToSquare(FAutomationTestBase& Test)
+{
+	static const FStep Out[] = {{S::View}, {S::Y, 0}, {S::X, 2730},  {S::Y, 270},        {S::X, 2270},
+	                            {S::Y, 0}, {S::X, 0}, {S::X, -2700}, {S::EyeHeight, 455}};
+	QueueSteps(Test, Out);
+}
+void VaultWalk::QueueToCistern(FAutomationTestBase& Test)
+{
+	static const FStep In[] = {{S::View}, {S::Y, 0}, {S::X, 0}, {S::EyeHeight, 155}};
+	QueueSteps(Test, In);
+	QueueSteps(Test, ToSeal);
+}
 void VaultWalk::QueueTollhouse(FAutomationTestBase& Test, bool bCollectTradeGoods)
 {
 	QueueGreeting(Test);
@@ -1035,6 +1056,7 @@ void VaultWalk::QueueArmouryRetry(FAutomationTestBase& Test)
 }
 void VaultWalk::QueueGreeting(FAutomationTestBase& Test)
 {
+	QueueDescent(Test);
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(Test, MeetRuna));
 }
 void VaultWalk::QueueApproach(FAutomationTestBase& Test)
@@ -1405,6 +1427,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPuzzleTest, "HollowVault.Puzzle",
                                  EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
 bool FPuzzleTest::RunTest(const FString&)
 {
+	VaultWalk::QueueDescent(*this);
 	static const FStep NewCharacter[] = {
 	    {S::Pack}, {S::Progress, 0, TEXT("Level 1    0 / 100 XP")}, {S::Pack}};
 	static const FStep Solved[] = {{S::Pack}, {S::Progress, 1, TEXT("Level 2    0 / 100 XP")}, {S::Pack}};
@@ -1587,11 +1610,22 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCheckpointTest, "HollowVault.Checkpoints",
                                  EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
 bool FCheckpointTest::RunTest(const FString&)
 {
+	VaultWalk::QueueDescent(*this);
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, Supplies));
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, Approach));
 	static const FStep LeapThroughSeal[] = {
 	    {S::Sprint}, {S::JumpAtX, 3010}, {S::X, 3350}, {S::Walk}, {S::Across}};
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, LeapThroughSeal));
+	// Leaving the hound alive must keep the square safe and the cistern checkpoint banked.
+	VaultWalk::QueueToSquare(*this);
+	static const FStep Rest[] = {{S::RememberHealth},
+	                             {S::Pack},
+	                             {S::Wait, 6},
+	                             {S::Purse, 0, TEXT("10 marks")},
+	                             {S::StillSafe, 0, TEXT("The square stays safe with the pack open")},
+	                             {S::Pack}};
+	VaultWalk::QueueSteps(*this, Rest);
+	VaultWalk::QueueToCistern(*this);
 	// Evade the original creatures, lift the bar, kill the bridge wisp, then fall to its guard.
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, OpenOverlook));
 	static const FStep FallOnSpan[] = {{S::BridgeParty, 1},
@@ -1608,6 +1642,25 @@ bool FCheckpointTest::RunTest(const FString&)
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, FallOnSpan));
 	VaultWalk::QueueHound(*this);
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, CentreAisle));
+	static const FStep Recover[] = {{S::X, 3200},
+	                                {S::AimAt, 0, TEXT(""), {3289, -80, 82}},
+	                                {S::Prompt, 0, TEXT("[E] Take Salvaged ferry fitting")},
+	                                {S::Use}};
+	VaultWalk::QueueSteps(*this, Recover);
+	VaultWalk::QueueToSquare(*this);
+	static const FStep Salvage[] = {{S::Pack},
+	                                {S::Purse, 0, TEXT("10 marks")},
+	                                {S::SelectItem, 0, TEXT("Salvaged ferry fitting")},
+	                                {S::Progress, 1, TEXT("Level 2    50 / 100 XP")},
+	                                {S::Pack}};
+	VaultWalk::QueueSteps(*this, Salvage);
+	VaultWalk::QueueToCistern(*this);
+	static const FStep Revisit[] = {{S::X, 3200},        {S::AimAt, 0, TEXT(""), {3289, -80, 82}},
+	                                {S::Prompt},         {S::View},
+	                                {S::RememberHealth}, {S::X, 4000},
+	                                {S::Wait, 5},        {S::StillSafe}};
+	VaultWalk::QueueSteps(*this, Revisit);
+	VaultWalk::QueueSteps(*this, Salvage);
 	static const FStep DirectAgain[] = {
 	    {S::X, 6080}, {S::BridgeParty}, {S::Fight, 0, TEXT("Vault hound")}, {S::Y, 0}};
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, DirectAgain));
@@ -1615,12 +1668,17 @@ bool FCheckpointTest::RunTest(const FString&)
 	static const FStep BackToBell[] = {{S::X, 3100}};
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, BackToBell));
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, OpenOverlook));
+	static const FStep Bank[] = {{S::X, 7170}, {S::Sprint}, {S::JumpAtX, 7410},
+	                             {S::X, 7690}, {S::Walk},   {S::X, 4000}};
+	VaultWalk::QueueSteps(*this, Bank);
+	VaultWalk::QueueToSquare(*this);
+	VaultWalk::QueueToCistern(*this);
+	// The shortcut stays open on the way back, and defeat still restores the keeper approach.
 	static const FStep BankAndBacktrack[] = {
-	    {S::X, 7170},
-	    {S::Sprint},
-	    {S::JumpAtX, 7410},
-	    {S::X, 7690},
-	    {S::Walk},
+	    {S::X, 6250},
+	    {S::Y, 845},
+	    {S::EyeHeight, 480},
+	    {S::Y, 0},
 	    {S::RecordLandingHealth},
 	    {S::X, 7750},
 	    {S::AwaitRetry, 0, TEXT("[Enter] Retry from the keeper approach")},
@@ -1644,6 +1702,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRetryTest, "HollowVault.Retry",
                                  EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
 bool FRetryTest::RunTest(const FString&)
 {
+	VaultWalk::QueueDescent(*this);
 	VaultWalk::QueueRetryVictory(*this);
 	return true;
 }
@@ -1651,6 +1710,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGuardianTest, "HollowVault.Guardian",
                                  EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
 bool FGuardianTest::RunTest(const FString&)
 {
+	VaultWalk::QueueDescent(*this);
 	VaultWalk::QueueApproach(*this);
 	static const FStep SprintToLanding[] = {{S::X, 7300}, {S::Sprint}, {S::X, 7500}};
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, SprintToLanding));
