@@ -82,7 +82,7 @@ void AVaultRuna::Tick(float DeltaSeconds)
 
 	// Follow the actual viewpoint, including the transition and any off-centre view.
 	FRotator Focus = RestingFocus;
-	if (Hero)
+	if (Player && Hero)
 	{
 		FVector Eye;
 		FRotator Look;
