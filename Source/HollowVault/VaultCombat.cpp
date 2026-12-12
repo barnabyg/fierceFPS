@@ -29,9 +29,8 @@ void AVaultCharacter::CancelCombat()
 	Windup = GuardPose = NoticeTime = 0;
 	GuardImpact = 0;
 	bNextBackhand = false;
-	// Interrupting an attempt cannot bring the next eligible press forward.
+	// Cancel an active guard, but keep the recovery deadline and any expiry feedback.
 	GuardUntil = 0;
-	bGuardExpired = false;
 }
 void AVaultCharacter::StartCharge()
 {

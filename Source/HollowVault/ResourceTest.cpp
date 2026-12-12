@@ -187,39 +187,51 @@ public:
 		case 25:
 			Test.TestEqual(TEXT("Last frame before expiry is protected"), Bars.Health, 70);
 			Key(EKeys::RightMouseButton, true);
-			Next += .15;
+			Next = World->GetTimeSeconds() + .35;
 			break;
 		case 26:
-			Tap(EKeys::H);
+			Test.TestEqual(TEXT("The weapon guard has expired"), HUD->CombatPrompt(),
+			               FString(TEXT("Guard expired")));
+			Tap(EKeys::Tab);
+			Next = 0;
 			break;
 		case 27:
-			Test.TestTrue(TEXT("Holding to expiry costs health, no stamina"),
-			              Bars.Health == 40 && Bars.Stamina == 100 &&
-			                  HUD->CombatPrompt() == TEXT("Too early"));
+			Test.TestTrue(TEXT("The pack opened during recovery"), Page.Pack.IsSet());
+			Tap(EKeys::Tab);
+			Next = World->GetTimeSeconds() + .15 - World->GetDeltaSeconds();
+			break;
+		case 28:
+			Tap(EKeys::H);
+			break;
+		case 29:
+			Test.TestEqual(TEXT("A hit at 500 ms after closing the pack"), HUD->CombatPrompt(),
+			               FString(TEXT("Too early")));
+			Test.TestTrue(TEXT("An expired guard costs health, no stamina"),
+			              Bars.Health == 40 && Bars.Stamina == 100);
 			Key(EKeys::RightMouseButton, false);
 			Player->SetControlRotation(FRotator(30, 180, 0));
 			break;
-		case 28:
-		case 29:
 		case 30:
 		case 31:
 		case 32:
+		case 33:
+		case 34:
 			Tap(EKeys::LeftMouseButton);
 			Next += .35;
 			break;
-		case 33:
+		case 35:
 			Test.TestTrue(TEXT("Practice cuts exhaust the player"), Bars.bExhausted && Bars.Stamina == 0);
 			Tap(EKeys::RightMouseButton);
 			Tap(EKeys::H);
 			Next = 0;
 			break;
-		case 34:
+		case 36:
 			Test.TestTrue(TEXT("Exhaustion allows full damage and is distinct from a timing miss"),
 			              Bars.Health == 10 && Bars.Stamina == 0 &&
 			                  HUD->CombatPrompt() == TEXT("Guard exhausted"));
 			Tap(EKeys::H);
 			break;
-		case 35:
+		case 37:
 			Test.TestEqual(TEXT("Health bottoms out"), Bars.Health, 0);
 			Test.TestEqual(TEXT("Defeat replaces prompt"), HUD->InteractionPrompt(),
 			               FString(TEXT("You have fallen")));
