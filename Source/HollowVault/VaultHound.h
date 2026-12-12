@@ -3,6 +3,18 @@
 #include "GameFramework/Actor.h"
 #include "VaultHound.generated.h"
 
+USTRUCT()
+struct FVaultHoundLeg
+{
+	GENERATED_BODY()
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> Upper;
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> Lower;
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> Paw;
+};
+
 UCLASS()
 class AVaultHound : public AActor
 {
@@ -28,13 +40,18 @@ private:
 	EPhase Phase = EPhase::Watch;
 	FTransform Home;
 	float Age = 0, Stride = 0, Flinch = 0;
+	float Gait = 0, PlantedGait = 0;
 	bool bConnected = false;
 	UPROPERTY()
 	TObjectPtr<UStaticMeshComponent> Body;
 	UPROPERTY()
 	TObjectPtr<UStaticMeshComponent> Head;
 	UPROPERTY()
-	TArray<TObjectPtr<UStaticMeshComponent>> Legs;
+	TObjectPtr<UStaticMeshComponent> Jaw;
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> Tail;
+	UPROPERTY()
+	TArray<FVaultHoundLeg> Legs;
 	UPROPERTY()
 	TObjectPtr<class USoundWave> Scrape;
 	UPROPERTY()

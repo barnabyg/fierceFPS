@@ -31,17 +31,28 @@ AVaultSiltCrab::AVaultSiltCrab()
 		auto* Mesh = CreateDefaultSubobject<UStaticMeshComponent>(Name);
 		Mesh->SetupAttachment(Parent);
 		Mesh->SetStaticMesh(
-		    LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Crab/%s.%s"), Asset, Asset)));
+		    LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Crab/Silt/%s.%s"), Asset, Asset)));
 		Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		return Mesh;
 	};
-	Abdomen = Part(TEXT("Gills and feet"), Hull, TEXT("GillBed"));
+	Abdomen = Part(TEXT("Gill bed"), Hull, TEXT("GillBed"));
 	Shell = Part(TEXT("Shell"), Abdomen, TEXT("Carapace"));
 	for (int Side : {-1, 1})
 	{
 		auto* Claw = Part(Side < 0 ? TEXT("Left claw") : TEXT("Right claw"), Abdomen, TEXT("Pincer"));
 		Claw->SetRelativeScale3D({1., static_cast<double>(Side), 1.});
-		Claws.Add(Claw);
+		auto& Pincer = Pincers.AddDefaulted_GetRef();
+		Pincer.Claw = Claw;
+		auto* Thumb = Part(Side < 0 ? TEXT("Left finger") : TEXT("Right finger"), Claw, TEXT("Thumb"));
+		Thumb->SetRelativeLocation({20, -7, 0});
+		Pincer.Thumb = Thumb;
+		Pincer.Carpus = Part(Side < 0 ? TEXT("Left arm") : TEXT("Right arm"), Abdomen, TEXT("Carpus"));
+	}
+	for (int i = 0; i < 8; ++i)
+	{
+		auto& Leg = Legs.AddDefaulted_GetRef();
+		Leg.Upper = Part(*FString::Printf(TEXT("Hip_%d"), i), Hull, TEXT("Merus"));
+		Leg.Lower = Part(*FString::Printf(TEXT("Foot_%d"), i), Hull, TEXT("Dactyl"));
 	}
 	Knock = LoadObject<USoundWave>(nullptr, TEXT("/Game/Crab/ShellKnock.ShellKnock"));
 	Snap = LoadObject<USoundWave>(nullptr, TEXT("/Game/Crab/ClawSnap.ClawSnap"));
@@ -77,6 +88,7 @@ void AVaultSiltCrab::React(int32 Remaining, int32)
 void AVaultSiltCrab::RestoreEncounter(int32 Health)
 {
 	Pursuit.Restore(*this);
+	Stride = Gait = 0;
 	SetActorEnableCollision(Health > 0);
 	SetActorTickEnabled(Health > 0);
 	bMissed = false;
@@ -100,7 +112,8 @@ void AVaultSiltCrab::Tick(float Delta)
 	auto* Hero = Cast<AVaultCharacter>(UGameplayStatics::GetPlayerCharacter(this, 0));
 	if (!Hero)
 		return;
-	const FVector Offset = Hero->GetActorLocation() - GetActorLocation();
+	const FVector Start = GetActorLocation();
+	const FVector Offset = Hero->GetActorLocation() - Start;
 	const bool OnBank = !Hero->IsDefeated() && FMath::Abs(Offset.Z) < 110 &&
 	                    Hero->GetActorLocation().X > 3420 && Hero->GetActorLocation().Y < -2300;
 	switch (Phase)
@@ -138,29 +151,82 @@ void AVaultSiltCrab::Tick(float Delta)
 			SetActorTickEnabled(false);
 		break;
 	}
+	// Pursuit clears its stride on arrival. Hold the last step phase
+	// while the gait eases back to centred, grounded toes over 125 ms.
+	const float Distance = FVector::Dist2D(Start, GetActorLocation());
+	Gait = FMath::FInterpConstantTo(Gait, Distance > 0 ? 1.f : 0.f, Delta, 8.f);
+	Stride = Gait > 0 ? Stride + Distance : 0;
 	Pose();
 }
+namespace
+{
+// Each shell link is modelled along +X. Its two end rings follow the joint centres.
+void FitLink(USceneComponent& Link, FVector From, FVector To)
+{
+	const FVector Span = To - From;
+	Link.SetRelativeLocationAndRotation(From, Span.Rotation());
+	Link.SetRelativeScale3D({Span.Size() / 40, 1, 1});
+}
+} // namespace
+
 void AVaultSiltCrab::Pose()
 {
-	const float Raise = Phase == EPhase::Raise ? FMath::SmoothStep(0.f, .38f, Age) : 0;
-	const float SnapAmount = Phase == EPhase::Snap ? FMath::SmoothStep(0.f, .09f, Age) : 0;
-	const float LoweringClaw =
-	    Phase == EPhase::Recover ? 1 - FMath::SmoothStep(.35f, bMissed ? MissDuration : .75f, Age) : 0;
 	const float Fall = Phase == EPhase::Fallen ? FMath::SmoothStep(0.f, .63f, Age) : 0;
-	const float Open = bMissed ? LoweringClaw : 0;
-	const float Step = Phase == EPhase::Guard ? FMath::Sin(Pursuit.Stride / 7) : 0;
-	Abdomen->SetRelativeLocation(
-	    {24 * SnapAmount + 22 * LoweringClaw, 3 * Step, 2 * FMath::Abs(Step) - 9 * Fall});
-	Abdomen->SetRelativeRotation(FRotator(-4 * SnapAmount, 0, 104 * Fall));
-	Shell->SetRelativeLocation({-4 * Open, 0, 19 * Open});
-	Shell->SetRelativeRotation(FRotator(9 * Open - 6 * Raise, 0, 0));
-	for (int32 Index = 0; Index < Claws.Num(); ++Index)
+	if (Phase != EPhase::Fallen)
 	{
-		const int Side = Index == 0 ? -1 : 1;
-		const bool Lead = Side == 1;
-		const float Extension = Lead ? SnapAmount + LoweringClaw : 0;
-		Claws[Index]->SetRelativeLocation({15 + 37 * Extension, Side * 23., -4 + 3 * Raise});
-		Claws[Index]->SetRelativeRotation(FRotator((Lead ? 63 : 12) * Raise - 14 * Extension + 16 * Fall,
-		                                           Side * (-28 + 25 * Raise - 7 * Extension + 28 * Open), 0));
+		// Keep the raised pose at the instant of the snap. The inner finger
+		// closes as the wrist comes forward, then the skirt clears the gills.
+		const float Strike = Phase == EPhase::Snap ? FMath::SmoothStep(0.f, .09f, Age) : 0;
+		Lift = Phase == EPhase::Raise ? FMath::SmoothStep(0.f, .38f, Age) : 0;
+		if (Phase == EPhase::Snap)
+			Lift = 1 - Strike;
+		const float ShellRecovery =
+		    Phase == EPhase::Recover ? 1 - FMath::SmoothStep(.35f, bMissed ? MissDuration : .75f, Age) : 0;
+		Reach = Strike + ShellRecovery;
+		Exposure = bMissed && Phase == EPhase::Snap ? FMath::SmoothStep(.09f, SnapDuration, Age)
+		                                            : (bMissed ? ShellRecovery : 0);
+	}
+	const float Raise = Lift * (1 - Fall);
+	const float Extension = Reach * (1 - Fall);
+	const float Open = Exposure * (1 - Fall);
+	const float Weight = FMath::SmoothStep(0.f, 1.f, Gait);
+	const float Step = Weight * FMath::Sin(Stride / 7);
+	Abdomen->SetRelativeLocationAndRotation({20 * Extension, 2 * Step, 1.5 * Step * Step - 19 * Fall},
+	                                        FRotator(-4 * Extension, 0, 9 * Fall));
+	Shell->SetRelativeLocationAndRotation({-4 * Open, 0, 19 * Open}, FRotator(9 * Open - 6 * Raise, 0, 0));
+
+	for (int32 Index = 0; Index < Pincers.Num(); ++Index)
+	{
+		const auto& Pincer = Pincers[Index];
+		const double Side = Index == 0 ? -1 : 1;
+		const bool Lead = Index == 1;
+		const float Thrust = Lead ? Extension : 0;
+		const float Hoist = Lead ? Raise : 0;
+		const FVector Wrist(51 - 9 * Hoist + 23 * Thrust, Side * (46 + 8 * Hoist - 10 * Thrust),
+		                    1 + 23 * Hoist - 5 * Thrust - 9 * Fall);
+		FitLink(*Pincer.Carpus, {26, Side * 30, -9}, Wrist);
+		Pincer.Claw->SetRelativeLocationAndRotation(Wrist,
+		                                            FRotator(84 * Hoist + 9 * Raise - 4 * Thrust - 5 * Fall,
+		                                                     Side * (-29 + 17 * Hoist + 18 * Open), 0));
+		Pincer.Thumb->SetRelativeRotation(FRotator(0, -11 - 27 * Hoist + 11 * Thrust, 0));
+	}
+	const FTransform Torso = Abdomen->GetRelativeTransform();
+	for (int i = 0; i < Legs.Num(); ++i)
+	{
+		const double Side = i < 4 ? -1 : 1;
+		const double Row = 1.5 - (i % 4);
+		const double Fan = FMath::Abs(Row);
+		const FVector Hip = Torso.TransformPosition({Row * 16, Side * (39 - 5 * Fan), -13});
+		// Opposite sets of four: stay fixed on the bank during the support
+		// half of each 44 cm stride. The wrist lunge never drags the toes.
+		const float Beat = FMath::Frac(Stride / 44 + (((i + i / 4) % 2) != 0 ? .5f : 0.f));
+		const float Swing = FMath::Max(0.f, 2 * Beat - 1);
+		const float Travel = Weight * (11 - 44 * Beat + 44 * FMath::SmoothStep(0.f, 1.f, Swing));
+		const float Clearance = Weight * 8 * FMath::Square(FMath::Sin(PI * Swing));
+		const FVector Toe(Row * (34 - 9 * Fall) + Travel, Side * (95 - 7 * Fan - 19 * Fall), -43 + Clearance);
+		const FVector Knee((Toe.X + Hip.X) * .5, Side * (72 - 5 * Fan + 3 * Fall),
+		                   -3 + Clearance * .5 - 31 * Fall);
+		FitLink(*Legs[i].Upper, Hip, Knee);
+		FitLink(*Legs[i].Lower, Knee, Toe);
 	}
 }

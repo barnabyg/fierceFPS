@@ -16,12 +16,12 @@ looking around, jumping and opening inventory while the text is up. The view
 should stay put. Press Esc, reopen with E and use Down and Enter to ask why she
 came. Return to the questions, recover the clue, then select Leave. Walk and
 turn right towards Tor. He should have a different question and answer about a
-ferry. Check his storm hat and oilskin. Outside the fixture you can find
+ferry. Check [his storm brim, oilskin and close view](tor.md). Outside the fixture you can find
 Runa by the campfire and Tor beside the wreck.
 
 ## Author another speaker
 
-Place a VaultSeatedSpeaker or a Blueprint child with its origin on the floor and local
+Place a VaultTor or a Blueprint child with its origin on the floor and local
 +X facing the visitor. In Conversation set Speaker and replace Lines. For rooms
 built in C++, see the Tor example in VaultGameMode.cpp. Each map entry has a
 name, the speaker's Text and ordered Replies. Start with `Greeting`. Each reply
@@ -32,12 +32,11 @@ Keep text short enough to fit a single panel. Check each branch at the smallest
 target resolution. A visit starts on Greeting unless a discovery unlocks
 Revisit or the outcome greeting. Replies can record discoveries.
 
-`AVaultSpeaker` owns collision, interaction and the script. `AVaultSeatedSpeaker`
-supplies the shared seat, legs, torso and head animation for Mara, Tor and Edda.
-Both the camp and the dialogue room spawn `AVaultRuna`. During a visit,
-`UVaultDialogue::ActiveSpeaker()` gives the actor, so presentation code can
-identify Runa independently of the displayed name. It returns null once the
-menu closes or the actor is gone.
+`AVaultSpeaker` owns collision, interaction and the script. All four speakers
+use `AVaultPosedSpeaker` and a
+[pose and portrait preset](speaker-presentation.md). During a visit,
+`UVaultDialogue::ActiveSpeaker()` identifies the participant independently of
+the displayed name. It returns null once the menu closes or the actor is gone.
 
 ## Art and rights
 
@@ -49,10 +48,7 @@ builds remain subject to the [engine terms](https://www.unrealengine.com/eula/un
 Blender 5.2.2 LTS is free software under the GPL. Its licence does not attach
 to original meshes exported with it.
 
-To rebuild the legacy art, close running instances, put Blender on PATH and run
-`pwsh -File ./Scripts/Explorer/Rebuild.ps1` at the repository root. It imports
-into an empty Unreal project under Saved to avoid replacing meshes held by
-the game's class defaults, then copies the five assets into Content/Explorer.
+Use the [named rebuild](runa-rig.md#authoring) for all four current speakers.
 
 ## Review
 
@@ -117,6 +113,6 @@ still hid part of the wrapped arm. This is a limitation of the original framing.
 For a visual check of the other seated speakers, use the same Test command with
 `-Tests HollowVault.Ferry -CaptureCrab` for `FerryTor.png`, then
 `-Tests HollowVault.Registry -CaptureRegistry` for `RegistryEdda.png` and
-`RegistryMara.png`. Check Tor's storm hat, Edda's fillet and vestment, Mara's
-coat and the shared seated legs. Check the boarding tally and Mara's replies
+`RegistryMara.png`. Check Tor's storm hat, [Edda’s braid and work dress](edda.md),
+Mara’s coat and the seated poses. Check the boarding tally and Mara's replies
 with `-Tests HollowVault.Tollhouse`.

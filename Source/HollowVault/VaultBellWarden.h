@@ -1,6 +1,7 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "VaultPlate.h"
 #include "VaultBellWarden.generated.h"
 
 UCLASS()
@@ -27,9 +28,13 @@ private:
 	UPROPERTY()
 	TObjectPtr<class UVaultVitality> Life;
 	UPROPERTY()
-	TObjectPtr<class UStaticMeshComponent> Armour;
+	TObjectPtr<UStaticMeshComponent> Pedestal;
 	UPROPERTY()
-	TObjectPtr<UStaticMeshComponent> Hammer;
+	TObjectPtr<UStaticMeshComponent> Casing;
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> Crown;
+	UPROPERTY()
+	FVaultPlateArm Arms[2];
 	UPROPERTY()
 	TObjectPtr<UStaticMeshComponent> Wave;
 	UPROPERTY()
@@ -37,5 +42,6 @@ private:
 	UPROPERTY()
 	TObjectPtr<USoundBase> Impact;
 	void Restore(int32 Health);
+	void Pose(float Raise, float StrokeDepth);
 	void Hit(int32 Remaining, int32 Stagger);
 };

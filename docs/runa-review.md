@@ -2,7 +2,7 @@
 
 [Watch the Windows package walk](runa-motion/attention.mp4) · [Inspect the opening conversation at 1280 × 720](runa-review/CampDialogue.png)
 
-**Use Runa as the benchmark for the next seated speaker.** The clearest change is visible before pressing E. The fingers curl up around the stained wrap, and she turns to meet the player from either side of the fire. This [#57](https://github.com/barnabyg/fierceRPG/issues/57) review covers Runa only.
+**Use Runa as the benchmark for the next seated speaker.** Compare the [named rebuild and temporary variants](runa-rig.md#rebuild-review). The clearest change is visible before pressing E. The fingers curl up around the stained wrap, and she turns to meet the player from either side of the fire. This [#57](https://github.com/barnabyg/fierceRPG/issues/57) review covers Runa only.
 
 ## Repeat the walk
 
@@ -58,4 +58,4 @@ The other speakers’ appearances are unchanged. These checks and images come fr
 
 For repeat captures use the [fixed-step walk](dialogue.md#original-runa-in-camp) and [Explorer motion instructions](runa-camera.md#review-at-1280--720) with `Package` in place of `Test`. Run the still and motion passes separately. The package writes to `Saved/Package/Windows/HollowVault/Saved/Screenshots/Windows`.
 
-Playing and cooking use [checked-in Unreal assets](../Content/Runa) and require no Blender installation or separate art download. The [editable sources](../Scripts/Runa), [shared rig, material recipes and rebuild](runa-rig.md#authoring), [face](runa-face.md), [hands](runa-hands.md), [outfit](runa-outfit.md) and [motion](runa-motion.md) cover the authoring process. All 11 archived MakeHuman files matched the hashes in the [source and rights record](runa-rig.md#source-and-rights).
+Playing and cooking use [checked-in Unreal assets](../Content/Runa) and require no Blender installation or separate art download. The [editable sources](../Scripts/Humans), [shared rig, material recipes and rebuild](runa-rig.md#authoring), [face](runa-face.md), [hands](runa-hands.md), [outfit](runa-outfit.md) and [motion](runa-motion.md) cover the authoring process. All 11 archived MakeHuman files matched the hashes in the [source and rights record](runa-rig.md#source-and-rights).

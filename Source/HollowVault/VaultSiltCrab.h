@@ -5,6 +5,28 @@
 #include "VaultPursuit.h"
 #include "VaultSiltCrab.generated.h"
 
+USTRUCT()
+struct FVaultCrabArm
+{
+	GENERATED_BODY()
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> Carpus;
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> Claw;
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> Thumb;
+};
+
+USTRUCT()
+struct FVaultCrabLeg
+{
+	GENERATED_BODY()
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> Upper;
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> Lower;
+};
+
 UCLASS()
 class AVaultSiltCrab : public AActor
 {
@@ -26,7 +48,10 @@ private:
 	};
 	EPhase Phase = EPhase::Guard;
 	float Age = 0;
+	float Stride = 0, Gait = 0;
 	bool bMissed = false;
+	// Hold the last moving pose as the body settles after defeat.
+	float Lift = 0, Reach = 0, Exposure = 0;
 	FVaultPursuit Pursuit;
 	UPROPERTY()
 	TObjectPtr<class UVaultVitality> Life;
@@ -35,7 +60,9 @@ private:
 	UPROPERTY()
 	TObjectPtr<UStaticMeshComponent> Shell;
 	UPROPERTY()
-	TArray<TObjectPtr<UStaticMeshComponent>> Claws;
+	TArray<FVaultCrabArm> Pincers;
+	UPROPERTY()
+	TArray<FVaultCrabLeg> Legs;
 	UPROPERTY()
 	TObjectPtr<class USoundWave> Knock;
 	UPROPERTY()

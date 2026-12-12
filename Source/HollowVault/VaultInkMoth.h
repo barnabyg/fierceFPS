@@ -27,7 +27,9 @@ private:
 	UPROPERTY()
 	TObjectPtr<class UVaultVitality> Life;
 	UPROPERTY()
-	TObjectPtr<class UStaticMeshComponent> WingL;
+	TObjectPtr<class UStaticMeshComponent> Body;
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> WingL;
 	UPROPERTY()
 	TObjectPtr<UStaticMeshComponent> WingR;
 	UPROPERTY()
@@ -40,5 +42,5 @@ private:
 	TObjectPtr<USoundBase> Thud;
 	void Restore(int32 Health);
 	void Hit(int32 Remaining, int32 Stagger);
-	void Fold(float Angle);
+	void Pose(float Fold, float Pitch);
 };

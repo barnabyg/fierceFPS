@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "shape": {
+    "target": "neutral", "breadth": 1.23, "jaw": 1.3, "nose": 1.53, "age": 0.65,
+    "crook": -0.74, "cheeks": 1.56, "mouth": 1.4, "brows": [-0.34, 0.03]
+  },
+  "skin": {
+    "face": "cb9e8e", "hands": "b68774", "freckles": 1.28, "flush": 1.24,
+    "detail": 1.36, "roughness": 0.6, "lines": 1.69, "iris": "9da8a1"
+  },
+  "hair": {"style": "beard", "tint": "e5e2e3", "brow": "574740"},
+  "pose": {
+    "seat": "crate", "knees": [-47, -40], "pitch": -6, "lean": -2, "rise": 3,
+    "arms": "braced"
+  },
+  "motion": {
+    "EyeOffset": [0, 0, 0], "BindOffset": 0,
+    "Rest": [-8, 24, 0], "HeadBias": [1, 2, -2], "Slouch": -4.0,
+    "Phase": 2.6, "Tempo": 0.86, "BreathRate": 0.8, "BlinkRate": 0.83,
+    "MotionRange": 0.9, "ChestRange": 1.13
+  },
+  "portrait": {
+    "Lens": [130, 12, 132], "Target": [31, 0, 88],
+    "YawOffset": -18, "FieldOfView": 69,
+    "Details": [[33, 0, 122], [47, -17, 58], [40, 17, 58]]
+  },
+  "layers": ["oilskin", "storm-brim"],
+  "accessories": [],
+  "finishes": {
+    "wool":    {"tint": "c4c1b5", "wear": 0.85, "roughness": 0.81, "detail": 1},
+    "leather": {"tint": "fcdcc7", "wear": 0.87, "roughness": 0.54, "detail": 1.08},
+    "brass":   {"tint": "f0dca6", "wear": 0.87, "roughness": 0.38, "detail": 1.14},
+    "oilskin": {"tint": "f3ebe9", "wear": 0.77, "roughness": 0.43, "detail": 1.13}
+  }
+}

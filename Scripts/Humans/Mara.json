@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "shape": {
+    "target": "young", "breadth": 0.94, "jaw": 1.22, "nose": 1.44,
+    "cheeks": 1.28, "mouth": -1.6, "brows": [0.18, 0.49]
+  },
+  "skin": {
+    "face": "c19d87", "hands": "a37a62", "freckles": 0.78, "flush": 0.74,
+    "detail": 1.38, "roughness": 0.64, "lines": 1.25, "iris": "bb8957"
+  },
+  "hair": {"style": "swept", "tint": "c6c9cb", "brow": "724536"},
+  "pose": {
+    "seat": "crate", "knees": [-44, -47], "pitch": -13, "lean": 0, "rise": 0,
+    "arms": "resting"
+  },
+  "motion": {
+    "EyeOffset": [0, 0, 0], "BindOffset": 0,
+    "Rest": [-16, 5, 0], "HeadBias": [1.5, 0, -1], "Slouch": -0.6,
+    "Phase": 2.25, "Tempo": 1.18, "BreathRate": 0.86, "BlinkRate": 1.17,
+    "MotionRange": 0.92, "ChestRange": 0.76
+  },
+  "portrait": {
+    "Lens": [122, 0, 160], "Target": [32, 0, 85],
+    "YawOffset": -22, "FieldOfView": 63,
+    "Details": [[39, -17, 59], [41, 17, 59]]
+  },
+  "layers": ["coat", "cap"],
+  "accessories": ["spectacles", "tally-chain"],
+  "finishes": {
+    "wool":    {"tint": "ffdfd8", "wear": 0.62, "roughness": 0.81, "detail": 1},
+    "leather": {"tint": "e6d4c9", "wear": 0.56, "roughness": 0.51, "detail": 1},
+    "brass":   {"tint": "ffefc4", "wear": 0.31, "roughness": 0.23, "detail": 0.72}
+  }
+}

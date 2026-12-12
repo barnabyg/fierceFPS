@@ -13,6 +13,8 @@ enum class EStep
 	Wait,
 	Use,
 	Prompt,
+	Portrait,
+	ViewRestored,
 	View,
 	AimRight,
 	Hand,
@@ -93,6 +95,7 @@ struct FStep
 	double Value = 0;
 	const TCHAR* Text = TEXT("");
 	FVector Target = FVector::ZeroVector;
+	const TCHAR* BeginTake = nullptr;
 };
 // Steps must outlive the latent command (use static storage).
 void QueueSteps(FAutomationTestBase& Test, TConstArrayView<FStep> Steps);

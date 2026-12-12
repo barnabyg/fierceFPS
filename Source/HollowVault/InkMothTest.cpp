@@ -1,5 +1,6 @@
 #if WITH_DEV_AUTOMATION_TESTS
 #include "VaultWalk.h"
+#include "VaultTake.h"
 #include "VaultHUD.h"
 #include "VaultFrameTimes.h"
 #include "VaultTestInput.h"
@@ -16,7 +17,7 @@ namespace
 class FReadDive final : public IAutomationLatentCommand
 {
 public:
-	explicit FReadDive(FAutomationTestBase& InTest) : Test(InTest)
+	FReadDive(FAutomationTestBase& InTest, bool InWatchRise) : Test(InTest), WatchRise(InWatchRise)
 	{
 	}
 	bool Update() override
@@ -29,6 +30,7 @@ public:
 			Test.AddError(TEXT("Registry player or HUD missing"));
 			return true;
 		}
+		Take.Sample(PC);
 		Frames.Sample(Stage);
 		const double Now = World->GetTimeSeconds();
 		FVector Eye;
@@ -40,6 +42,7 @@ public:
 			    !Test.TestEqual(TEXT("Profile viewport is native 2560 by 1440"),
 			                    GEngine->GameViewport->Viewport->GetSizeXY(), FIntPoint(2560, 1440)))
 				return true;
+			Take.Begin(TEXT("Moth"), 6);
 			Start = Now;
 			Health = HUD->Resources().Health;
 			for (TActorIterator<AActor> It(World); It; ++It)
@@ -90,8 +93,12 @@ public:
 			                       FVector::Dist2D(Shadow->GetComponentLocation(), Mark) < 3))
 				return true;
 			Capture(TEXT("InkShadow.png"));
+			if (Take.Recording())
+				LookUp = Now + .55;
 			break;
 		case 2:
+			if (Now < LookUp)
+				return false;
 			PC->SetControlRotation((Enemy - Eye).Rotation());
 			if (Shadow->IsVisible() || Enemy.Z > 65)
 				return false;
@@ -102,6 +109,16 @@ public:
 			break;
 		case 3:
 			PC->SetControlRotation((Enemy - Eye).Rotation());
+			if (WatchRise)
+			{
+				// Follow the first recovery back to the roost. Dodge again before striking.
+				if (Enemy.Z > 320)
+				{
+					WatchRise = false;
+					Stage = 0;
+				}
+				return false;
+			}
 			if (HUD->CombatPrompt().Contains(TEXT("Ink moth   Hit   0 health")))
 			{
 				PC->SetControlRotation(FRotator::ZeroRotator);
@@ -121,18 +138,20 @@ public:
 	}
 
 private:
+	FVaultTake Take;
 	FAutomationTestBase& Test;
+	bool WatchRise;
 	FVaultFrameTimes Frames;
 	TWeakObjectPtr<AActor> Moth;
 	TWeakObjectPtr<UPrimitiveComponent> Shadow;
 	FVector Mark;
 	int32 Stage = 0, Health = 0;
-	double Start = -1, Swing = 0;
+	double Start = -1, Swing = 0, LookUp = 0;
 };
 } // namespace
 
-void VaultWalk::QueueInkMoth(FAutomationTestBase& Test)
+void VaultWalk::QueueInkMoth(FAutomationTestBase& Test, bool WatchRise)
 {
-	ADD_LATENT_AUTOMATION_COMMAND(FReadDive(Test));
+	ADD_LATENT_AUTOMATION_COMMAND(FReadDive(Test, WatchRise));
 }
 #endif

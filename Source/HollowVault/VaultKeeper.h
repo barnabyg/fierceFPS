@@ -3,6 +3,18 @@
 #include "GameFramework/Actor.h"
 #include "VaultKeeper.generated.h"
 
+USTRUCT()
+struct FVaultKeeperArm
+{
+	GENERATED_BODY()
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> Sleeve;
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> Cuff;
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> Hand;
+};
+
 USTRUCT(BlueprintType)
 struct FKeeperForm
 {
@@ -63,7 +75,10 @@ private:
 	UPROPERTY()
 	TObjectPtr<UStaticMeshComponent> Head;
 	UPROPERTY()
-	TArray<TObjectPtr<UStaticMeshComponent>> Arms;
+	TObjectPtr<UStaticMeshComponent> Train;
+	// BP_Barrow already serializes an unrelated array under the name Arms.
+	UPROPERTY()
+	FVaultKeeperArm ShroudArms[2];
 	UPROPERTY()
 	TObjectPtr<class UPointLightComponent> Ember;
 	UPROPERTY()

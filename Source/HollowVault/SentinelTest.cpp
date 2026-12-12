@@ -3,6 +3,7 @@
 #include "AudioMixerBlueprintLibrary.h"
 #include "VaultTestInput.h"
 #include "VaultWalk.h"
+#include "VaultTake.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
@@ -29,6 +30,7 @@ public:
 			Test.AddError(TEXT("Missing playable armoury"));
 			return true;
 		}
+		Take.Sample(Player);
 		const double Now = World->GetTimeSeconds();
 		if (Now < Next)
 			return false;
@@ -109,6 +111,7 @@ public:
 		case 7:
 			if (Walk(5000, 1620))
 			{
+				Take.Begin(TEXT("Sentinel"), 5);
 				Aim({4770, 1620, 133});
 				Next = Now + .4;
 				++Stage;
@@ -519,6 +522,7 @@ public:
 	}
 
 private:
+	FVaultTake Take;
 	FAutomationTestBase& Test;
 	int32 Stage = 0;
 	double Deadline = 0;

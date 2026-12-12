@@ -22,21 +22,33 @@ AVaultKeeper::AVaultKeeper()
 	Life = CreateDefaultSubobject<UVaultVitality>(TEXT("Life"));
 	Life->RewardSource = TEXT("Keeper");
 	Life->RewardXP = 100;
-	auto Part = [this](const TCHAR* Name, USceneComponent* Parent, const TCHAR* Asset) {
-		auto* Mesh = CreateDefaultSubobject<UStaticMeshComponent>(Name);
+	auto Part = [this](const TCHAR* Asset, USceneComponent* Parent, const TCHAR* Suffix = TEXT("")) {
+		auto* Mesh =
+		    CreateDefaultSubobject<UStaticMeshComponent>(*FString::Printf(TEXT("%s%s"), Asset, Suffix));
 		Mesh->SetupAttachment(Parent);
 		Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		Mesh->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, Asset));
+		const FString Path = FString::Printf(TEXT("/Game/Keeper/Raiment/%s.%s"), Asset, Asset);
+		Mesh->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, *Path));
 		return Mesh;
 	};
-	Body = Part(TEXT("Shroud"), Hull, TEXT("/Game/Keeper/Shroud.Shroud"));
-	Head = Part(TEXT("Crown"), Body, TEXT("/Game/Keeper/Crown.Crown"));
-	Head->SetRelativeLocation({-5, 0, 64});
+	Body = Part(TEXT("Shroud"), Hull);
+	Train = Part(TEXT("Train"), Body);
+	Head = Part(TEXT("Crown"), Body);
+	Head->SetRelativeLocation({-4, 0, 58});
 	for (int Side : {-1, 1})
 	{
-		auto* Arm = Part(Side < 0 ? TEXT("Left") : TEXT("Right"), Body, TEXT("/Game/Keeper/Hand.Hand"));
-		Arm->SetRelativeLocation({0, Side * 43., 34});
-		Arms.Add(Arm);
+		const TCHAR* Name = Side < 0 ? TEXT("Left") : TEXT("Right");
+		auto* Sleeve = Part(TEXT("Sleeve"), Body, Name);
+		Sleeve->SetRelativeLocation({0, Side * 41., 30});
+		auto* Cuff = Part(TEXT("Cuff"), Sleeve, Name);
+		Cuff->SetRelativeLocation({0, 0, -34});
+		auto* Hand = Part(TEXT("Hand"), Cuff, Name);
+		Hand->SetRelativeLocation({0, 0, -29});
+		Hand->SetRelativeScale3D({1, double(Side), 1});
+		auto& Arm = ShroudArms[Side < 0 ? 0 : 1];
+		Arm.Sleeve = Sleeve;
+		Arm.Cuff = Cuff;
+		Arm.Hand = Hand;
 	}
 	Ember = CreateDefaultSubobject<UPointLightComponent>(TEXT("Ember"));
 	Ember->SetupAttachment(Body);
@@ -203,16 +215,27 @@ void AVaultKeeper::Pose(float Delta)
 	const float Swing =
 	    Phase == EPhase::Recover ? 1 - FMath::SmoothStep(0.f, .68f, Age) : FMath::SmoothStep(.8f, 1.f, Wind);
 	const float Raise = FMath::SmoothStep(0.f, .72f, Wind) * (1 - Swing);
-	Body->SetRelativeLocation({12 * Recoil - 22 * Swing, 0, 8 + 20 * Lift + 4 * Wave - 420 * Fall});
+	const float Rise = FMath::SmoothStep(0.f, 1.f, Lift);
+	Body->SetRelativeLocation({12 * Recoil - 12 * Swing, 0, 8 + 16 * Rise + 3 * Wave - 420 * Fall});
 	Body->SetRelativeRotation(
-	    FRotator(9 * (1 - Lift) - 19 * Recoil + 12 * Swing + 35 * Fall, 0, 4 * Wave + 65 * Fall));
-	Head->SetRelativeRotation(FRotator(22 * (1 - Lift) - 11 * Raise - 17 * Recoil, 6 * Wave, 3 * Wave));
+	    FRotator(9 * (1 - Rise) - 19 * Recoil + 10 * Swing + 35 * Fall, 0, 4 * Wave + 65 * Fall));
+	// The bowed head uncurls. The train drifts behind the waist through the sweep.
+	Head->SetRelativeRotation(
+	    FRotator(20 - 12 * Rise - 4 * Raise - 15 * Recoil + 11 * Fall, 5 * Wave, -2 * Wave));
+	Train->SetRelativeRotation(FRotator(6 * Rise + 9 * Swing + 13 * Recoil, -5 * Wave, -4 * Wave));
 	for (int i = 0; i < 2; ++i)
 	{
 		const float Side = i ? 1.f : -1.f;
-		Arms[i]->SetRelativeRotation(FRotator(-16 * Lift + Side * 8 * Wave - 120 * Raise - 70 * Swing,
-		                                      Side * (19 * Swing - 14 * Raise),
-		                                      Side * (-12 - 34 * Raise - 26 * Fall)));
+		const float Drift = Side * 5 * Wave * (1 - Raise);
+		ShroudArms[i].Sleeve->SetRelativeRotation(FRotator(-8 * Rise + Drift - 57 * Raise - 38 * Swing,
+		                                                   Side * (9 * Raise + 24 * Swing),
+		                                                   Side * (-11 - 10 * Raise - 23 * Fall)));
+		ShroudArms[i].Cuff->SetRelativeRotation(
+		    FRotator(-11 - 12 * Rise - 41 * Raise - 7 * Swing - Drift - 12 * Recoil,
+		             Side * (6 * Raise + 11 * Swing), Side * 12 * Raise));
+		ShroudArms[i].Hand->SetRelativeRotation(FRotator(9 - 19 * Rise + 23 * Raise + 26 * Swing + 24 * Fall,
+		                                                 Side * (14 * Raise + 9 * Wave),
+		                                                 Side * (6 + 7 * Raise)));
 	}
-	Ember->SetIntensity((1 - Fall) * (19 + 95 * Lift + 560 * Raise + 340 * Recoil));
+	Ember->SetIntensity((1 - Fall) * (15 + 67 * Lift + 245 * Raise + 170 * Recoil));
 }

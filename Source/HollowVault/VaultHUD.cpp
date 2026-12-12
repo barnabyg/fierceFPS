@@ -34,8 +34,8 @@ AVaultHUD::FInteractionHint AVaultHUD::InteractionHint() const
 	{
 		const auto Offer = Target->Offer();
 		FInteractionHint Hint{{Offer.bAvailable ? TEXT("E") : TEXT(""), Offer.Label}};
-		// Place Runa's prompt below her wrapped arm and the combat notice.
-		if (Cast<AVaultRuna>(Target))
+		// Leave the hands and any held details clear of the talk prompt.
+		if (Cast<AVaultPosedSpeaker>(Target))
 			Hint.TopFraction = .8f;
 		return Hint;
 	}

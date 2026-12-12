@@ -1,4 +1,4 @@
-"""The apse's exposed root fan, floating calyx and ascending glass call. Units in cm."""
+"""The apse's exposed root fan and ascending glass call. Units in cm."""
 
 from array import array
 from math import cos, exp, sin, tau
@@ -87,74 +87,6 @@ for limb in range(-3, 4):
             ]
         )
 export("ApseRoots")
-
-# Five hooked sepals cradle a luminous seed. Each bears a curling filament and a forked tip.
-for lobe in range(5):
-    theta = tau * lobe / 5
-
-    def spiral(r, twist, z, width):
-        return (r * cos(theta + twist), r * sin(theta + twist), z, width)
-
-    # A folded bract grows against each woody stem. Its central keel catches
-    # the seedlight while the gaps between neighbouring blades expose the heart.
-    blade = []
-    veins = []
-    for radius, twist, z, spread in [
-        (8, -0.42, -18, 0.03),
-        (17, -0.12, -8, 0.29),
-        (22, 0.12, 5, 0.38),
-        (26, 0.27, 16, 0.30),
-        (27, 0.40, 25, 0.17),
-        (23, 0.54, 34 + lobe, 0.012),
-    ]:
-        row = [
-            spiral(radius - 2, twist - spread, z, 0)[:3],
-            spiral(radius + 1.4, twist, z + 0.5, 0)[:3],
-            spiral(radius - 2, twist + spread, z, 0)[:3],
-            spiral(radius - 3, twist, z - 0.4, 0)[:3],
-        ]
-        blade.extend(row)
-        veins.append((*row[1], 0.55))
-    faces = [[0, 1, 2, 3], [20, 21, 22, 23]]
-    for start in range(0, len(blade) - 4, 4):
-        for j in range(4):
-            a, b = start + j, start + (j + 1) % 4
-            faces.append([a, b, b + 4, a + 4])
-    solid(blade, faces, "Ivory", 0, 48)
-    root(veins)
-    for side in (-1, 1):
-        root(
-            [
-                spiral(22.8, 0.12, 5, 0.7),
-                spiral(25.1, 0.2 + side * 0.13, 12, 0.55),
-                spiral(24.5, 0.3 + side * 0.25, 17, 0.19),
-            ]
-        )
-    root(
-        [
-            spiral(5, -0.5, -20, 5.4),
-            spiral(15, -0.1, -9, 6.2),
-            spiral(20, 0.18, 12, 4.6),
-            spiral(25, 0.28, 27, 2.9),
-            spiral(21, 0.55, 36 + lobe, 0.22),
-        ]
-    )
-    root(
-        [
-            spiral(18, 0.15, 8, 2.7),
-            spiral(25, -0.14, 15, 1.9),
-            spiral(29, -0.35, 20, 0.22),
-        ]
-    )
-    root(
-        [
-            spiral(11, -0.2, -13, 3.0),
-            spiral(12, -0.8, -25, 2.1),
-            spiral(7, -1.25, -37, 1.2),
-            spiral(9, -1.78, -48 - 1.5 * lobe, 0.19),
-        ]
-    )
-export("WispCalyx")
 
 samples = array("h")
 for i in range(57330):

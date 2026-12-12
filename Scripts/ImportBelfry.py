@@ -1,4 +1,4 @@
-"""Import CarveBelfry and CarveMara meshes and sounds into the cooked Belfry folder."""
+"""Import CarveBelfry meshes and sounds into the cooked Belfry folder."""
 
 from pathlib import Path
 import sys
@@ -43,22 +43,16 @@ finishes = {
     name: lib.load_asset(f"/Game/{folder}/M_{name}")
     for folder, names in (
         ("Vault", ("Granite", "Iron", "Bronze", "Oak")),
-        ("Supplies", ("Paper",)),
         ("Cistern", ("CastBronze",)),
-        ("Puzzle", ("Amber",)),
     )
     for name in names
 }
 finishes["Wave"] = wave
 for name in (
     "BurialBell",
-    "BellWarden",
-    "TollHammer",
     "TollWave",
     "PierCollar",
     "ClerkShelves",
-    "MaraHead",
-    "ClerkCoat",
     "BurialPeal",
     "HammerCall",
 ):
@@ -74,10 +68,5 @@ for name in (
     asset = lib.load_asset(task.imported_object_paths[0])
     if not sound:
         for i, slot in enumerate(asset.static_materials):
-            asset.set_material(
-                i,
-                lib.load_asset("/Game/Explorer/Dye")
-                if name in ("MaraHead", "ClerkCoat")
-                else finishes[str(slot.material_slot_name)],
-            )
+            asset.set_material(i, finishes[str(slot.material_slot_name)])
     lib.save_loaded_asset(asset, False)

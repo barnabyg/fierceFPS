@@ -22,6 +22,8 @@ Compare the [packaged bucket approach](runa-review/CampOblique.png) with the ear
 
 ## Editing the motion
 
+Use the [speaker preset](speaker-presentation.md#set-a-speakers-pose-and-camera) to adjust Runa’s gaze, posture or timing independently. Changes to the shared curves below affect all fitted speakers.
+
 The curves and poses are original project work in [VaultRuna.cpp](../Source/HollowVault/VaultRuna.cpp). They drive the existing [seated rig](runa-rig.md) at runtime. No new art, animation files or downloads are needed. Edit the source and run the launch command above with the game closed. The build recompiles the animation code.
 
 - `Attention` moves towards the current conversation state. Change the entry and return rates to adjust how long the shoulders take to lift and settle. Both arms inherit the same chest movement. Keep that shared motion to preserve the grip.

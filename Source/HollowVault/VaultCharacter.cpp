@@ -354,7 +354,7 @@ void AVaultCharacter::Interact()
 		if (Target && Target->Offer().bAvailable)
 		{
 			Target->Use(*this);
-			if (Cast<AVaultRuna>(Dialogue->ActiveSpeaker()))
+			if (Cast<AVaultPosedSpeaker>(Dialogue->ActiveSpeaker()))
 			{
 				// Stop coasting on foot. In midair retain velocity for the rest
 				// of the jump. Crouch releases take effect when movement resumes.

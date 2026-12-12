@@ -1,4 +1,4 @@
-"""Original Oathbound plate, flanged mace, banded shield, grille and iron sounds."""
+"""Original Oathbound flanged mace, banded shield, grille and iron sounds."""
 
 from array import array
 from math import cos, exp, sin, tau, tanh
@@ -44,115 +44,8 @@ def stud(x, y, z, width, height, material):
     )
 
 
-# Forward is +X. Separate feet and overlapping greaves give the armour weight.
+# Armour lives in Plate/Sentinel.py. Keep this equipment independent of the suit.
 y: float
-for side in (-1, 1):
-    y = side * 15
-    plate([(6, y, -96, 15, 10), (5, y, -87, 15, 11), (0, y, -80, 9, 8)], "Iron")
-    plate([(0, y, -83, 8, 8), (0, y, -62, 12, 11), (1, y, -48, 9, 9)], "Iron")
-    plate([(1, y, -56, 9, 10), (5, y, -47, 13, 13), (1, y, -41, 10, 10)], "Bronze")
-    plate([(-2, y, -46, 10, 10), (-2, y, -18, 13, 13)], "Hide")
-for z, w in ((-29, 28), (-19, 28), (-9, 26)):
-    plate([(0, 0, z, 20, w + 3), (0, 0, z + 10, 17, w)], "Iron")
-plate([(0, 0, -3, 17, 23), (1, 0, 24, 25, 33), (0, 0, 39, 17, 27)], "Iron")
-plate([(0, 0, -3, 18, 25), (0, 0, 3, 19, 26)], "Bronze")
-for side in (-1, 1):
-    prism(
-        20,
-        2.5,
-        [(side * 3, 5), (side * 5, 18), (side * 24, 29), (side * 20, 20)],
-        "Bronze",
-        0.3,
-    )
-    for i in range(3):
-        z = 24 + i * 5
-        plate(
-            [(0, side * 32, z, 18 - i, 16 - i), (0, side * 30, z + 9, 16 - i, 13 - i)],
-            "Bronze" if i == 0 else "Iron",
-        )
-plate([(0, 0, 38, 12, 14), (0, 0, 47, 14, 16)], "Bronze")
-# Split leather tassets hang from the fauld. Each riveted scale follows the thigh.
-for side in (-1, 1):
-    for i in range(4):
-        z = -12 - 6 * i
-        y = side * (14 + 0.8 * i)
-        prism(
-            17 - 0.65 * i,
-            3.4,
-            [
-                (y - 8, z + 3),
-                (y + 8, z + 3),
-                (y + 7, z - 5),
-                (y, z - 8),
-                (y - 7, z - 5),
-            ],
-            "Hide",
-            0.6,
-        )
-        for edge in (-1, 1):
-            stud(18.7 - 0.65 * i, y + edge * 5.6, z + 0.5, 0.95, 0.95, "Bronze")
-    # Flutes stand proud of the breastplate and taper towards the belt.
-    for i in range(3):
-        y = side * (5 + i * 6)
-        plate(
-            [
-                (18, y * 0.43, 3 + i, 0.8, 0.6),
-                (24 - i * 1.8, y, 24, 2.3, 1.5),
-                (17 - i, y * 1.15, 34, 1, 0.6),
-            ],
-            "Bronze" if i == 0 else "Iron",
-            8,
-            bevel=0,
-        )
-    for z in (-76, -62):
-        plate(
-            [(0, side * 15, z, 11.5, 11), (0, side * 15, z + 1.8, 11.6, 11)],
-            "Hide",
-            bevel=0,
-        )
-export("Harness")
-
-plate(
-    [
-        (1, 0, 41, 11, 12),
-        (1, 0, 54, 19, 17),
-        (0, 0, 66, 18, 17),
-        (-1, 0, 78, 10, 11),
-        (-2, 0, 82, 3, 4),
-    ],
-    "Iron",
-)
-prism(15, 7, [(-15, 62), (15, 62), (12, 48), (0, 40), (-12, 48)], "Bronze", 0.6)
-prism(19, 1.8, [(-14, 61), (14, 61), (11, 56), (-11, 56)], "Iron", 0.2)
-for y in (-10, -5, 0, 5, 10):
-    box(20, y, 58, 2, 1.2, 6, "Bronze", 0.1)
-lozenge(17, 0, 70, 3, 9, 3, "Bronze")
-# Rolled visor lip, black iron studs and a swept comb along the skull.
-prism(18, 5, [(-18, 62), (-12, 65), (0, 67), (12, 65), (18, 62), (0, 63)], "Iron", 0.12)
-for side in (-1, 1):
-    for i in range(3):
-        y = side * (3.2 + 3.3 * i)
-        stud(18.5, y, 49 + 1.1 * i, 0.95, 2, "Iron")
-    plate([(-1, side * 15, 59, 3.5, 3), (-1, side * 15, 63, 4, 3.3)], "Bronze", bevel=0)
-plate(
-    [
-        (0, 0, 68, 15, 2.8),
-        (-2, 0, 77, 13, 2.4),
-        (-5, 0, 84, 8, 1.8),
-        (-10, 0, 86, 3, 0.8),
-    ],
-    "Bronze",
-    12,
-    bevel=0,
-)
-export("Sallet")
-
-plate([(0, 0, -28, 7, 8), (0, 0, -7, 11, 11), (0, 0, 3, 9, 10)], "Iron")
-plate([(1, 0, -35, 8, 9), (3, 0, -25, 10, 10)], "Bronze")
-plate([(8, 0, -50, 7, 8), (1, 0, -33, 9, 10)], "Iron")
-plate([(10, 0, -54, 6, 7), (9, 0, -48, 7, 8)], "Hide")
-export("Vambrace")
-
 for i in range(7):
     y = (i - 3) * 9
     h = 36 - abs(i - 3) * 3

@@ -2,6 +2,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "VaultPursuit.h"
+#include "VaultPlate.h"
 #include "VaultSentinel.generated.h"
 
 // Place the capsule centre 96 cm above the floor of a clear aisle.
@@ -20,15 +21,19 @@ public:
 
 private:
 	UPROPERTY()
-	TObjectPtr<class UStaticMeshComponent> Body;
+	TObjectPtr<USceneComponent> Suit;
 	UPROPERTY()
-	TObjectPtr<UStaticMeshComponent> ShieldArm;
+	TObjectPtr<UStaticMeshComponent> Body;
 	UPROPERTY()
-	TObjectPtr<UStaticMeshComponent> MaceArm;
+	TObjectPtr<UStaticMeshComponent> Helm;
 	UPROPERTY()
-	TObjectPtr<UStaticMeshComponent> Shield;
+	FVaultPlateArm Arms[2];
 	UPROPERTY()
-	TObjectPtr<UStaticMeshComponent> Mace;
+	TObjectPtr<UStaticMeshComponent> Thighs[2];
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> Greaves[2];
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> Boots[2];
 	enum class EPosture
 	{
 		Guard,
@@ -39,6 +44,8 @@ private:
 	EPosture Posture = EPosture::Guard;
 	float Age = 0, RattleIn = 0, Recoil = 0;
 	FVaultPursuit Pursuit;
+	bool bStaggered = false;
+	float Travel = 0, LastStride = 0, Walking = 0;
 	UPROPERTY()
 	TObjectPtr<class USoundAttenuation> Range;
 	UPROPERTY()

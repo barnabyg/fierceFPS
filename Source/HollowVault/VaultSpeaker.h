@@ -4,6 +4,7 @@
 #include "GameFramework/Actor.h"
 #include "VaultInteraction.h"
 #include "VaultMenu.h"
+#include "VaultPresentation.h"
 #include "VaultSpeaker.generated.h"
 
 USTRUCT(BlueprintType)
@@ -76,42 +77,57 @@ public:
 	FVaultConversation Conversation;
 };
 
-UCLASS()
-class AVaultSeatedSpeaker : public AVaultSpeaker
+UCLASS(Abstract)
+class AVaultPosedSpeaker : public AVaultSpeaker
 {
 	GENERATED_BODY()
 public:
-	AVaultSeatedSpeaker();
-	void SetUpMara();
-	void DressBellTender();
-	void DressFerryman();
 	void Tick(float DeltaSeconds) override;
+	const FVaultPresentation& Presentation() const
+	{
+		return PoseSettings;
+	}
+
+protected:
+	void Dress(const TCHAR* Folder, const FVaultPresentation& Settings);
 
 private:
-	UPROPERTY()
-	TObjectPtr<USceneComponent> Chest;
-	UPROPERTY()
-	TObjectPtr<USceneComponent> Neck;
-	UPROPERTY()
-	TObjectPtr<class UStaticMeshComponent> MantleMesh;
-	UPROPERTY()
-	TObjectPtr<UStaticMeshComponent> HeadMesh;
-};
-
-UCLASS()
-class AVaultRuna : public AVaultSpeaker
-{
-	GENERATED_BODY()
-public:
-	AVaultRuna();
-	inline static const FVector EyeAnchor{20, 0, 112};
-	void Tick(float DeltaSeconds) override;
-
-private:
-	void Dress();
+	FVaultPresentation PoseSettings;
 	float Attention = 0;
 	FRotator Gaze = FRotator::ZeroRotator;
 	FRotator Turn = FRotator::ZeroRotator;
 	UPROPERTY()
 	TObjectPtr<class UPoseableMeshComponent> BodyPose;
+};
+
+UCLASS()
+class AVaultRuna : public AVaultPosedSpeaker
+{
+	GENERATED_BODY()
+public:
+	AVaultRuna();
+};
+
+UCLASS()
+class AVaultEdda : public AVaultPosedSpeaker
+{
+	GENERATED_BODY()
+public:
+	AVaultEdda();
+};
+
+UCLASS()
+class AVaultTor : public AVaultPosedSpeaker
+{
+	GENERATED_BODY()
+public:
+	AVaultTor();
+};
+
+UCLASS()
+class AVaultMara : public AVaultPosedSpeaker
+{
+	GENERATED_BODY()
+public:
+	AVaultMara();
 };

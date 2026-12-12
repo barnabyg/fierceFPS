@@ -25,10 +25,10 @@ Use the [Explorer still and motion commands](runa-camera.md#review-at-1280--720)
 With [Blender and the rig prerequisites](runa-rig.md#authoring) installed, close the editor and run from the repository root.
 
 ```powershell
-pwsh -File ./Scripts/Runa/Rebuild.ps1 -Part Hands
+pwsh -File ./Scripts/Humans/Rebuild.ps1 -Character Runa -Part Hands
 ```
 
-In [hands.py](../Scripts/Runa/hands.py), `grip` sets each wrist in centimetres and aims three segments per digit, from thumb to little finger. It bakes that shape into the skin using the original finger weights. The shared bind skeleton stays unchanged. Adjust the pose here before rebuilding, since the individual finger pivots on the shared skeleton still refer to the original hand position. Both forearms follow the same chest movement during the idle.
+In [injury.py](../Scripts/Humans/injury.py), `grip` sets each wrist in centimetres and aims three segments per digit, from thumb to little finger. [The shared hand generator](../Scripts/Humans/hands.py) bakes that shape into the skin using the original finger weights. The shared bind skeleton stays unchanged. Adjust the pose here before rebuilding, since the individual finger pivots on the shared skeleton still refer to the original hand position. Both forearms follow the same chest movement during the idle.
 
 `forearm` controls the taper under the fingers. Change the seam positions and slopes in `dressing` to vary the overlap. The turned edges have their own geometry. The strips share a texture across the arm so the stain continues from one to the next. In `linen`, adjust the flax and rust colours, stain shapes and thread relief. Blender’s bundled NumPy generates colour, tangent normal and roughness maps at import time. The game uses only the imported assets.
 

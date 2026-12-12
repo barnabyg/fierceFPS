@@ -20,4 +20,4 @@ The keeper still guards the treasury. Inspect the Namesake in your pack and carr
 | --- | --- |
 | ![The Bell Warden beneath the burial bell, with a stone pier at the edge of the player's view](BelfryWarden.jpg) | ![Mara and her tally at the counter, with the open Belfry door behind her](BelfryMara.jpg) |
 
-These 1280 × 720 editor captures come from `HollowVault.RelicBelfry` with `-CaptureBelfry`.
+These earlier 1280 × 720 editor captures come from `HollowVault.RelicBelfry` with `-CaptureBelfry`. The [Bell Warden review](warden-review.md) shows the recast bronze figure, moving arm and floor wave in play.

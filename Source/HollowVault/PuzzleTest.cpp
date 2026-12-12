@@ -2,6 +2,7 @@
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "VaultFrameTimes.h"
+#include "VaultTake.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "VaultTestInput.h"
@@ -224,7 +225,7 @@ const FStep CollectJournal[] = {{S::Use},     {S::Pack},      {S::NextItem}, {S:
 const FStep Victory[] = {{S::Pack},
                          {S::RememberLevel},
                          {S::Pack},
-                         {S::X, 7750},
+                         {S::X, 7750, TEXT(""), {}, TEXT("Keeper")},
                          {S::Guard},
                          {S::Wait, .65},
                          {S::Capture, 0, TEXT("Awake.png")},
@@ -285,6 +286,7 @@ public:
 			if (Position.X >= 5040 && Position.X <= 7400 && Position.Y < 700)
 				BridgeFrames.Sample(Stage);
 		}
+		Take.Sample(Player);
 		if (World->TimeSeconds < Next)
 			return false;
 		FVector Eye;
@@ -301,6 +303,8 @@ public:
 		};
 		const FStep& Step = Walk[Stage];
 		Next = World->TimeSeconds + .22;
+		if (Step.BeginTake && !Take.Recording())
+			Take.Begin(Step.BeginTake, 9);
 		switch (Step.Action)
 		{
 		case S::X:
@@ -383,6 +387,7 @@ public:
 			}
 			if (!FightDeadline)
 			{
+				bCapturedApproach = false;
 				FightDeadline = World->TimeSeconds + 35;
 				const UClass* Species = Enemy == TEXT("Vault hound") ? AVaultHound::StaticClass()
 				                        : Enemy == TEXT("Root wisp") ? AVaultWisp::StaticClass()
@@ -409,6 +414,16 @@ public:
 			Player->SetControlRotation((Opponent->GetActorLocation() - Eye).Rotation());
 			const double Distance = FVector::Dist2D(Opponent->GetActorLocation(), Eye);
 			Key(EKeys::W, Distance > 130);
+			// A positive distance requests one approach view as we cross it.
+			if (Step.Value > 0 && !bCapturedApproach && Distance < Step.Value &&
+			    FParse::Param(FCommandLine::Get(), TEXT("CaptureRoutes")))
+			{
+				const TCHAR* Shot = Opponent->IsA<AVaultHound>()  ? TEXT("BridgeHound.png")
+				                    : Opponent->IsA<AVaultWisp>() ? TEXT("BridgeWisp.png")
+				                                                  : TEXT("BridgeSentinel.png");
+				FScreenshotRequest::RequestScreenshot(Shot, false, false);
+				bCapturedApproach = true;
+			}
 			const bool Parry = Opponent->IsA<AVaultSentinel>();
 			const bool Opening = !Parry || HUD->CombatPrompt() == TEXT("Blocked");
 			if (Parry && !bGuarding && World->TimeSeconds >= SwingAt)
@@ -431,9 +446,25 @@ public:
 			break;
 		case S::Use:
 			Use();
-			Next = World->TimeSeconds + .03;
+			Next = World->TimeSeconds + (bHoldGreeting ? 4.25 : .03);
+			bHoldGreeting = false;
+			break;
+		case S::Portrait:
+			Test.TestTrue(TEXT("Conversation moves closer to the speaker"),
+			              FVector::Dist(Eye, Step.Target) < FVector::Dist(Approach, Step.Target) - 20);
+			break;
+		case S::ViewRestored:
+			Test.TestTrue(TEXT("Leaving restores the original eye and aim"),
+			              Approach.Equals(Eye, 1) && Aim.Equals(Look, .5));
 			break;
 		case S::Prompt:
+			Approach = Eye;
+			Aim = Look;
+			if (Step.BeginTake && Take.Recording())
+			{
+				Next += 2;
+				bHoldGreeting = true;
+			}
 			if (!Test.TestEqual(*FString::Printf(TEXT("Prompt at step %d, eye %s"), Stage, *Eye.ToString()),
 			                    HUD->InteractionPrompt(), FString(Step.Text)))
 				return true;
@@ -501,7 +532,8 @@ public:
 			Key(EKeys::D, false);
 			break;
 		case S::StillSafe:
-			Test.TestEqual(TEXT("Banked enemies stay defeated on returning after retry"),
+			Test.TestEqual(*Step.Text ? Step.Text
+			                          : TEXT("Banked enemies stay defeated on returning after retry"),
 			               HUD->Resources().Health, Health);
 			break;
 		case S::WispFallen:
@@ -639,6 +671,8 @@ public:
 			              HUD->MenuPage().Body.Contains(TEXT("left to right")));
 			break;
 		case S::Dismiss:
+			if (Take.Recording())
+				Next += 2.5;
 			Tap(EKeys::Escape);
 			break;
 		case S::Camp:
@@ -921,12 +955,17 @@ private:
 	bool bTriedInput = false;
 	bool bCanLevel = false;
 	bool bGuarding = false;
+	bool bCapturedApproach = false;
 	int32 Health = 0;
 	float Energy = 0;
 	const bool Frost = FParse::Param(FCommandLine::Get(), TEXT("FrostKeeper"));
 	TConstArrayView<FStep> Walk;
 	bool bProfileBridge;
 	FVaultFrameTimes BridgeFrames;
+	FVaultTake Take;
+	bool bHoldGreeting = false;
+	FVector Approach = FVector::ZeroVector;
+	FRotator Aim = FRotator::ZeroRotator;
 	FKey Moving;
 	int32 LandingHealth = 100;
 	TWeakObjectPtr<AActor> Opponent;
@@ -982,6 +1021,13 @@ void VaultWalk::QueueArmouryRetry(FAutomationTestBase& Test)
 	    {S::X, 4270},
 	    {S::RememberHealth},
 	    {S::Exposed, 0, TEXT("The sentinel follows beyond its watch range and strikes again")},
+	    {S::X, 4090},
+	    {S::Wait, 5},
+	    {S::X, 4470},
+	    {S::RememberHealth},
+	    {S::Wait, 3},
+	    {S::StillSafe, 0, TEXT("Withdrawing past the aisle ends pursuit on the next approach")},
+	    {S::X, 4750},
 	    {S::AwaitRetry, 0, TEXT("[Enter] Retry from the armoury entrance")},
 	    {S::Enter},
 	    {S::Restored, 4000, TEXT(""), {0, 1070, 0}}};
@@ -1075,8 +1121,10 @@ bool FTollhouseTest::RunTest(const FString&)
 	                              {S::X, 4050},
 	                              {S::Y, -1600},
 	                              {S::AimAt, 0, TEXT(""), {4210, -1600, 100}},
-	                              {S::Prompt, 0, TEXT("[E] Talk to Mara")},
+	                              {S::Prompt, 0, TEXT("[E] Talk to Mara"), {}, TEXT("Mara")},
 	                              {S::Use},
+	                              {S::Wait, .45},
+	                              {S::Portrait, 0, TEXT(""), {4210, -1580, 112}},
 	                              {S::ReadText, 0, TEXT("twelve fares")},
 	                              {S::Use},
 	                              {S::ReadText, 0, TEXT("Flooded Lock")},
@@ -1085,6 +1133,7 @@ bool FTollhouseTest::RunTest(const FString&)
 	                              {S::Use},
 	                              {S::ReadText, 0, TEXT("twelve fares")},
 	                              {S::Dismiss},
+	                              {S::ViewRestored},
 	                              {S::View},
 	                              {S::Y, -1870},
 	                              {S::X, 3580},
@@ -1118,7 +1167,7 @@ bool FDirectRouteTest::RunTest(const FString&)
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, CentreAisle));
 	static const FStep Span[] = {{S::X, 6080},
 	                             {S::BridgeParty},
-	                             {S::Fight, 0, TEXT("Vault hound")},
+	                             {S::Fight, 245, TEXT("Vault hound")},
 	                             {S::Y, 0},
 	                             {S::Pack},
 	                             {S::Hand, 2, TEXT("Sunbrand")},
@@ -1152,7 +1201,7 @@ bool FChapelEncounterTest::RunTest(const FString&)
 	    {S::Wait, 5},
 	    {S::HealthAtCover},
 	    {S::X, 6150},
-	    {S::AimAt, 0, TEXT(""), {6150, 1100, 400}},
+	    {S::AimAt, 0, TEXT(""), {6150, 1100, 400}, TEXT("Wisp")},
 	    {S::RememberHealth},
 	    {S::Exposed},
 	    {S::Wait, 2.78},
@@ -1314,8 +1363,8 @@ bool FChapelRouteTest::RunTest(const FString&)
 	                             {S::View},
 	                             {S::Y, 0},
 	                             {S::BridgeParty, 1},
-	                             {S::Fight, 0, TEXT("Root wisp")},
-	                             {S::Fight, 0, TEXT("Oathbound sentinel")},
+	                             {S::Fight, 245, TEXT("Root wisp")},
+	                             {S::Fight, 245, TEXT("Oathbound sentinel")},
 	                             {S::Y, 0},
 	                             {S::X, 6250},
 	                             {S::Pack},

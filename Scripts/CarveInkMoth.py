@@ -1,4 +1,4 @@
-"""Generate the Registry moth and its wing-shaped ink shadow, in centimetres."""
+"""The Registry niche, lift sheave and WingRattle audio. See InkMoth.py for the insect."""
 
 from array import array
 from math import cos, exp, sin, tau
@@ -13,18 +13,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).parent))
 from VaultCuts import box, export, materials, prism, solid  # noqa: E402
 
-x: float
-
-for name in ("Paper", "Amber", "Glaze", "Ivory"):
-    materials[name] = bpy.data.materials.new(name)
-
-
-def plate(outline, bottom, top, finish):
-    n = len(outline)
-    faces = [list(range(n)), list(range(n, 2 * n))] + [
-        [i, (i + 1) % n, (i + 1) % n + n, i + n] for i in range(n)
-    ]
-    solid([(x, y, z) for z in (bottom, top) for x, y in outline], faces, finish, 0, 40)
+materials["Ivory"] = bpy.data.materials.new("Ivory")
 
 
 def oval(x, y, z, long, wide, tall, finish):
@@ -48,88 +37,6 @@ def oval(x, y, z, long, wide, tall, finish):
             faces.append([p, q, q + count, p + count])
     solid(points, faces, finish, 0, 35)
 
-
-# Scalloped hindwings and long, hooked forewings share a hinge along the thorax.
-fore = [
-    (14, 0),
-    (26, 22),
-    (41, 62),
-    (46, 84),
-    (42, 81),
-    (31, 75),
-    (26, 76),
-    (21, 69),
-    (16, 68),
-    (9, 57),
-    (5, 56),
-    (-7, 32),
-    (-13, 9),
-]
-hind = [
-    (0, 3),
-    (0, 37),
-    (-10, 53),
-    (-16, 52),
-    (-24, 56),
-    (-28, 52),
-    (-39, 58),
-    (-47, 62),
-    (-43, 49),
-    (-38, 39),
-    (-39, 34),
-    (-28, 18),
-    (-21, 4),
-]
-for edge, height in ((fore, 2), (hind, -1)):
-    plate(edge, height - 1.4, height, "Glaze")
-    # Paper-coloured panels on both faces leave the ink outline visible in flight.
-    cx, cy = (12, 23) if height > 0 else (-17, 23)
-    panel = [(cx + 0.84 * (x - cx), cy + 0.84 * (y - cy)) for x, y in edge]
-    plate(panel, height - 1.7, height + 0.3, "Paper")
-for x, y in ((21, 53), (-23, 37)):
-    for size, z, finish in ((9, 2.8, "Glaze"), (5.7, 3.2, "Amber"), (2.8, 3.7, "Iron")):
-        ring = [
-            (x + size * cos(tau * i / 16), y + size * 1.3 * sin(tau * i / 16))
-            for i in range(16)
-        ]
-        plate(ring, -z, z, finish)
-for x, y in ((40, 76), (27, 68), (14, 58), (-33, 47), (-38, 55)):
-    plate([(3, 3), (x, y), (x - 1.5, y), (-2, 4)], -2.3, 2.6, "Glaze")
-export("MothWing")
-
-for side in (1, -1):
-    for edge in (fore, hind):
-        outline = [(x, side * y) for x, y in edge]
-        plate(outline, 0, 0.2, "Ivory")
-        plate([(x * 0.91, y * 0.91) for x, y in outline], 0.24, 0.35, "Glaze")
-oval(0, 0, 0.55, 29, 7, 0.5, "Glaze")
-export("DiveShadow")
-
-oval(-11, 0, 0, 28, 6, 6, "Hide")
-for i in range(5):
-    oval(-30 + i * 5, 0, 0, 2.2, 4.3 + i * 0.55, 4.3 + i * 0.55, "Bronze")
-oval(9, 0, 1, 14, 12, 13, "Paper")
-oval(21, 0, 3, 8, 8, 8, "Ivory")
-for side in (-1, 1):
-    oval(24, side * 6, 4, 4.5, 3.3, 4, "Amber")
-    plate(
-        [(23, side * 4), (37, side * 14), (48, side * 22), (38, side * 12)],
-        6,
-        7.4,
-        "Bronze",
-    )
-    for j in range(6):
-        x, y = 28 + 2.7 * j, side * (7 + 2 * j)
-        plate([(x, y), (x - 1, y + side * 7), (x + 2, y + side * 1)], 5.4, 6.7, "Iron")
-    for i in range(3):
-        x = 13 - i * 9
-        plate(
-            [(x, side * 4), (x + 5, side * 12), (x - 3, side * 23), (x + 7, side * 12)],
-            -7,
-            -5,
-            "Iron",
-        )
-export("MothBody")
 
 # Accelerating papery wingbeats introduce the mark before the diving rush.
 rng = Random(41)
@@ -179,47 +86,6 @@ for column in (-1, 1):
 oval(16, 0, 217, 5, 14, 14, "Bronze")
 export("TabletNiche")
 
-
-# Edda wears a scalloped ivory shoulder cape, ink-blue stole and pendant bells.
-def tier(rows, color):
-    count = 40
-    points = []
-    for z, xr, yr, scallop in rows:
-        for i in range(count):
-            a = tau * i / count
-            points.append((4 + xr * cos(a), yr * sin(a), z + scallop * cos(8 * a)))
-    faces = [list(range(count)), list(range(len(points) - count, len(points)))]
-    for k in range(0, len(points) - count, count):
-        for i in range(count):
-            p, q = k + i, k + (i + 1) % count
-            faces.append([p, q, q + count, p + count])
-    solid(points, faces, color, 0, 45)
-
-
-tier([(29, 24, 34, 1.5), (36, 22, 30, 0.5), (49, 13, 17, 0)], "Ivory")
-tier([(29, 24.5, 34.6, 1.5), (31, 24.2, 34.4, 1.5)], "Bronze")
-for side in (-1, 1):
-    y = side * 12
-    # Stole hanging over her forearms onto her knees.
-    prism(
-        25,
-        3,
-        [(y - 4, 34), (y + 4, 34), (y + 4, -8), (y, -13), (y - 4, -8)],
-        "Glaze",
-        0.25,
-    )
-    for i in range(3):
-        box(27, y, -3 + i * 3, 1, 7, 1, "Bronze", 0.1)
-    oval(28, y, -12, 2.8, 3.2, 3.7, "Bronze")
-export("EddaVestment")
-
-# Crown of small bell-shaped bronze cups on a cream padded headband.
-tier([(20, 13.8, 16.3, 0), (25, 13, 16, 0), (28, 12, 15, 0)], "Ivory")
-tier([(20.5, 14.4, 16.6, 0), (22.5, 14.1, 16.7, 0)], "Bronze")
-for i in range(9):
-    a = i * tau / 9
-    oval(4 + 13.5 * cos(a), 16.3 * sin(a), 25.5, 2.2, 2.2, 3.5, "Bronze")
-export("EddaFillet")
 
 # Iron-banded sheave; its axle is local X.
 for j in range(24):

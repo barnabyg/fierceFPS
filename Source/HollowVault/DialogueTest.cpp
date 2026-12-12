@@ -89,6 +89,15 @@ public:
 			Player->InputKey(FInputKeyEventArgs(nullptr, INPUTDEVICEID_NONE, EKeys::MouseX, 60.f,
 			                                    World->DeltaTimeSeconds, 1, FPlatformTime::Cycles64()));
 		};
+		auto PlaceScreen = [&](FVector Position, FVector Extent) {
+			Screen = NewObject<UBoxComponent>(World->GetWorldSettings());
+			Screen->SetBoxExtent(Extent);
+			Screen->SetWorldLocation(Position);
+			Screen->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+			Screen->SetCollisionResponseToAllChannels(ECR_Ignore);
+			Screen->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
+			Screen->RegisterComponent();
+		};
 		switch (Stage++)
 		{
 			// Only the default room needs a walk from the entrance to the speaker.
@@ -218,13 +227,7 @@ public:
 			CheckExit();
 			// A low screen hides the injured arm from all close angles but
 			// leaves the standing player's interaction ray clear.
-			Screen = NewObject<UBoxComponent>(World->GetWorldSettings());
-			Screen->SetBoxExtent({3, 90, 5});
-			Screen->SetWorldLocation({90, 0, 96});
-			Screen->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
-			Screen->SetCollisionResponseToAllChannels(ECR_Ignore);
-			Screen->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
-			Screen->RegisterComponent();
+			PlaceScreen({90, 0, 96}, {3, 90, 5});
 			Tap(EKeys::E);
 			Next += .6;
 			Stage = Obstructed;
@@ -324,15 +327,60 @@ public:
 		case WalkUp + 5:
 			Test.TestTrue(TEXT("Second speaker offers talk"), HUD->InteractionPrompt().Contains(TEXT("Tor")));
 			Tap(EKeys::E);
+			Next += .6;
 			break;
 		case WalkUp + 6:
-			Test.TestTrue(TEXT("Tor retains normal first-person framing"), View.Matches(Before));
+			Test.TestTrue(TEXT("Tor gets a close portrait without moving the player"),
+			              FVector::Dist(Eye, Before.Eye) > 25 && View.FOV < Before.FOV &&
+			                  View.Body.Equals(Before.Body, .1));
+			Reading = View;
+			Capture(TEXT("TorGreeting.png"));
 			Test.TestEqual(TEXT("Different speaker"), Page.Title, FString(TEXT("Tor")));
-			Tap(EKeys::E);
 			break;
 		case WalkUp + 7:
+			Tap(EKeys::E);
+			break;
+		case WalkUp + 8:
+			Test.TestTrue(TEXT("Tor keeps his portrait for the reply"), View.Matches(Reading));
 			Test.TestTrue(TEXT("Different conversation"), Page.Body.Contains(TEXT("ferry")));
 			Tap(EKeys::Escape);
+			break;
+		case WalkUp + 9:
+			Test.TestTrue(TEXT("Leaving Tor restores aim and controls"),
+			              Page.Title.IsEmpty() && View.Matches(Before) && !Player->IsLookInputIgnored() &&
+			                  !Player->IsMoveInputIgnored());
+			Player->SetControlRotation(FRotator::ZeroRotator);
+			Key(EKeys::A, true);
+			Next += .14;
+			Stage = SideView;
+			break;
+		case SideView:
+			Key(EKeys::A, false);
+			break;
+		case SideView + 1:
+			// Block only the central portrait. A clear view on our side avoids
+			// crossing the obstacle to reach the opposite side of the seat.
+			PlaceScreen({35, 0, 131}, {3, 6, 5});
+			Player->SetControlRotation((FVector(160, 0, 99) - Eye).Rotation());
+			break;
+		case SideView + 2:
+			Test.TestTrue(TEXT("Back at Runa from the left"),
+			              Eye.Y < -25 && HUD->InteractionPrompt().Contains(TEXT("Runa")));
+			Before = View;
+			Tap(EKeys::E);
+			Next += .6;
+			break;
+		case SideView + 3:
+			Test.TestTrue(TEXT("Blocked centre keeps the clear close view on the approach side"),
+			              Page.Title == TEXT("Runa") && View.FOV < Before.FOV && Eye.Y < -10);
+			Capture(TEXT("ClearSide.png"));
+			break;
+		case SideView + 4:
+			Screen->DestroyComponent();
+			Tap(EKeys::Escape);
+			break;
+		case SideView + 5:
+			CheckExit();
 			return true;
 		// Approach from the far side of the fire.
 		case AcrossFire:
@@ -432,6 +480,7 @@ private:
 	static constexpr int AcrossFire = 60;
 	static constexpr int ReturnToAisle = 70;
 	static constexpr int WalkAway = 80;
+	static constexpr int SideView = 90;
 	TWeakObjectPtr<UBoxComponent> Screen;
 	FAutomationTestBase& Test;
 	FVisitView Before{};
