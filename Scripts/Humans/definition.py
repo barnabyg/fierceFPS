@@ -41,6 +41,9 @@ def load(path: Path) -> dict:
 
     finish = dict(tint="hex", wear=(0, 1), roughness=(0, 1), detail=(0, 2))
     # Version 1 portraits used the blue-green iris and smooth skin.
+    shape = spec.get("shape") if isinstance(spec, dict) else None
+    if isinstance(shape, dict):
+        shape.setdefault("age", 0)
     skin = spec.get("skin") if isinstance(spec, dict) else None
     if isinstance(skin, dict):
         skin.setdefault("lines", 0)
@@ -50,6 +53,7 @@ def load(path: Path) -> dict:
         dict(
             version=(1, 1),
             shape=dict(
+                age=(0, 1),
                 target={"young", "neutral"},
                 breadth=(0.85, 1.25),
                 jaw=(0.75, 1.35),
@@ -68,7 +72,7 @@ def load(path: Path) -> dict:
                 detail=(0, 2),
                 roughness=(0, 1),
             ),
-            hair=dict(style={"plait", "swept", "none"}, tint="hex", brow="hex"),
+            hair=dict(style={"plait", "swept", "coil", "none"}, tint="hex", brow="hex"),
             pose=dict(
                 seat={"crate", "external"},
                 knees=[(-54, -28)],
@@ -77,8 +81,10 @@ def load(path: Path) -> dict:
                 rise=(-4, 7),
                 arms={"supported", "resting"},
             ),
-            layers=frozenset(("mantle", "scarf", "hood", "cap", "coat")),
-            accessories=frozenset(("bag", "clasp", "spectacles", "tally-chain")),
+            layers=frozenset(("mantle", "scarf", "hood", "cap", "coat", "dress")),
+            accessories=frozenset(
+                ("bag", "clasp", "spectacles", "tally-chain", "fillet")
+            ),
             finishes=dict(wool=finish, leather=finish, brass=finish),
         ),
         path.stem,
@@ -89,4 +95,14 @@ def load(path: Path) -> dict:
         raise ValueError(f"{path.stem}.accessories.tally-chain needs layers.coat")
     if {"cap", "hood"}.issubset(spec["layers"]):
         raise ValueError(f"{path.stem}.layers cannot fit both cap and hood")
+    if "fillet" in spec["accessories"] and spec["hair"]["style"] != "coil":
+        raise ValueError(f"{path.stem}.accessories.fillet needs hair.style coil")
+    if spec["hair"]["style"] == "coil" and {"cap", "hood"}.intersection(spec["layers"]):
+        raise ValueError(f"{path.stem}.hair.style coil needs a bare crown")
+    if "dress" in spec["layers"] and (
+        len(spec["layers"]) > 1 or spec["pose"]["arms"] != "resting"
+    ):
+        raise ValueError(
+            f"{path.stem}.layers dress needs resting arms and no other layers"
+        )
     return spec

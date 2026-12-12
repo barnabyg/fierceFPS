@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "shape": {
+    "target": "young", "breadth": 0.87, "jaw": 0.89, "nose": 1.26, "age": 1,
+    "cheeks": 1.38, "mouth": 0.56, "brows": [0.24, 0.3]
+  },
+  "skin": {
+    "face": "ddc5bc", "hands": "bf9e94", "freckles": 0.48, "flush": 0.53,
+    "detail": 1.17, "roughness": 0.69, "lines": 1.96, "iris": "a5b6dd"
+  },
+  "hair": {"style": "coil", "tint": "fff6f0", "brow": "dfd6c9"},
+  "pose": {
+    "seat": "crate", "knees": [-40, -44], "pitch": -10, "lean": 9.8, "rise": -3.7,
+    "arms": "resting"
+  },
+  "layers": ["dress"],
+  "accessories": ["fillet"],
+  "finishes": {
+    "wool":    {"tint": "e4edff", "wear": 0.9, "roughness": 0.85, "detail": 1.24},
+    "leather": {"tint": "cdbaba", "wear": 0.86, "roughness": 0.68, "detail": 1},
+    "brass":   {"tint": "ffefd8", "wear": 0.76, "roughness": 0.34, "detail": 1.15}
+  }
+}

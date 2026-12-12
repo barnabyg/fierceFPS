@@ -117,6 +117,6 @@ still hid part of the wrapped arm. This is a limitation of the original framing.
 For a visual check of the other seated speakers, use the same Test command with
 `-Tests HollowVault.Ferry -CaptureCrab` for `FerryTor.png`, then
 `-Tests HollowVault.Registry -CaptureRegistry` for `RegistryEdda.png` and
-`RegistryMara.png`. Check Tor's storm hat, Edda's fillet and vestment, Mara's
-coat and the shared seated legs. Check the boarding tally and Mara's replies
+`RegistryMara.png`. Check Tor's storm hat, [Edda’s braid and work dress](edda.md),
+Mara’s coat and the seated poses. Check the boarding tally and Mara's replies
 with `-Tests HollowVault.Tollhouse`.

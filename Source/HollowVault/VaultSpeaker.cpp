@@ -1,4 +1,5 @@
 #include "VaultSpeaker.h"
+#include "Presentation/Edda.h"
 #include "Presentation/Mara.h"
 #include "Presentation/Runa.h"
 #include "VaultCharacter.h"
@@ -106,20 +107,11 @@ AVaultMara::AVaultMara()
 	               {}});
 }
 
-void AVaultSeatedSpeaker::DressBellTender()
+AVaultEdda::AVaultEdda()
 {
-	auto Wear = [this](USceneComponent* Joint, const TCHAR* Asset) {
-		auto* Mesh = NewObject<UStaticMeshComponent>(this);
-		Mesh->SetupAttachment(Joint);
-		Mesh->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, Asset));
-		Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		Mesh->RegisterComponent();
-	};
-	MantleMesh->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Registry/EddaGown.EddaGown")));
-	HeadMesh->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Registry/EddaHead.EddaHead")));
-	Wear(Chest, TEXT("/Game/Registry/EddaVestment.EddaVestment"));
-	Wear(Neck, TEXT("/Game/Registry/EddaFillet.EddaFillet"));
+	Dress(TEXT("Edda"), VaultPresentation::Edda());
 }
+
 void AVaultSeatedSpeaker::DressFerryman()
 {
 	MantleMesh->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Crab/Oilskin.Oilskin")));

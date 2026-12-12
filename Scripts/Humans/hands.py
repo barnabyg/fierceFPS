@@ -1,7 +1,9 @@
 """Aim and skin the hm08 fingers for either hand in the chosen pose."""
 
 from mathutils import Vector
-from Humans.body import cm, weights
+from Humans.body import cm, weights, source
+from Humans import age
+from Humans.textures import load
 
 
 def grip(figure, side):
@@ -39,7 +41,10 @@ def grip(figure, side):
 def build(part):
     figure = part.figure
     joint = figure.joint
-    skin = part.material("Skin", 0.55, texture="young_lightskinned_female_diffuse")
+    if part.spec["shape"]["age"]:
+        skin = age.hands(part, load(source, "young_lightskinned_female_diffuse"))
+    else:
+        skin = part.material("Skin", 0.55, texture="young_lightskinned_female_diffuse")
     for side in ("L", "R"):
         ids: dict[int, int] = {}
         faces: list = []
@@ -56,6 +61,8 @@ def build(part):
 
         for indices, uv in figure.skin_faces:
             if all(visible(i) for i in indices):
+                if part.spec["shape"]["age"]:
+                    uv = list(age.hand_uv(uv))
                 faces.append(([ids.setdefault(i, len(ids)) for i in indices], uv))
         original = list(ids)
 

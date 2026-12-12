@@ -3,8 +3,8 @@
 from mathutils import Vector
 from math import cos, exp, sin, tau
 from Humans.body import blend
-from Humans import coat
-from Humans.surfaces import finish
+from Humans import coat, dress
+from Humans.surfaces import finish, garment_dye
 
 
 def build(part):
@@ -14,11 +14,19 @@ def build(part):
     accessories = part.spec["accessories"]
     cloth = finish(part, "wool")
     hide = finish(part, "leather")
-    if "coat" in layers or "clasp" in accessories or "bag" in accessories:
+    if (
+        "dress" in layers
+        or "coat" in layers
+        or "clasp" in accessories
+        or "bag" in accessories
+    ):
         brass = finish(part, "brass")
     if "mantle" in layers:
         trim = finish(part, "embroidery")
 
+    if "dress" in layers:
+        dress.skirt(part, cloth)
+        dress.yoke(part, cloth, brass)
     for s in (-1, 1):
         side = "L" if s > 0 else "R"
         leg(part, s, side, cloth, hide)
@@ -43,7 +51,7 @@ def build(part):
         ],
         [(20, 15), (23, 16), (19, 14), (17, 14), (20, 16), (22, 16), (12, 10)],
         cloth,
-        "a8563a" if "coat" in layers else "30494a",
+        garment_dye(part, "30494a"),
         torso,
         72,
         0.055,
@@ -57,7 +65,7 @@ def build(part):
         mantle(part, cloth, trim)
     if "scarf" in layers:
         scarf(part, cloth)
-    elif "coat" in layers:
+    elif "coat" in layers or "dress" in layers:
         coat.collar(part, cloth)
     else:
         part.tube(
@@ -500,6 +508,12 @@ def leg(part, s, side, cloth, hide):
     x, y, _ = part.figure.knee(s)
     calf, foot = "calf_" + side, "foot_" + side
 
+    if "dress" not in part.spec["layers"]:
+        trousers(part, s, side, cloth, y)
+    boots(part, hide, x, y, calf, foot)
+
+
+def trousers(part, s, side, cloth, y):
     # Ease a diagonal crease from hip into knee. The back seam flattens
     # against the seat top, and the front bunches above the boot cuff.
     rows = []
@@ -567,6 +581,8 @@ def leg(part, s, side, cloth, hide):
             6,
         )
 
+
+def boots(part, hide, x, y, calf, foot):
     part.tube(
         [(x, y, z) for z in (7, 10, 12, 14, 16, 19, 25, 31, 34)],
         [6, 6.7, 6.9, 6.1, 6.7, 6.8, 7.1, 7.6, 7.8],
@@ -702,7 +718,7 @@ def sleeve(part, s, side, cloth):
             return blend("forearm_" + side, "arm_" + side, (p.z - 70) / 11)
         return {"arm_" + side: 1}
 
-    color = "a8563a" if "coat" in part.spec["layers"] else "927866"
+    color = garment_dye(part, "927866")
     part.rings(rows, cloth, color, shoulder)
     if "coat" in part.spec["layers"]:
         coat.shoulder_seam(part, cloth, rows, s, shoulder)

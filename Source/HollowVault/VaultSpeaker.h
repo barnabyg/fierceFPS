@@ -83,7 +83,6 @@ class AVaultSeatedSpeaker : public AVaultSpeaker
 	GENERATED_BODY()
 public:
 	AVaultSeatedSpeaker();
-	void DressBellTender();
 	void DressFerryman();
 	void Tick(float DeltaSeconds) override;
 
@@ -127,6 +126,14 @@ class AVaultRuna : public AVaultPosedSpeaker
 	GENERATED_BODY()
 public:
 	AVaultRuna();
+};
+
+UCLASS()
+class AVaultEdda : public AVaultPosedSpeaker
+{
+	GENERATED_BODY()
+public:
+	AVaultEdda();
 };
 
 UCLASS()

@@ -3,12 +3,11 @@
 from math import sin, cos, tau, exp
 from random import Random
 
-import bpy
 import numpy as np
 from mathutils import Vector
-from Humans import millinery
+from Humans import age, coil, millinery
 from Humans.body import blend, cm, source, weights, obj
-from Humans.textures import save
+from Humans.textures import load, save
 
 
 def proxy(figure, name):
@@ -40,17 +39,10 @@ def proxy(figure, name):
     return [figure.face(cm(p)) for p in fitted], faces
 
 
-def load(name):
-    image = bpy.data.images.load(str(source / (name + ".png")))
-    rgba = np.empty((image.size[1], image.size[0], 4), dtype=np.float32)
-    image.pixels.foreach_get(rgba.ravel())
-    return rgba
-
-
 def complexion(part):
     settings = part.spec["skin"]
     # The face island in the hm08 atlas runs left to right from crown to chin.
-    rgba = load("young_lightskinned_female_diffuse")
+    rgba = load(source, "young_lightskinned_female_diffuse")
     region = np.s_[740:1240, 1500:2000]
     skin = rgba[region][:, :, :3]
     y, x = np.mgrid[-250:250, 1500:2000]
@@ -97,6 +89,8 @@ def complexion(part):
     ]
     skin *= 1 - lips[:, :, None] * [0.15, 0.48, 0.46]
     skin *= 1 - wash(1860, 0, 5, 42)[:, :, None] * 0.53
+    if part.spec["shape"]["age"]:
+        crease += age.wrinkles(skin, x, y, wash, part.spec["shape"]["age"])
     save(part, "Complexion", rgba)
     # Very fine pores break up the specular lobe without imposing a cloth weave.
     grain = rng.normal(0, 1, x.shape) * wash(1760, 0, 170, 148)
@@ -116,7 +110,7 @@ def complexion(part):
 def eyes(part):
     # Keep the fitted eye sockets and the original UVs. Deepen the limbal
     # rings and dilate the pupils for a traveller sitting in a dark vault.
-    rgba = load("bluegreen_eye")
+    rgba = load(source, "bluegreen_eye")
     v, u = np.mgrid[:1024, :1024]
     tint = np.array(list(bytes.fromhex(part.spec["skin"]["iris"]))) / 255
     for cx, cy in ((722, 719), (300, 307)):
@@ -214,6 +208,8 @@ def portrait(part):
             * exp(-((x / 1.4) ** 2) - ((z - 64.2) / 2.2) ** 2)
             * max(0, min(1, p.z))
         )
+        if shape["age"] and p.z > 0.8:
+            age.profile(p, x, z, shape["age"])
         points.append(figure.face(cm(p)))
     part.surface(points, faces, skin, part.spec["skin"]["face"], bind)
     # The lash roots follow the same lid edge and weights through a blink.
@@ -258,7 +254,12 @@ def strands(part):
     coverage = np.clip((edge - 0.085 - 0.095 * v**3) * 6 + 0.3 * fibres, 0, 1)
     rgba = np.ones((512, 256, 4))
     tint = np.array(list(bytes.fromhex(part.spec["hair"]["tint"]))) / 255
-    rgba[:, :, :3] = shade[:, :, None] * [0.49, 0.60, 0.68] * tint
+    base = (
+        [0.91, 0.94, 1.0]
+        if part.spec["hair"]["style"] == "coil"
+        else [0.49, 0.60, 0.68]
+    )
+    rgba[:, :, :3] = shade[:, :, None] * base * tint
     rgba[:, :, 3] = coverage
     save(part, "Strands", rgba)
     rgba[:, :, 0] = 0.5 + 0.14 * np.gradient(fibres, axis=1)
@@ -651,6 +652,9 @@ def build(part):
     if style == "none":
         return
     hair, locks = strands(part)
+    if style == "coil":
+        coil.build(part, hair, locks, card)
+        return
     if "hood" not in part.spec["layers"]:
         crown(part, hair)
     if style == "swept" and "cap" in part.spec["layers"]:

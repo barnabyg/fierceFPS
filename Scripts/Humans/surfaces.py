@@ -5,6 +5,19 @@ import numpy as np
 from Humans.textures import save_rgb, wrapped_noise
 
 
+indigo = "445983"
+
+
+def garment_dye(part, default):
+    # Each fitted sleeve crosses the outfit and hand meshes.
+    layers = part.spec["layers"]
+    if "dress" in layers:
+        return indigo
+    if "coat" in layers:
+        return "a8563a"
+    return default
+
+
 def finish(part, kind, settings=None, *, label="Brass"):
     """Bake seamless colour, DX tangent normals and roughness per 18 cm swatch."""
     if settings is None:

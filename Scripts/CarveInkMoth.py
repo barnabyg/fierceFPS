@@ -180,47 +180,6 @@ oval(16, 0, 217, 5, 14, 14, "Bronze")
 export("TabletNiche")
 
 
-# Edda wears a scalloped ivory shoulder cape, ink-blue stole and pendant bells.
-def tier(rows, color):
-    count = 40
-    points = []
-    for z, xr, yr, scallop in rows:
-        for i in range(count):
-            a = tau * i / count
-            points.append((4 + xr * cos(a), yr * sin(a), z + scallop * cos(8 * a)))
-    faces = [list(range(count)), list(range(len(points) - count, len(points)))]
-    for k in range(0, len(points) - count, count):
-        for i in range(count):
-            p, q = k + i, k + (i + 1) % count
-            faces.append([p, q, q + count, p + count])
-    solid(points, faces, color, 0, 45)
-
-
-tier([(29, 24, 34, 1.5), (36, 22, 30, 0.5), (49, 13, 17, 0)], "Ivory")
-tier([(29, 24.5, 34.6, 1.5), (31, 24.2, 34.4, 1.5)], "Bronze")
-for side in (-1, 1):
-    y = side * 12
-    # Stole hanging over her forearms onto her knees.
-    prism(
-        25,
-        3,
-        [(y - 4, 34), (y + 4, 34), (y + 4, -8), (y, -13), (y - 4, -8)],
-        "Glaze",
-        0.25,
-    )
-    for i in range(3):
-        box(27, y, -3 + i * 3, 1, 7, 1, "Bronze", 0.1)
-    oval(28, y, -12, 2.8, 3.2, 3.7, "Bronze")
-export("EddaVestment")
-
-# Crown of small bell-shaped bronze cups on a cream padded headband.
-tier([(20, 13.8, 16.3, 0), (25, 13, 16, 0), (28, 12, 15, 0)], "Ivory")
-tier([(20.5, 14.4, 16.6, 0), (22.5, 14.1, 16.7, 0)], "Bronze")
-for i in range(9):
-    a = i * tau / 9
-    oval(4 + 13.5 * cos(a), 16.3 * sin(a), 25.5, 2.2, 2.2, 3.5, "Bronze")
-export("EddaFillet")
-
 # Iron-banded sheave; its axle is local X.
 for j in range(24):
     a, b = tau * j / 24, tau * (j + 1) / 24

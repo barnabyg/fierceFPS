@@ -34,7 +34,7 @@ A hood change affects the hair underneath. A wool or leather edit also affects r
 
 ### Version 1 choices
 
-All fields are explicit. Start with the checked-in values below. Use pairs in anatomical left, right order, distances in centimetres and six-digit RGB strings without a leading hash. These ranges constrain the tools. Inspect the resulting fit in the room, particularly at the extremes.
+See [Edda](edda.md#rebuild-or-adapt-edda) for the optional age control, coiled braid, fillet and work dress. Start with the checked-in values below. Use pairs in anatomical left, right order, distances in centimetres and six-digit RGB strings without a leading hash. These ranges constrain the tools. Inspect the resulting fit in the room, particularly at the extremes.
 
 | Group | Runa’s settings and available changes |
 | --- | --- |

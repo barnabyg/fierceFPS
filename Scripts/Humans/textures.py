@@ -4,6 +4,13 @@ import bpy
 import numpy as np
 
 
+def load(source, name):
+    image = bpy.data.images.load(str(source / (name + ".png")))
+    rgba = np.empty((image.size[1], image.size[0], 4), dtype=np.float32)
+    image.pixels.foreach_get(rgba.ravel())
+    return rgba
+
+
 def wrapped_noise(u, v, seed):
     """Sample repeatable dye pools with interpolation across each tile edge."""
     rng = np.random.default_rng(seed)

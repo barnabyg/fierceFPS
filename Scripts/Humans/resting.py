@@ -3,7 +3,7 @@
 from math import cos, sin, tau
 from mathutils import Matrix, Vector
 from Humans import coat
-from Humans.surfaces import finish
+from Humans.surfaces import finish, garment_dye
 
 
 def elbow(sign):
@@ -63,7 +63,7 @@ def dress(part):
             ],
             [6.1, 6.7, 6.1, 6.35, 5.6, 5.2, 5.6, 4.8, 4.2],
             cloth,
-            "a8563a" if "coat" in part.spec["layers"] else "927866",
+            garment_dye(part, "927866"),
             bone,
             36,
             0.038,
@@ -71,11 +71,22 @@ def dress(part):
         if "coat" in part.spec["layers"]:
             cuff(part, cloth, hide, brass, bone, start, end, sign)
             continue
+        if "dress" in part.spec["layers"]:
+            for t, r in [(0.84, 5.59), (1, 4.97)]:
+                part.tube(
+                    [start.lerp(end, t + u) for u in (-0.014, 0, 0.014)],
+                    [r - 0.3, r + 0.2, r - 0.3],
+                    cloth,
+                    "d1b17b",
+                    bone,
+                    36,
+                    0.023,
+                )
         part.tube(
             [start.lerp(end, t) for t in (0.80, 0.83, 0.88, 0.98, 1.02, 1.04)],
             [5.2, 5.6, 5.1, 4.8, 4.95, 4.3],
             hide,
-            "815138",
+            "604236" if "dress" in part.spec["layers"] else "815138",
             bone,
             36,
             0.018,

@@ -72,8 +72,7 @@ void AVaultGameMode::BuildRegistry()
 	Box({4750, -3350, 360}, {4990, -2630, 415}, Stonework.Iron);
 	Stonework.Light({5120, -3330, 350}, {.82f, .67f, .44f}, 3400, 800);
 	Stonework.Light({5090, -2500, 595}, {1, .71f, .39f}, 3650, 660);
-	auto* Edda = GetWorld()->SpawnActor<AVaultSeatedSpeaker>(FVector(5180, -2370, 360), FRotator(0, -110, 0));
-	Edda->DressBellTender();
+	auto* Edda = GetWorld()->SpawnActor<AVaultEdda>(FVector(5180, -2370, 360), FRotator(0, -110, 0));
 	Edda->Conversation.Speaker = TEXT("Edda");
 	Edda->Conversation.RevisitAfter = TEXT("Edda.Rite");
 	Edda->Conversation.OutcomeGreeting = VaultBelfry::Rite;

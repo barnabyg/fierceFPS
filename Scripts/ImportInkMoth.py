@@ -23,11 +23,7 @@ for name in (
     "MothBody",
     "DiveShadow",
     "WingRattle",
-    "EddaHead",
-    "EddaGown",
     "TabletNiche",
-    "EddaVestment",
-    "EddaFillet",
     "CageSheave",
 ):
     sound = name == "WingRattle"
@@ -42,10 +38,5 @@ for name in (
     asset = u.EditorAssetLibrary.load_asset(task.imported_object_paths[0])
     if not sound:
         for i, slot in enumerate(asset.static_materials):
-            if name in ("EddaHead", "EddaGown"):
-                asset.set_material(
-                    i, u.EditorAssetLibrary.load_asset("/Game/Explorer/Dye")
-                )
-            else:
-                asset.set_material(i, finishes[str(slot.material_slot_name)])
+            asset.set_material(i, finishes[str(slot.material_slot_name)])
     u.EditorAssetLibrary.save_loaded_asset(asset, False)
