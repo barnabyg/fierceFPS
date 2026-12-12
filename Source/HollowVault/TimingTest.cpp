@@ -12,7 +12,8 @@ namespace
 class FGuardTimingRun final : public IAutomationLatentCommand
 {
 public:
-	explicit FGuardTimingRun(FAutomationTestBase& InTest) : Test(InTest)
+	FGuardTimingRun(FAutomationTestBase& InTest, bool bCheckBoundaries)
+	    : Test(InTest), Boundaries(bCheckBoundaries)
 	{
 	}
 	~FGuardTimingRun() override
@@ -46,6 +47,10 @@ public:
 		};
 		const auto Bars = HUD->Resources();
 		const FString Prompt = HUD->CombatPrompt();
+		const double Frame = World->GetDeltaSeconds();
+		const double Window = Shield ? .45 : .30;
+		const double Lead = Boundaries ? Window - (AtExpiry ? 0 : Frame) : .35;
+		const bool Caught = Boundaries ? !AtExpiry : Shield;
 		Next = 0;
 		switch (Stage++)
 		{
@@ -81,30 +86,43 @@ public:
 			               FString(TEXT("Right click at the flash")));
 			Test.TestTrue(TEXT("Practice leaves the stone intact"),
 			              HUD->FocusedFoe() && HUD->FocusedFoe()->Health == 100);
-			// The echo follows the call by 950 ms. Submit input a frame
-			// ahead so the press is processed 350 ms before the returning blow.
-			Next = Now + .60 - World->GetDeltaSeconds();
+			// The echo follows the call by 950 ms. Submit the press one frame before processing.
+			Test.AddInfo(FString::Printf(TEXT("%s at %d Hz, %.3f ms before impact"),
+			                             Shield ? TEXT("Shield") : TEXT("Weapon"), Rate, Lead * 1000));
+			Next = Now + .95 - Lead - Frame;
 			break;
 		case 7:
 			Key(EKeys::RightMouseButton, true);
-			Next = Now + .35;
+			Next = Now + Lead;
 			break;
 		case 8:
 			Test.TestEqual(TEXT("Guard just before contact"), Prompt,
-			               FString(Shield ? TEXT("Blocking") : TEXT("Guard expired")));
+			               FString(Boundaries || Shield ? TEXT("Blocking") : TEXT("Guard expired")));
 			Test.TestEqual(TEXT("Raising guard spends nothing"), Bars.Stamina, 100.f);
 			break;
 		case 9:
 			Key(EKeys::RightMouseButton, false);
 			Test.TestEqual(TEXT("Impact feedback"), Prompt,
-			               FString(Shield ? TEXT("Blocked") : TEXT("Too early")));
-			Test.TestEqual(TEXT("Only the shield prevents damage at 350 ms"), Bars.Health, Health - 20);
-			Test.TestEqual(TEXT("Only success costs stamina"), Bars.Stamina, Shield ? 94.f : 100.f);
+			               FString(Caught ? TEXT("Blocked") : TEXT("Too early")));
+			if (!Caught)
+				Health -= 20;
+			Test.TestEqual(TEXT("Only a miss costs health"), Bars.Health, Health);
+			Test.TestEqual(TEXT("Only success costs stamina"), Bars.Stamina,
+			               Caught ? (Shield ? 94.f : 85.f) : 100.f);
+			if (Boundaries && !AtExpiry)
+			{
+				AtExpiry = true;
+				Next = Now + 2;
+				Stage = 5;
+				break;
+			}
+			AtExpiry = false;
 			if (Shield)
 			{
-				Health = Bars.Health;
 				if (Rate == 120)
 				{
+					if (Boundaries)
+						return true;
 					Stage = 13;
 					Next = Now + .4 - World->GetDeltaSeconds();
 					break;
@@ -243,7 +261,8 @@ private:
 	FAutomationTestBase& Test;
 	const double OriginalStep = FApp::GetFixedDeltaTime();
 	int Stage = 0, Rate = 60, Health = 100;
-	bool Shield = false;
+	const bool Boundaries;
+	bool Shield = false, AtExpiry = false;
 	double Next = 0, PauseEnd = 0;
 };
 } // namespace
@@ -251,7 +270,15 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGuardTimingTest, "HollowVault.Timing",
                                  EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
 bool FGuardTimingTest::RunTest(const FString&)
 {
-	ADD_LATENT_AUTOMATION_COMMAND(FGuardTimingRun(*this));
+	ADD_LATENT_AUTOMATION_COMMAND(FGuardTimingRun(*this, false));
+	return true;
+}
+// Start with full health so the fourth exact-expiry hit still has visible combat feedback.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGuardEdgesTest, "HollowVault.GuardEdges",
+                                 EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
+bool FGuardEdgesTest::RunTest(const FString&)
+{
+	ADD_LATENT_AUTOMATION_COMMAND(FGuardTimingRun(*this, true));
 	return true;
 }
 #endif

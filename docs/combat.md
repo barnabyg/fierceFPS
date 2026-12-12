@@ -34,7 +34,7 @@ Aim the centre dot at the stone. The bar at the top of the screen should read **
 ![Power ready](combat-Power.jpg)
 ![Unblocked return](combat-Wound.jpg)
 
-Run `pwsh -File ./Scripts/Game.ps1 Test -Tests HollowVault.Combat -CaptureCombat` for fresh frames under Saved/Screenshots/WindowsEditor and EchoStone.wav under Saved/BouncedWavFiles. This mode needs graphics and audio. The ordinary automated check runs headless at a fixed simulation rate. It drives player input and reads HUD outcomes, including one health change per action, timed catches, cancellation, stowing, misses, exhaustion and reuse after rest. HollowVault.Timing compares weapon and shield against the same echo at 60 and 120 frames per second. It cannot judge animation or sound.
+Run `pwsh -File ./Scripts/Game.ps1 Test -Tests HollowVault.Combat -CaptureCombat` for fresh frames under Saved/Screenshots/WindowsEditor and EchoStone.wav under Saved/BouncedWavFiles. This mode needs graphics and audio. The ordinary automated check runs headless at a fixed simulation rate. It drives player input and reads HUD outcomes, including one health change per action, timed catches, cancellation, stowing, misses, exhaustion and reuse after rest. `HollowVault.Timing` compares weapon and shield against the same echo at 60 and 120 frames per second. `HollowVault.GuardEdges` checks the last protected frame and exact expiry at both rates, including health and stamina costs. It cannot judge animation or sound.
 
 ## Reuse
 
