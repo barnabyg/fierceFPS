@@ -545,9 +545,10 @@ public:
 			                          : TEXT("Banked enemies stay defeated on returning after retry"),
 			               HUD->Resources().Health, Health);
 			break;
-		case S::SeedGuard: {
+		case S::EarlySeedGuard:
+		case S::BlockSeed: {
 			Next = 0;
-			const bool Early = Step.Value == 300;
+			const bool Early = Step.Action == S::EarlySeedGuard;
 			if (World->TimeSeconds >= Deadline)
 			{
 				Test.AddError(TEXT("No guard result from the approaching seedlight"));
@@ -1321,9 +1322,9 @@ bool FChapelEncounterTest::RunTest(const FString&)
 	    {S::RememberHealth},
 	    {S::Exposed},
 	    {S::Guard, 0, TEXT(""), {}, TEXT("Wisp")},
-	    {S::SeedGuard, 300},
+	    {S::EarlySeedGuard, 300},
 	    {S::Guard},
-	    {S::SeedGuard, 140},
+	    {S::BlockSeed, 140},
 	    {S::Wait, 2.78},
 	    {S::Capture, 0, TEXT("WispLight.png")},
 	    {S::Wait, .20},
