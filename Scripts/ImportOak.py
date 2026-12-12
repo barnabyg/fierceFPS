@@ -1,4 +1,4 @@
-"""Import just the camp door, chapel bar and one-shots, reusing the vault kit."""
+"""Import either the treasury gate or the camp door and chapel bar, reusing the vault kit."""
 
 from pathlib import Path
 import unreal as ue
@@ -13,8 +13,13 @@ def put(obj, **values):
     return obj
 
 
-for name in ("OakFrame", "OakLeaf", "ChapelBar", "OakSwing", "OakLatch"):
-    sound = name in ("OakSwing", "OakLatch")
+assets = (
+    ("SunFrame", "SunLeft", "SunRight", "SunSwing", "SunLatch")
+    if "-TreasuryGate" in ue.SystemLibrary.get_command_line()
+    else ("OakFrame", "OakLeaf", "ChapelBar", "OakSwing", "OakLatch")
+)
+for name in assets:
+    sound = name.endswith(("Swing", "Latch"))
     task = put(
         ue.AssetImportTask(),
         filename=str(root / (name + (".wav" if sound else ".fbx"))),

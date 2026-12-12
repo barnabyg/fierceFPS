@@ -8,6 +8,7 @@ namespace VaultWalk
 enum class EStep
 {
 	X,
+	ForwardToX,
 	JumpAtX,
 	Y,
 	Wait,

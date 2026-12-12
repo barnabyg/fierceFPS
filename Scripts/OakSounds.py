@@ -1,4 +1,4 @@
-"""Synthesize the oak or cottage leaf's one-second swing and separate latch stop."""
+"""Synthesize the oak, treasury or cottage door's one-second swing and separate latch stop."""
 
 import math
 import random
@@ -60,7 +60,32 @@ def cottage(t):
     )
 
 
-if "--cottage" in sys.argv:
+def twin_swing(t):
+    # Heavy matched leaves, with the second bearing pitched a little higher.
+    a = math.tau * t
+    groan = math.sin(72 * a - 15 * math.sin(a)) + 0.53 * math.sin(
+        83 * a - 18 * math.sin(a)
+    )
+    return (
+        0.58 * swing(t)
+        + math.sin(t * math.pi) ** 2 * groan
+        + 0.63 * tap(t - 0.111, 284, 0.09)
+    )
+
+
+def twin_stop(t):
+    return (
+        latch(t)
+        + 1.13 * tap(t - 0.16, 89, 0.126)
+        + 0.63 * tap(t - 0.174, 496, 0.193)
+        + 0.29 * tap(t - 0.22, 933, 0.14)
+    )
+
+
+if "--treasury" in sys.argv:
+    render("SunSwing", 1, twin_swing)
+    render("SunLatch", 1.25, twin_stop)
+elif "--cottage" in sys.argv:
     render("CottageSwing", 1, cottage, 14800)
     render(
         "CottageLatch",

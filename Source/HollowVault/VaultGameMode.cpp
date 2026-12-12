@@ -120,10 +120,12 @@ void AVaultGameMode::InitGame(const FString& MapName, const FString& Options, FS
 		     {TEXT("CombatRoom"), TEXT("ResourceRoom"), TEXT("ChapelRoom"), TEXT("HoundRoom"),
 		      TEXT("SampleBook"), TEXT("OpenVault"), TEXT("FrostKeeper")})
 			Focused |= FParse::Param(FCommandLine::Get(), Flag);
-		BuildAntechamber(!Focused);
+		const bool bConnected = !FParse::Param(FCommandLine::Get(), TEXT("OpenVault"));
+		BuildAntechamber(bConnected);
+		if (bConnected)
+			BuildHollowmere();
 		if (!Focused)
 		{
-			BuildHollowmere();
 			Start = GetWorld()->SpawnActor<APlayerStart>(FVector(-4000, 0, 400), FRotator::ZeroRotator);
 			return;
 		}

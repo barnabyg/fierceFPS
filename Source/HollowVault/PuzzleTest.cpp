@@ -312,14 +312,16 @@ public:
 		switch (Step.Action)
 		{
 		case S::X:
+		case S::ForwardToX:
 		case S::JumpAtX:
 		case S::Y: {
 			const bool Forward = Step.Action != S::Y;
 			const double Distance = Step.Value - (Forward ? Eye.X : Eye.Y);
 			if (!Moving.IsValid())
 			{
-				Moving =
-				    Forward ? (Distance > 0 ? EKeys::W : EKeys::S) : (Distance > 0 ? EKeys::D : EKeys::A);
+				// Going through the treasury turns us west on the village road. Hold W across the transition.
+				Moving = Forward ? (Distance > 0 || Step.Action == S::ForwardToX ? EKeys::W : EKeys::S)
+				                 : (Distance > 0 ? EKeys::D : EKeys::A);
 				Deadline = World->TimeSeconds + 20;
 				Key(Moving, true);
 			}
