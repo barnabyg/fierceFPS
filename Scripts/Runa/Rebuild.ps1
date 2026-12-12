@@ -5,7 +5,7 @@ $root = (Resolve-Path "$PSScriptRoot/../..").Path
 $ue = & "$PSScriptRoot/../Get-UnrealRoot.ps1"
 $stage = "$root/Saved/Runa-$([guid]::NewGuid())"
 $logs = "$stage/Saved"
-$parts = if ($Part -eq 'All') { 'Outfit', 'Head', 'Hands' } else { $Part }
+$parts = 'Outfit', 'Head', 'Hands' | Where-Object { $Part -eq 'All' -or $Part -eq $_ }
 New-Item -ItemType Directory -Path $logs, "$stage/Content/Runa/Outfit" | Out-Null
 '{"FileVersion":3,"EngineAssociation":"5.9"}' | Set-Content "$stage/Art.uproject"
 . "$PSScriptRoot/../Checks.ps1"
