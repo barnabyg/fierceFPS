@@ -1,5 +1,6 @@
 #include "VaultCharacter.h"
 #include "VaultInventory.h"
+#include "VaultSpeaker.h"
 #include "Camera/CameraTypes.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -30,11 +31,56 @@ void AVaultCharacter::CreateHands()
 	Reach->SetStaticMesh(OpenGlove);
 }
 
+bool AVaultCharacter::FrameRuna(FMinimalViewInfo& View)
+{
+	const auto* Runa = Cast<AVaultRuna>(Dialogue->ActiveSpeaker());
+	if (!Runa)
+		return false;
+
+	constexpr double Duration = .38;
+	const double Now = GetWorld()->GetTimeSeconds();
+	if (PortraitStart < 0)
+	{
+		// Choose once per visit. The camera must see both the eyes and the injured arm.
+		const FTransform& Seat = Runa->GetActorTransform();
+		FCollisionQueryParams Query(SCENE_QUERY_STAT(RunaPortrait), false, this);
+		Query.AddIgnoredActor(Runa);
+		auto Blocked = [&](FVector Start, FVector End) {
+			return GetWorld()->SweepTestByChannel(Start, End, FQuat::Identity, ECC_Visibility,
+			                                      FCollisionShape::MakeSphere(12), Query);
+		};
+		FVector Lens = View.Location;
+		for (double Side : {0., -43., 43.})
+		{
+			const FVector Candidate = Seat.TransformPosition({128, Side, 133});
+			if (!Blocked(Candidate, Seat.TransformPosition({20, 0, 112})) &&
+			    !Blocked(Candidate, Seat.TransformPosition({25, 4, 71})))
+			{
+				Lens = Candidate;
+				break;
+			}
+		}
+		FRotator Aim = (Seat.TransformPosition({21, 0, 93}) - Lens).Rotation();
+		Aim.Yaw -= 16;
+		Portrait = FTransform(Aim, Lens);
+		// Cut straight to the clear angle if a blend would pass through a prop or the hood.
+		Query.ClearIgnoredSourceObjects();
+		Query.AddIgnoredActor(this);
+		PortraitStart = Now - (Blocked(View.Location, Lens) ? Duration : 0.);
+	}
+	const float Blend = FMath::SmoothStep(0., Duration, Now - PortraitStart);
+	View.Location = FMath::Lerp(View.Location, Portrait.GetLocation(), Blend);
+	View.Rotation = FQuat::Slerp(View.Rotation.Quaternion(), Portrait.GetRotation(), Blend).Rotator();
+	View.FOV = FMath::Lerp(View.FOV, 57.f, Blend);
+	return true;
+}
+
 void AVaultCharacter::CalcCamera(float Delta, FMinimalViewInfo& View)
 {
 	Super::CalcCamera(Delta, View);
 	const float Draw = Inventory->DrawAmount();
-	const bool Visible = !IsDefeated() && Draw > 0 && Inventory->HeldModel();
+	const bool InPortrait = FrameRuna(View);
+	const bool Visible = !InPortrait && !IsDefeated() && Draw > 0 && Inventory->HeldModel();
 	Grip->SetVisibility(Visible, true);
 	Reach->SetVisibility(Visible);
 	const bool Shield = Visible && Inventory->OffHandModel();

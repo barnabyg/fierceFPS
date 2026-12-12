@@ -167,6 +167,11 @@ private:
 	UPROPERTY()
 	TObjectPtr<class UVaultInventory> Inventory;
 	IVaultMenu* ActiveMenu = nullptr;
+	UPROPERTY()
+	TObjectPtr<class UVaultDialogue> Dialogue;
+	double PortraitStart = -1;
+	FTransform Portrait;
+	bool FrameRuna(FMinimalViewInfo& View);
 	void CreateHands();
 	void ToggleDraw();
 	UPROPERTY()

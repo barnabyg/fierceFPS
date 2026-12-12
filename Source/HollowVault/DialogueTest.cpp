@@ -1,5 +1,6 @@
 #if WITH_DEV_AUTOMATION_TESTS
 #include "VaultHUD.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
@@ -7,25 +8,54 @@
 #include "Misc/AutomationTest.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "Misc/Paths.h"
 #include "UnrealClient.h"
 
 namespace
 {
+struct FVisitView
+{
+	FVector Eye;
+	FRotator Look;
+	float FOV;
+	FVector Body;
+
+	bool Matches(const FVisitView& Other) const
+	{
+		return Eye.Equals(Other.Eye, .1) && Look.Equals(Other.Look, .1) &&
+		       FMath::IsNearlyEqual(FOV, Other.FOV, .1f) && Body.Equals(Other.Body, .1);
+	}
+};
+
 class FVisitCamp final : public IAutomationLatentCommand
 {
 public:
 	FVisitCamp(FAutomationTestBase& InTest, bool InCamp) : Test(InTest), bCamp(InCamp), Stage(InCamp ? -3 : 0)
 	{
+		bRecord = bCamp && FParse::Param(FCommandLine::Get(), TEXT("CaptureRunaMotion"));
 	}
 	bool Update() override
 	{
 		auto* World = GEngine->GetCurrentPlayWorld();
 		auto* Player = World ? World->GetFirstPlayerController() : nullptr;
 		auto* HUD = Player ? Cast<AVaultHUD>(Player->GetHUD()) : nullptr;
-		if (!HUD)
+		if (!HUD || !Player->GetPawn() || !Player->PlayerCameraManager)
 		{
 			Test.AddError(TEXT("Missing playable HUD"));
 			return true;
+		}
+		// Save every other fixed 60 Hz game frame, including the waits between inputs.
+		if (bRecord)
+		{
+			if (Stage == 1)
+			{
+				const float Alpha = FMath::SmoothStep(0., .6, World->GetTimeSeconds() - Next + .75);
+				Player->SetControlRotation(FMath::Lerp(FRotator::ZeroRotator, TowardsRuna, Alpha));
+			}
+			if (Ticks++ % 2 == 0)
+				FScreenshotRequest::RequestScreenshot(
+				    FPaths::ScreenShotDir() / FString::Printf(TEXT("RunaMotion/Runa%04d.png"), Ticks / 2),
+				    false, false);
 		}
 		if (World->GetTimeSeconds() < Next)
 			return false;
@@ -38,6 +68,8 @@ public:
 		FVector Eye;
 		FRotator Look;
 		Player->GetPlayerViewPoint(Eye, Look);
+		const FVisitView View{Eye, Look, Player->PlayerCameraManager->GetFOVAngle(),
+		                      Player->GetPawn()->GetActorLocation()};
 		auto Capture = [&](const TCHAR* Name) {
 			if (FParse::Param(FCommandLine::Get(), TEXT("CaptureDialogue")))
 			{
@@ -46,6 +78,12 @@ public:
 			}
 		};
 		const auto Page = HUD->MenuPage();
+		auto CheckExit = [&]() {
+			Test.TestTrue(TEXT("Dismissal restores the view and player position"), View.Matches(Before));
+			Test.TestTrue(TEXT("Dismissal restores talk and controls"),
+			              Page.Title.IsEmpty() && HUD->InteractionPrompt() == TEXT("[E] Talk to Runa") &&
+			                  !Player->IsLookInputIgnored() && !Player->IsMoveInputIgnored());
+		};
 		auto Turn = [&]() {
 			Player->InputKey(FInputKeyEventArgs(nullptr, INPUTDEVICEID_NONE, EKeys::MouseX, 60.f,
 			                                    World->DeltaTimeSeconds, 1, FPlatformTime::Cycles64()));
@@ -66,37 +104,50 @@ public:
 			Key(EKeys::A, false);
 			break;
 		case 0:
-			Player->SetControlRotation(bCamp ? (FVector(795, -345, 94) - Eye).Rotation()
-			                                 : FRotator(-23, 0, 0));
+			TowardsRuna = bCamp ? (FVector(795, -345, 94) - Eye).Rotation() : FRotator(-23, 0, 0);
+			if (!bRecord)
+				Player->SetControlRotation(TowardsRuna);
 			Next += .6;
 			break;
 		case 1:
 			Test.TestEqual(TEXT("Camp speaker offers conversation"), HUD->InteractionPrompt(),
 			               FString(TEXT("[E] Talk to Runa")));
-			Heading = Look;
+			Before = View;
 			Capture(bCamp ? TEXT("CampExplorer.png") : TEXT("Explorer.png"));
+			if (bRecord)
+				Next += 6;
 			break;
 		case 2:
 			Tap(EKeys::E);
+			Next += .5;
 			break;
 		case 3:
+			Test.TestTrue(TEXT("Opening view moves in for a close conversation"),
+			              FVector::Dist(Eye, Before.Eye) > 25 && View.FOV < Before.FOV);
+			Test.TestTrue(TEXT("Player stays put"), View.Body.Equals(Before.Body, .1));
+			Reading = View;
 			Test.TestEqual(TEXT("Speaker named"), Page.Title, FString(TEXT("Runa")));
 			Test.TestTrue(TEXT("Offers a question"), Page.Rows.Contains(TEXT("How do I open the passage?")));
 			Capture(bCamp ? TEXT("CampDialogue.png") : TEXT("Dialogue.png"));
+			if (bRecord)
+				Next += 7;
 			break;
 		case 4:
-			if (bCamp)
+			if (bCamp && !bRecord)
 			{
 				Tap(EKeys::Escape);
-				Stage = 19;
+				Stage = 25;
 				break;
 			}
 			Tap(EKeys::E);
+			if (bRecord)
+				Next += 3;
 			break;
 		case 5:
 			Test.TestTrue(TEXT("Clue points to mural"), Page.Body.Contains(TEXT("mural")));
 			Test.TestTrue(TEXT("Leave is always offered"), Page.Rows.Contains(TEXT("Leave")));
-			Player->GetPlayerViewPoint(Origin, Heading);
+			Test.TestTrue(TEXT("Mural clue keeps the opening view"), View.Matches(Reading));
+			Capture(TEXT("MuralReply.png"));
 			Key(EKeys::W, true);
 			Tap(EKeys::SpaceBar);
 			Tap(EKeys::Tab);
@@ -104,105 +155,165 @@ public:
 			break;
 		case 6:
 			Key(EKeys::W, false);
-			Test.TestTrue(TEXT("Movement and look stay still"),
-			              Eye.Equals(Origin, 1.) && Look.Equals(Heading, .1));
+			Test.TestTrue(TEXT("Movement and look stay still"), View.Matches(Reading));
 			Test.TestTrue(TEXT("Inventory did not replace the clue"), Page.Body.Contains(TEXT("mural")));
 			Test.TestTrue(TEXT("World prompt hidden"), HUD->InteractionPrompt().IsEmpty());
 			Tap(EKeys::Escape);
 			break;
 		case 7:
-			Test.TestTrue(TEXT("Interrupt restores talk"),
-			              Page.Title.IsEmpty() && HUD->InteractionPrompt().Contains(TEXT("Runa")));
+			CheckExit();
+			if (bRecord)
+			{
+				Key(EKeys::S, true);
+				Next += .8;
+				Stage = 35;
+				break;
+			}
 			Tap(EKeys::E);
 			break;
 		case 8:
+			Test.TestTrue(TEXT("Early Escape interrupts an opening conversation"),
+			              Page.Title == TEXT("Runa") && !View.Matches(Reading) && !View.Matches(Before));
+			Tap(EKeys::Escape);
+			break;
+		case 9:
+			CheckExit();
+			Tap(EKeys::E);
+			Next += .5;
+			break;
+		case 10:
+			Test.TestTrue(TEXT("Reopening settles without drift"), View.Matches(Reading));
 			Test.TestTrue(TEXT("Repeat starts with both questions"),
 			              Page.Rows.Contains(TEXT("Why risk coming here?")) && Page.Selected == 0);
 			Tap(EKeys::Down);
 			break;
-		case 9:
+		case 11:
 			Test.TestEqual(TEXT("Second response selected"), Page.Selected, 1);
 			Tap(EKeys::Enter);
+			Capture(TEXT("RelicReply.png"));
 			break;
-		case 10:
+		case 12:
+			Test.TestTrue(TEXT("Relic answer keeps the opening view"), View.Matches(Reading));
 			Test.TestTrue(TEXT("Different answer explains the relic"), Page.Body.Contains(TEXT("relic")));
 			Tap(EKeys::E);
 			break;
-		case 11:
+		case 13:
+			Test.TestTrue(TEXT("Return keeps the opening view"), View.Matches(Reading));
 			Test.TestTrue(TEXT("Return link restores questions"),
 			              Page.Rows.Contains(TEXT("How do I open the passage?")));
 			Tap(EKeys::E);
 			break;
-		case 12:
+		case 14:
 			Test.TestTrue(TEXT("Can recover the clue"), Page.Body.Contains(TEXT("mural")));
 			Tap(EKeys::Down);
 			break;
-		case 13:
-			Tap(EKeys::E);
-			break;
-		case 14:
-			Test.TestTrue(TEXT("Leave ends dialogue"), Page.Title.IsEmpty());
-			Turn();
-			Key(EKeys::W, true);
-			break;
 		case 15:
-			Key(EKeys::W, false);
-			Test.TestTrue(TEXT("Walk and mouse restored"),
-			              FVector::Dist(Eye, Origin) > 5 && !Look.Equals(Heading, .1));
-			Player->SetControlRotation((FVector(0, 150, 102) - Eye).Rotation());
+			Tap(EKeys::E);
 			break;
 		case 16:
-			Test.TestTrue(TEXT("Second speaker offers talk"), HUD->InteractionPrompt().Contains(TEXT("Tor")));
-			Tap(EKeys::E);
+			CheckExit();
+			Key(EKeys::W, true);
+			Next = World->GetTimeSeconds() + .10;
 			break;
 		case 17:
-			Test.TestEqual(TEXT("Different speaker"), Page.Title, FString(TEXT("Tor")));
+			Test.TestTrue(TEXT("Can talk while walking up to Runa"),
+			              HUD->InteractionPrompt().Contains(TEXT("Runa")) &&
+			                  FVector::Dist(Eye, Before.Eye) > 5);
+			Before = View;
 			Tap(EKeys::E);
 			break;
 		case 18:
+			Test.TestTrue(TEXT("Opening stops forward momentum"),
+			              View.Body.Equals(Before.Body, .1) && Page.Title == TEXT("Runa"));
+			Key(EKeys::W, false);
+			Tap(EKeys::Escape);
+			break;
+		case 19:
+			CheckExit();
+			Turn();
+			Key(EKeys::W, true);
+			break;
+		case 20:
+			Key(EKeys::W, false);
+			Test.TestTrue(TEXT("Walk and mouse restored"),
+			              FVector::Dist(Eye, Before.Eye) > 5 && !Look.Equals(Before.Look, .1));
+			Player->SetControlRotation((FVector(0, 150, 102) - Eye).Rotation());
+			Next += .4;
+			break;
+		case 21:
+			Before = View;
+			Capture(TEXT("Tor.png"));
+			break;
+		case 22:
+			Test.TestTrue(TEXT("Second speaker offers talk"), HUD->InteractionPrompt().Contains(TEXT("Tor")));
+			Tap(EKeys::E);
+			break;
+		case 23:
+			Test.TestTrue(TEXT("Tor retains normal first-person framing"), View.Matches(Before));
+			Test.TestEqual(TEXT("Different speaker"), Page.Title, FString(TEXT("Tor")));
+			Tap(EKeys::E);
+			break;
+		case 24:
 			Test.TestTrue(TEXT("Different conversation"), Page.Body.Contains(TEXT("ferry")));
 			Tap(EKeys::Escape);
 			return true;
 		// Approach from the far side of the fire.
-		case 19:
-			Test.TestTrue(TEXT("Dismissing Runa restores her prompt"),
-			              Page.Title.IsEmpty() && HUD->InteractionPrompt().Contains(TEXT("Runa")));
+		case 25:
+			CheckExit();
 			Player->SetControlRotation({0, 0, 0});
 			Key(EKeys::D, true);
 			Next += .4;
 			break;
-		case 20:
+		case 26:
 			Key(EKeys::D, false);
 			Key(EKeys::W, true);
 			Next += .53;
 			break;
-		case 21:
+		case 27:
 			Key(EKeys::W, false);
 			Key(EKeys::A, true);
 			Next += .26;
 			break;
-		case 22:
+		case 28:
 			Key(EKeys::A, false);
 			break;
-		case 23:
+		case 29:
 			Test.TestFalse(TEXT("Looking past Runa clears her prompt"),
 			               HUD->InteractionPrompt().Contains(TEXT("Runa")));
 			Player->SetControlRotation((FVector(795, -345, 113) - Eye).Rotation());
 			Next += .6;
 			break;
-		case 24:
+		case 30:
 			Test.TestTrue(TEXT("Second approach views Runa from the side"),
-			              FMath::Abs((Look - Heading).GetNormalized().Yaw) > 30);
+			              FMath::Abs((Look - Before.Look).GetNormalized().Yaw) > 30);
 			Test.TestEqual(TEXT("Oblique approach offers conversation"), HUD->InteractionPrompt(),
 			               FString(TEXT("[E] Talk to Runa")));
 			Capture(TEXT("CampOblique.png"));
+			Before = View;
 			break;
-		case 25:
+		case 31:
 			Tap(EKeys::E);
+			Next += .5;
 			break;
-		case 26:
+		case 32:
+			Test.TestTrue(TEXT("Angled approach frames Runa without moving the player"),
+			              View.FOV < Before.FOV && View.Body.Equals(Before.Body, .1));
+			Capture(TEXT("CampObliqueDialogue.png"));
 			Test.TestEqual(TEXT("Oblique approach starts fresh"), Page.Title, FString(TEXT("Runa")));
+			break;
+		case 33:
 			Tap(EKeys::Escape);
+			break;
+		case 34:
+			CheckExit();
+			return true;
+		case 35:
+			Key(EKeys::S, false);
+			Test.TestTrue(TEXT("Walking away clears talk"),
+			              HUD->InteractionPrompt().IsEmpty() && FVector::Dist(Eye, Before.Eye) > 50);
+			break;
+		case 36:
+			Test.AddInfo(FString::Printf(TEXT("Recorded %d frames at 30 fps"), (Ticks + 1) / 2));
 			return true;
 		}
 		return false;
@@ -210,9 +321,12 @@ public:
 
 private:
 	FAutomationTestBase& Test;
-	FVector Origin = FVector::ZeroVector;
-	FRotator Heading = FRotator::ZeroRotator;
+	FVisitView Before{};
+	FVisitView Reading{};
 	bool bCamp;
+	bool bRecord;
+	FRotator TowardsRuna = FRotator::ZeroRotator;
+	int Ticks = 0;
 	int Stage;
 	double Next = 0;
 };

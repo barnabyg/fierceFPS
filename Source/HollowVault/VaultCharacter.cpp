@@ -11,7 +11,7 @@
 
 AVaultCharacter::AVaultCharacter()
 {
-	CreateDefaultSubobject<UVaultDialogue>(TEXT("Dialogue"));
+	Dialogue = CreateDefaultSubobject<UVaultDialogue>(TEXT("Dialogue"));
 	CreateHands();
 	CreateSounds();
 	Inventory = CreateDefaultSubobject<UVaultInventory>(TEXT("Inventory"));
@@ -201,6 +201,7 @@ void AVaultCharacter::CloseMenu()
 	if (!HasMenu())
 		return;
 	ActiveMenu = nullptr;
+	PortraitStart = -1;
 	if (auto* OwnerController = GetController())
 	{
 		OwnerController->SetIgnoreMoveInput(false);
@@ -344,6 +345,11 @@ void AVaultCharacter::Interact()
 	{
 		auto* Target = IVaultInteraction::Focus(*Player);
 		if (Target && Target->Offer().bAvailable)
+		{
 			Target->Use(*this);
+			// Blocking input alone lets a walking player coast past the point of interaction.
+			if (Cast<AVaultRuna>(Dialogue->ActiveSpeaker()) && GetCharacterMovement()->IsMovingOnGround())
+				GetCharacterMovement()->StopMovementImmediately();
+		}
 	}
 }

@@ -1,5 +1,8 @@
 # Talking to the explorer
 
+See [Runa’s conversation view](runa-camera.md) for the close-up, early
+cancellation, oblique approach and continuous capture instructions.
+
 Use the [Windows and Unreal prerequisites](../README.md). The meshes and material
 are checked in. From the repository root, launch the two-speaker test room with
 
