@@ -104,7 +104,7 @@ try {
         Inventory    = @{ Fixture = '-SampleBook'; Capture = if ($CaptureInventory) { '-CaptureInventory' } }
         Dialogue     = @{ Fixture = '-DialogueRoom'; Capture = if ($CaptureDialogue) { '-CaptureDialogue' } }
         Explorer     = @{ Capture = if ($CaptureDialogue) { '-CaptureDialogue' } }
-        Camp         = @{ Capture = if ($CaptureCamp) { '-CaptureCamp' } }
+        Camp         = @{ Capture = if ($CaptureCamp) { '-CaptureCamp' } elseif ($CaptureDialogue) { '-ReviewViews' } }
         Treasury     = @{ Fixture = '-TreasuryRoom'; Capture = if ($CaptureTreasury) { '-CaptureTreasury' } }
     }
     function Test-Game($exe, $prefix, $scenario, $packaged) {

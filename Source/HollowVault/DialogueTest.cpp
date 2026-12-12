@@ -35,14 +35,17 @@ public:
 			Key(Button, true);
 			Key(Button, false);
 		};
-		auto Capture = [](const TCHAR* Name) {
-			if (FParse::Param(FCommandLine::Get(), TEXT("CaptureDialogue")))
-				FScreenshotRequest::RequestScreenshot(Name, false, false);
-		};
-		const auto Page = HUD->MenuPage();
 		FVector Eye;
 		FRotator Look;
 		Player->GetPlayerViewPoint(Eye, Look);
+		auto Capture = [&](const TCHAR* Name) {
+			if (FParse::Param(FCommandLine::Get(), TEXT("CaptureDialogue")))
+			{
+				Test.AddInfo(FString::Printf(TEXT("%s %s %s"), Name, *Eye.ToString(), *Look.ToString()));
+				FScreenshotRequest::RequestScreenshot(Name, false, false);
+			}
+		};
+		const auto Page = HUD->MenuPage();
 		auto Turn = [&]() {
 			Player->InputKey(FInputKeyEventArgs(nullptr, INPUTDEVICEID_NONE, EKeys::MouseX, 60.f,
 			                                    World->DeltaTimeSeconds, 1, FPlatformTime::Cycles64()));
@@ -70,6 +73,7 @@ public:
 		case 1:
 			Test.TestEqual(TEXT("Camp speaker offers conversation"), HUD->InteractionPrompt(),
 			               FString(TEXT("[E] Talk to Runa")));
+			Heading = Look;
 			Capture(bCamp ? TEXT("CampExplorer.png") : TEXT("Explorer.png"));
 			break;
 		case 2:
@@ -84,7 +88,8 @@ public:
 			if (bCamp)
 			{
 				Tap(EKeys::Escape);
-				return true;
+				Stage = 19;
+				break;
 			}
 			Tap(EKeys::E);
 			break;
@@ -154,8 +159,49 @@ public:
 			Test.TestEqual(TEXT("Different speaker"), Page.Title, FString(TEXT("Tor")));
 			Tap(EKeys::E);
 			break;
-		default:
+		case 18:
 			Test.TestTrue(TEXT("Different conversation"), Page.Body.Contains(TEXT("ferry")));
+			Tap(EKeys::Escape);
+			return true;
+		// Approach from the far side of the fire.
+		case 19:
+			Test.TestTrue(TEXT("Dismissing Runa restores her prompt"),
+			              Page.Title.IsEmpty() && HUD->InteractionPrompt().Contains(TEXT("Runa")));
+			Player->SetControlRotation({0, 0, 0});
+			Key(EKeys::D, true);
+			Next += .4;
+			break;
+		case 20:
+			Key(EKeys::D, false);
+			Key(EKeys::W, true);
+			Next += .53;
+			break;
+		case 21:
+			Key(EKeys::W, false);
+			Key(EKeys::A, true);
+			Next += .26;
+			break;
+		case 22:
+			Key(EKeys::A, false);
+			break;
+		case 23:
+			Test.TestFalse(TEXT("Looking past Runa clears her prompt"),
+			               HUD->InteractionPrompt().Contains(TEXT("Runa")));
+			Player->SetControlRotation((FVector(795, -345, 113) - Eye).Rotation());
+			Next += .6;
+			break;
+		case 24:
+			Test.TestTrue(TEXT("Second approach views Runa from the side"),
+			              FMath::Abs((Look - Heading).GetNormalized().Yaw) > 30);
+			Test.TestEqual(TEXT("Oblique approach offers conversation"), HUD->InteractionPrompt(),
+			               FString(TEXT("[E] Talk to Runa")));
+			Capture(TEXT("CampOblique.png"));
+			break;
+		case 25:
+			Tap(EKeys::E);
+			break;
+		case 26:
+			Test.TestEqual(TEXT("Oblique approach starts fresh"), Page.Title, FString(TEXT("Runa")));
 			Tap(EKeys::Escape);
 			return true;
 		}

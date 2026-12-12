@@ -43,37 +43,49 @@ struct FVaultConversation
 	FName OutcomeGreeting = NAME_None;
 };
 
+class AVaultSpeaker;
+
 UCLASS()
 class UVaultDialogue : public UActorComponent, public IVaultMenu
 {
 	GENERATED_BODY()
 public:
-	void BeginConversation(const FVaultConversation& Script);
+	void BeginConversation(AVaultSpeaker& Speaker);
+	AVaultSpeaker* ActiveSpeaker() const;
 	FVaultPage Page() const override;
 	void Select(int32 Delta) override;
 	void Confirm() override;
 	void Cancel() override;
 
 private:
+	TWeakObjectPtr<AVaultSpeaker> Participant;
 	FVaultConversation Conversation;
 	FName Current;
 	int32 Selected = 0;
 };
 
-UCLASS(Blueprintable)
+UCLASS(Abstract, Blueprintable)
 class AVaultSpeaker : public AActor, public IVaultInteraction
 {
 	GENERATED_BODY()
 public:
 	AVaultSpeaker();
-	void SetUpMara();
-	void DressBellTender();
-	void DressFerryman();
-	void Tick(float DeltaSeconds) override;
 	FVaultOffer Offer() const override;
 	void Use(APawn& User) override;
 	UPROPERTY(EditAnywhere, Category = "Conversation")
 	FVaultConversation Conversation;
+};
+
+UCLASS()
+class AVaultSeatedSpeaker : public AVaultSpeaker
+{
+	GENERATED_BODY()
+public:
+	AVaultSeatedSpeaker();
+	void SetUpMara();
+	void DressBellTender();
+	void DressFerryman();
+	void Tick(float DeltaSeconds) override;
 
 private:
 	UPROPERTY()
@@ -84,4 +96,12 @@ private:
 	TObjectPtr<class UStaticMeshComponent> MantleMesh;
 	UPROPERTY()
 	TObjectPtr<UStaticMeshComponent> HeadMesh;
+};
+
+UCLASS()
+class AVaultRuna : public AVaultSeatedSpeaker
+{
+	GENERATED_BODY()
+public:
+	AVaultRuna();
 };
