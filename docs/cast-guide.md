@@ -1,5 +1,7 @@
 # Reviewing the cast in play
 
+[Compare the finished Windows cast](cast-review.md) with these baselines, including the [shared finishes](cast-review.md#shared-surfaces) and [packaged frame times](cast-review.md#frame-times).
+
 The [approved Runa walk](runa-review.md) sets the standard. See [Mara and Runa](mara-rebuild.md) for the finished clerk and a step-by-step rebuild. Start at playing distance and leave the controls, prompts and room lights on. The other ten subjects below show the **starting game**, including its shortcomings. Compare new art in the same place before judging a closer camera.
 
 ## Three things to look for
