@@ -108,6 +108,9 @@ public:
 
 private:
 	void Dress();
+	float Attention = 0;
+	FRotator Gaze = FRotator::ZeroRotator;
+	FRotator Turn = FRotator::ZeroRotator;
 	UPROPERTY()
 	TObjectPtr<class UPoseableMeshComponent> BodyPose;
 };

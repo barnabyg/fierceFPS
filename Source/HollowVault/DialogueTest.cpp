@@ -129,10 +129,13 @@ public:
 			Test.TestEqual(TEXT("Speaker named"), Page.Title, FString(TEXT("Runa")));
 			Test.TestTrue(TEXT("Offers a question"), Page.Rows.Contains(TEXT("How do I open the passage?")));
 			Capture(bCamp ? TEXT("CampDialogue.png") : TEXT("Dialogue.png"));
-			if (bRecord)
+			if (bRecord || !bCamp)
 				Next += 7;
 			break;
 		case 4:
+			Test.TestTrue(TEXT("Reading keeps the greeting, choices and settled view"),
+			              Page.Title == TEXT("Runa") && Page.Selected == 0 &&
+			                  Page.Rows.Contains(TEXT("Why risk coming here?")) && View.Matches(Reading));
 			if (bCamp && !bRecord)
 			{
 				Tap(EKeys::Escape);
