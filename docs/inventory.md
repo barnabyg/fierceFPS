@@ -58,7 +58,7 @@ In a fresh game buy the tonic before entering the barrow. Take the free dose and
 
 Backtrack to the cistern. Take both pickups and equip the dagger. Talk to Mara at the [Tollhouse](tollhouse.md) before reading the tally. She should direct you to the board. Return to Halvar and sell the fitting and one dose. Expect 11 marks. Descend again, read the tally and ask Mara about the twelve fares.
 
-Let the keeper defeat you and press **Enter**. Expect Sunbrand equipped, two doses and 2 marks. Both pickups should be by the bell again. Mara should direct you to the board again. Check that Halvar’s tonic is sold out and the offer for the fitting shows zero in stock. Repeat the sales, reading and defeat. The second retry should restore exactly the same inventory, world, dialogue and stock as the first. The controller scenario `HollowVault.TradeRetry` follows this route.
+Let the keeper defeat you and press **Enter**. Expect Sunbrand equipped, two doses and 2 marks. Both pickups should be by the bell again. Take the fitting and dagger, equip the dagger and revisit Mara. She should direct you to the board again. Return to Halvar. Check that the tonic is sold out under **Buy**, then select the fitting under **Sell** and check for zero in stock. Repeat the sales, reading and defeat. The second retry should restore exactly the same inventory, world, dialogue and stock as the first. The controller scenario `HollowVault.TradeRetry` follows this route.
 
 ## Level increases
 
