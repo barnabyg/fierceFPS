@@ -80,7 +80,8 @@ AVaultPuzzle::AVaultPuzzle()
 	PrimaryActorTick.bStartWithTickEnabled = false;
 	auto* Mural = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Mural"));
 	SetRootComponent(Mural);
-	Mural->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	// The fixed guides and sill are carved into the mural mesh.
+	Mural->SetCollisionProfileName(TEXT("BlockAllDynamic"));
 	Dust = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("Dust"));
 	Dust->SetupAttachment(Mural);
 	Dust->SetMobility(EComponentMobility::Movable);

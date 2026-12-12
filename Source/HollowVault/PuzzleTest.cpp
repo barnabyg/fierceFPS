@@ -76,19 +76,26 @@ const FStep Approach[] = {
     {S::X, 2850},
     {S::Prompt, 0, TEXT("Sealed - match the stones to the mural")},
     {S::Use},
+    {S::Use},
     {S::Blocked},
+    {S::Prompt, 0, TEXT("Sealed - match the stones to the mural")},
     {S::X, 2730},
     {S::Y, 270},
     {S::X, 2270},
     {S::Y, 150},
     {S::Prompt, 0, TEXT("[E] Turn stone - Sun")},
     {S::Capture, 0, TEXT("TurningStone.png")},
-    {S::Y, 270},
-    {S::X, 2470},
+    {S::Y, 295, TEXT(""), {}, TEXT("Seal")},
+    {S::X, 2340},
+    {S::WatchSeal},
+    {S::Wait, .65},
+    {S::Capture, 0, TEXT("StoneSeal.png")},
     {S::AimRight},
     {S::Use},
+    {S::Use},
     {S::WatchSeal},
-    {S::Wait, .56},
+    {S::Wait, .6},
+    {S::SealGap},
     {S::Capture, 0, TEXT("Lifting.png")},
     {S::Wait, .4},
     {S::Capture, 0, TEXT("Dust.png")},
@@ -684,8 +691,18 @@ public:
 			break;
 		}
 		case S::AimRight:
-			Player->SetControlRotation((FVector(2430, 150, 148) - Eye).Rotation());
+			Player->SetControlRotation((FVector(2385, 150, 148) - Eye).Rotation());
 			break;
+		case S::SealGap: {
+			// From the player's eye the floor beyond comes into view before the lintel.
+			const FCollisionQueryParams Query(SCENE_QUERY_STAT(SealGap), false, Player->GetPawn());
+			Test.TestFalse(TEXT("Can see under the rising slab"),
+			               World->LineTraceTestByChannel(Eye, {3100, 0, 35}, ECC_Visibility, Query));
+			Test.TestTrue(TEXT("The top of the passage is still blocked"),
+			              World->LineTraceTestByChannel(Eye, {3100, 0, 260}, ECC_Visibility, Query));
+			Next = 0;
+			break;
+		}
 		case S::WatchSeal:
 			Player->SetControlRotation((FVector(3000, 0, 213) - Eye).Rotation());
 			break;
@@ -1754,6 +1771,12 @@ bool FCheckpointTest::RunTest(const FString&)
 	                                   {S::Progress, 1, TEXT("Level 2    0 / 100 XP")},
 	                                   {S::Pack}};
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, FallOnSpan));
+	// Retry faces into the cistern. E from the far side must not reseal the passage.
+	static const FStep RevisitSeal[] = {{S::Turn, 180}, {S::Prompt}, {S::Use},       {S::View},
+	                                    {S::X, 2730},   {S::Y, 270}, {S::X, 2270},   {S::Y, 150},
+	                                    {S::Prompt},    {S::Use},    {S::Wait, .55}, {S::Prompt}};
+	VaultWalk::QueueSteps(*this, RevisitSeal);
+	VaultWalk::QueueSteps(*this, ToSeal);
 	VaultWalk::QueueHound(*this);
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(*this, CentreAisle));
 	static const FStep Recover[] = {{S::X, 3200},

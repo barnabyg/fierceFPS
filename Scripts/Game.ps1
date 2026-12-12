@@ -57,6 +57,7 @@ if ($CaptureCast) {
     $FFmpeg = (Get-Command $FFmpeg -CommandType Application | Select-Object -First 1).Source
     $cast = @{
         Mara = 'Tollhouse'; Edda = 'Registry'; Tor = 'Ferry'; Oak = 'Gate'; Shop = 'Shop'; Treasury = 'Treasury'
+        Seal = 'Puzzle'
         Hound = 'Hound'; Sentinel = 'Sentinel'; Warden = 'RelicBelfry'; Keeper = 'Guardian'
         GuardCues = 'GuardCues'
         Portcullis = 'Sentinel'

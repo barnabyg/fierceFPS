@@ -31,6 +31,7 @@ enum class EStep
 	NoDraught,
 	ExhaustOnBridge,
 	WatchSeal,
+	SealGap,
 	Capture,
 	Blocked,
 	Across,
