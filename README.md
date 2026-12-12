@@ -50,7 +50,7 @@ pwsh -File ./Scripts/Game.ps1 Play -SampleBook
 
 Speak to Runa and move between replies. Take the books, open the pack with Tab, select the ledger and press Enter. Turn a page with Down, then press Esc twice to return to camp. Open pause with Esc and try Q followed by Esc. The controls should reappear with the world still paused.
 
-For a first visit, try finishing with just the in-game clues. For a short pause check, speak to Runa and press Esc twice. The first press should return to the camp and the second should pause. Resume, look around and walk to the table. Repeat during the encounter and check that you take no damage until you resume. Leaving with the relic should show **Adventure complete**.
+For a first visit, try finishing with just the in-game clues. For a short pause check, speak to Runa and press Esc twice. The first press should return to the camp and the second should pause. Resume, look around and walk to the table. Repeat during the encounter and check that you take no damage until you resume. With the relic, the double gate leads back to Hollowmere. Aim at the well and press E on **Return the Namesake** to finish.
 
 ## The Last Crossing
 

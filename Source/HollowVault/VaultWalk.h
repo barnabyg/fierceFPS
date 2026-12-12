@@ -38,7 +38,7 @@ void QueueRegistry(FAutomationTestBase& Test, bool WatchRise = false);
 void QueueVictory(FAutomationTestBase& Test);
 // Compare axe and dagger guard costs at the restored sparring checkpoint.
 void QueueGuardPairs(FAutomationTestBase& Test);
-// Walk through the adventure treasury and leave with the Namesake.
+// Take the double gate from the treasury and return the Namesake at the well.
 void QueueDeparture(FAutomationTestBase& Test, bool bRestored = false);
 } // namespace VaultWalk
 #endif
