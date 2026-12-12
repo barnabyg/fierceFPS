@@ -4,7 +4,7 @@ import bpy
 from mathutils import Vector
 import numpy as np
 from math import cos, exp, sin, tau
-from Runa.body import blend
+from Runa.body import blend, seated_elbow, seated_knee
 
 
 def build(part):
@@ -460,8 +460,7 @@ def hood(part, cloth):
 
 
 def leg(part, s, side, cloth, hide):
-    x = 17 * s
-    y = -40 + 9 * s
+    x, y, _ = seated_knee(s)
     calf, foot = "calf_" + side, "foot_" + side
 
     # Ease a diagonal crease from hip into knee. The back seam flattens
@@ -607,7 +606,7 @@ def leg(part, s, side, cloth, hide):
 
 
 def sleeve(part, s, side, cloth):
-    elbow = 64 if s > 0 else 67
+    _, _, elbow = seated_elbow(s)
     rows = []
     # Rucked-up shirt. Swing the seam forward through the elbow into
     # the cuff so the end is hidden inside either dressing.

@@ -87,6 +87,14 @@ def hand_point(side, point):
     return wrist + rotation @ (point - joint("wrist." + side))
 
 
+def seated_knee(sign):
+    return 17 * sign, -40 + 9 * sign, 44
+
+
+def seated_elbow(sign):
+    return sign * 22, -12, 64 if sign > 0 else 67
+
+
 def skeleton():
     data = bpy.data.armatures.new("Traveller")
     arm = bpy.data.objects.new("Armature", data)
@@ -114,11 +122,11 @@ def skeleton():
         eye = face(Vector((sign * 0.2885, 6.79490, 1.11485)))
         for label in ("eye", "upper", "lower"):
             bone(label + "_" + side, eye, "head")
-        knee = (17 * sign, -40 + 9 * sign, 44)
+        knee = seated_knee(sign)
         bone("thigh_" + side, (sign * 9, 4, 49), "pelvis", knee)
         bone("calf_" + side, knee, "thigh_" + side, (knee[0], knee[1], 8))
         bone("foot_" + side, (knee[0], knee[1], 8), "calf_" + side)
-        elbow = (sign * 22, -12, 64 if side == "L" else 67)
+        elbow = seated_elbow(sign)
         wrist = hand_frame(side)[0]
         bone("arm_" + side, (sign * 18, -6, 90), "chest", elbow)
         bone("forearm_" + side, elbow, "arm_" + side, wrist)
