@@ -274,13 +274,15 @@ FVaultPage UVaultInventory::Page() const
 	}
 	else if (Item.bOffHand)
 	{
-		View.Body += TEXT(" With a weapon drawn, right click just before impact. Allow 400 ms to recover.");
-		Details.Attribute =
-		    FString::Printf(TEXT("Off hand    /    450 ms    /    %.0f stamina per block"), Item.BlockCost);
+		View.Body += FString::Printf(
+		    TEXT(" With a weapon drawn, right click just before impact. Allow %d ms to recover."),
+		    FVaultItem::GuardRecoveryMs);
+		Details.Attribute = FString::Printf(TEXT("Off hand    /    %d ms    /    %.0f stamina per block"),
+		                                    Item.GuardWindowMs(), Item.BlockCost);
 		if (MainHand)
 			Details.Comparison =
-			    FString::Printf(TEXT("%s alone    /    300 ms    /    %.0f stamina per block"),
-			                    *MainHand->Label, MainHand->BlockCost);
+			    FString::Printf(TEXT("%s alone    /    %d ms    /    %.0f stamina per block"),
+			                    *MainHand->Label, MainHand->GuardWindowMs(), MainHand->BlockCost);
 		Details.Action = Owned[Selected].Instance == OffHand ? TEXT("Unequip") : TEXT("Equip");
 	}
 	else if (!Item.HeldMesh.IsEmpty())
@@ -293,8 +295,8 @@ FVaultPage UVaultInventory::Page() const
 		if (MainHand && MainHand->Id != Item.Id)
 			Details.Comparison = MainHand->Label + TEXT("    ") + Handling(*MainHand);
 		View.Body += FString::Printf(
-		    TEXT(" %d quick damage, %d power damage. Block for 300 ms, %.0f stamina per catch."),
-		    Item.QuickDamage, Item.PowerDamage, Item.BlockCost);
+		    TEXT(" %d quick damage, %d power damage. Block for %d ms, %.0f stamina per catch."),
+		    Item.QuickDamage, Item.PowerDamage, Item.GuardWindowMs(), Item.BlockCost);
 		if (Equipped == Owned[Selected].Instance)
 		{
 			const TCHAR* State = bDraw ? (Progress == 1 ? TEXT("Drawn") : TEXT("Drawing"))

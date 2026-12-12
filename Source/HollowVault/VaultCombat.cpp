@@ -74,8 +74,8 @@ void AVaultCharacter::StartBlock()
 		Charge = -1;
 		NoticeTime = 0;
 		bGuardExpired = false;
-		GuardUntil = Now + (Guard->bOffHand ? .45 : .30);
-		RecoverUntil = GuardUntil + .4;
+		GuardUntil = Now + Guard->GuardWindowMs() / 1000.;
+		RecoverUntil = GuardUntil + FVaultItem::GuardRecoverySeconds;
 		Cue(Rush, 1.6f);
 	}
 }
@@ -103,7 +103,7 @@ void AVaultCharacter::ReceiveImpact(int32 Amount)
 	if (GuardUntil > 0)
 	{
 		GuardUntil = 0;
-		RecoverUntil = Now + .4;
+		RecoverUntil = Now + FVaultItem::GuardRecoverySeconds;
 		const auto* Guard = Inventory->ReadyGuard();
 		if (Guard && !IsExhausted() && TrySpendStamina(Guard->BlockCost))
 		{

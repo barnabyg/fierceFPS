@@ -71,6 +71,12 @@ struct FVaultItem
 	int32 StaminaRestore = 0;
 	UPROPERTY()
 	bool bStackable = false;
+	static constexpr int32 GuardRecoveryMs = 400;
+	static constexpr double GuardRecoverySeconds = GuardRecoveryMs / 1000.;
+	int32 GuardWindowMs() const
+	{
+		return bOffHand ? 450 : 300;
+	}
 	int32 SalePrice() const
 	{
 		return BaseValue / 2;

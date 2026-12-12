@@ -430,7 +430,8 @@ public:
 			                  Pack->OffHand == TEXT("Round shield") &&
 			                  Pack->Portrait.Contains(TEXT("RoundShield")) &&
 			                  Pack->Action == TEXT("Unequip") && Pack->Attribute.Contains(TEXT("450 ms")) &&
-			                  Pack->Comparison.Contains(TEXT("300 ms")));
+			                  Pack->Comparison.Contains(TEXT("300 ms")) &&
+			                  HUD->MenuPage().Body.Contains(TEXT("400 ms")));
 			Capture(TEXT("RoundShieldPack.png"));
 			Next = Now + .18;
 			++Stage;
