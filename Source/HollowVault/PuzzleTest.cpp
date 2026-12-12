@@ -974,9 +974,17 @@ void VaultWalk::QueueTollhouse(FAutomationTestBase& Test, bool bCollectTradeGood
 void VaultWalk::QueueArmouryRetry(FAutomationTestBase& Test)
 {
 	static const FStep Fall[] = {
-	    {S::View},    {S::Y, 1730},
-	    {S::X, 4750}, {S::AwaitRetry, 0, TEXT("[Enter] Retry from the armoury entrance")},
-	    {S::Enter},   {S::Restored, 4000, TEXT(""), {0, 1070, 0}}};
+	    {S::View},
+	    {S::Y, 1730},
+	    {S::X, 4750},
+	    {S::RememberHealth},
+	    {S::Exposed, 0, TEXT("The sentinel strikes at the forge")},
+	    {S::X, 4270},
+	    {S::RememberHealth},
+	    {S::Exposed, 0, TEXT("The sentinel follows beyond its watch range and strikes again")},
+	    {S::AwaitRetry, 0, TEXT("[Enter] Retry from the armoury entrance")},
+	    {S::Enter},
+	    {S::Restored, 4000, TEXT(""), {0, 1070, 0}}};
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(Test, Fall));
 }
 void VaultWalk::QueueGreeting(FAutomationTestBase& Test)
@@ -1001,7 +1009,7 @@ void VaultWalk::QueueEncounter(FAutomationTestBase& Test)
 void VaultWalk::QueueGuardPairs(FAutomationTestBase& Test)
 {
 	// The sparring-floor retry leaves the pack open with Sunbrand and shield restored.
-	static const FStep RetreatToPack[] = {{S::Pack}, {S::X, 5410}, {S::Wait, 2}, {S::Pack}, {S::Wait, .1}};
+	static const FStep RetreatToPack[] = {{S::Pack}, {S::X, 4950}, {S::Wait, 3}, {S::Pack}, {S::Wait, .1}};
 	ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(Test, RetreatToPack));
 	static const FStep Axe[] = {
 	    {S::SelectItem, 0, TEXT("Hand axe")}, {S::Use}, {S::Hand, 4, TEXT("Hand axe")}};
@@ -1015,7 +1023,7 @@ void VaultWalk::QueueGuardPairs(FAutomationTestBase& Test)
 	                                   {S::X, 5505}, {S::Guard}, {S::BlockedHit, 6}};
 	static const FStep BladeCost[] = {{S::Pack},    {S::Draw},  {S::Wait, .8},
 	                                  {S::X, 5505}, {S::Guard}, {S::BlockedHit, 15}};
-	static const FStep Recover[] = {{S::X, 5410}, {S::Wait, 2}, {S::Pack}, {S::Wait, .1}};
+	static const FStep Recover[] = {{S::X, 4950}, {S::Wait, 3}, {S::Pack}, {S::Wait, .1}};
 	for (bool WithShield : {true, false})
 	{
 		if (!WithShield)

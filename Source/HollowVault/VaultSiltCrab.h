@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "VaultPursuit.h"
 #include "VaultSiltCrab.generated.h"
 
 UCLASS()
@@ -26,7 +27,7 @@ private:
 	EPhase Phase = EPhase::Guard;
 	float Age = 0;
 	bool bMissed = false;
-	FRotator HomeFacing;
+	FVaultPursuit Pursuit;
 	UPROPERTY()
 	TObjectPtr<class UVaultVitality> Life;
 	UPROPERTY()

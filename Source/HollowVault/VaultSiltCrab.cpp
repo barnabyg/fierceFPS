@@ -17,6 +17,8 @@ AVaultSiltCrab::AVaultSiltCrab()
 	Hull->SetCollisionResponseToAllChannels(ECR_Ignore);
 	Hull->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
 	Hull->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
+	Hull->SetCollisionResponseToChannel(ECC_WorldStatic, ECR_Block);
+	Hull->SetCollisionResponseToChannel(ECC_WorldDynamic, ECR_Block);
 	Hull->CanCharacterStepUpOn = ECB_No;
 	SetRootComponent(Hull);
 	Life = CreateDefaultSubobject<UVaultVitality>(TEXT("Life"));
@@ -48,7 +50,7 @@ AVaultSiltCrab::AVaultSiltCrab()
 void AVaultSiltCrab::BeginPlay()
 {
 	Super::BeginPlay();
-	HomeFacing = GetActorRotation();
+	Pursuit.Home = GetActorTransform();
 	Life->Deflect.BindUObject(this, &AVaultSiltCrab::GuardFront);
 	Life->OnHit.AddUObject(this, &AVaultSiltCrab::React);
 	Life->OnCheckpointRestore.AddUObject(this, &AVaultSiltCrab::RestoreEncounter);
@@ -59,11 +61,13 @@ void AVaultSiltCrab::BeginPlay()
 }
 bool AVaultSiltCrab::GuardFront(int32, const FVector& Attacker)
 {
+	Pursuit.bEngaged = true;
 	return Life->Health > 0 && FVector::DotProduct(GetActorForwardVector(),
 	                                               (Attacker - GetActorLocation()).GetSafeNormal2D()) > .55;
 }
 void AVaultSiltCrab::React(int32 Remaining, int32)
 {
+	Pursuit.bEngaged = Remaining > 0;
 	if (!Remaining)
 	{
 		SetActorEnableCollision(false);
@@ -72,7 +76,7 @@ void AVaultSiltCrab::React(int32 Remaining, int32)
 }
 void AVaultSiltCrab::RestoreEncounter(int32 Health)
 {
-	SetActorRotation(HomeFacing);
+	Pursuit.Restore(*this);
 	SetActorEnableCollision(Health > 0);
 	SetActorTickEnabled(Health > 0);
 	bMissed = false;
@@ -97,20 +101,15 @@ void AVaultSiltCrab::Tick(float Delta)
 	if (!Hero)
 		return;
 	const FVector Offset = Hero->GetActorLocation() - GetActorLocation();
-	const double Distance = Offset.Size2D();
-	const bool OnBank =
-	    !Hero->IsDefeated() && FMath::Abs(Offset.Z) < 110 && Hero->GetActorLocation().X > 3420;
+	const bool OnBank = !Hero->IsDefeated() && FMath::Abs(Offset.Z) < 110 &&
+	                    Hero->GetActorLocation().X > 3420 && Hero->GetActorLocation().Y < -2300;
 	switch (Phase)
 	{
 	case EPhase::Guard:
-		if (OnBank && Distance < 330)
+		if (Pursuit.ReadyToAttack(*this, *Hero, OnBank, 330, 174, 135 * Delta))
 		{
-			SetActorRotation(Offset.GetSafeNormal2D().Rotation());
-			if (Distance < 174)
-			{
-				Hero->MeetEnemy(*this);
-				Enter(EPhase::Raise);
-			}
+			Hero->MeetEnemy(*this);
+			Enter(EPhase::Raise);
 		}
 		break;
 	case EPhase::Raise:
@@ -120,7 +119,8 @@ void AVaultSiltCrab::Tick(float Delta)
 			// The pincer closes along the line where the player stood when it rose.
 			const double Forward = FVector::DotProduct(GetActorForwardVector(), Offset);
 			const double Across = FVector::DotProduct(GetActorRightVector(), Offset);
-			bMissed = !OnBank || Forward < 0 || Forward > 181 || FMath::Abs(Across) > 61;
+			bMissed = !OnBank || Forward < 0 || Forward > 181 || FMath::Abs(Across) > 61 ||
+			          !Pursuit.HasSight(*this, *Hero);
 			if (!bMissed)
 				Hero->ReceiveImpact(16);
 		}
@@ -148,7 +148,9 @@ void AVaultSiltCrab::Pose()
 	    Phase == EPhase::Recover ? 1 - FMath::SmoothStep(.35f, bMissed ? MissDuration : .75f, Age) : 0;
 	const float Fall = Phase == EPhase::Fallen ? FMath::SmoothStep(0.f, .63f, Age) : 0;
 	const float Open = bMissed ? LoweringClaw : 0;
-	Abdomen->SetRelativeLocation({24 * SnapAmount + 22 * LoweringClaw, 0, -9 * Fall});
+	const float Step = Phase == EPhase::Guard ? FMath::Sin(Pursuit.Stride / 7) : 0;
+	Abdomen->SetRelativeLocation(
+	    {24 * SnapAmount + 22 * LoweringClaw, 3 * Step, 2 * FMath::Abs(Step) - 9 * Fall});
 	Abdomen->SetRelativeRotation(FRotator(-4 * SnapAmount, 0, 104 * Fall));
 	Shell->SetRelativeLocation({-4 * Open, 0, 19 * Open});
 	Shell->SetRelativeRotation(FRotator(9 * Open - 6 * Raise, 0, 0));

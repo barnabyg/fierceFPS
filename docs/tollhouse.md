@@ -15,6 +15,8 @@ pwsh -File ./Scripts/Game.ps1 Play
 
 From the Tollhouse, take the signed Flooded Lock doorway. The freight hatch in the west wall has its bar on the far side. Read the lock marks beside the water. A Silt Crab crouches at the intake. Its brass-edged shell turns toward you and catches frontal blows. When the crab taps twice and raises the ivory pincer, step diagonally past it. The pincer snaps along its original heading. Aim at the amber gills beneath the lifted shell and strike with Sunbrand before the crab turns again. Shut the intake wheel and look at the bronze gauge bands. Open the outfall wheel. As the water drops below the towpath, its timber gate lifts. Cross the lower walkway into the wreck.
 
+To check pursuit, draw a snap and back up to the lock marks. After recovering, the crab should follow and snap again. Cross the doorway into the Tollhouse to send it back to the intake. It also breaks off if you leave the bank or get 6 m from its post.
+
 ![The intake windlass spans the bank above the wheel](FerryLock.jpg)
 
 ![The Silt Crab raises its ivory pincer against a frontal cut](CrabRaised.jpg)

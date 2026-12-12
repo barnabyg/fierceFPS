@@ -127,12 +127,9 @@ public:
 			++Stage;
 			break;
 		case 10:
-			if (Walk(4910, 1620))
-			{
-				Aim({4770, 1620, 132});
-				SendVaultKey(Player, EKeys::RightMouseButton, true);
-				++Stage;
-			}
+			// Stay outside mace reach. The deflected cut must bring the sentinel to us.
+			SendVaultKey(Player, EKeys::RightMouseButton, true);
+			++Stage;
 			break;
 		case 11:
 			if (HUD->CombatPrompt() == TEXT("Blocked"))
@@ -356,12 +353,16 @@ public:
 			++Stage;
 			break;
 		case 46:
-			Test.TestTrue(TEXT("Sunbrand lands through the opening created by the axe"),
-			              HUD->CombatPrompt().Contains(TEXT("Hit   14 health")));
-			Tap(EKeys::Tab);
+			if (!Test.TestTrue(TEXT("Sunbrand lands through the opening created by the axe"),
+			                   HUD->CombatPrompt().Contains(TEXT("Hit   14 health"))))
+				return true;
 			++Stage;
 			break;
 		case 47:
+			// Withdraw past the rack before changing equipment in the live pack.
+			if (!Walk(4950, 1760))
+				break;
+			Tap(EKeys::Tab);
 			Tap(EKeys::Down);
 			++Stage;
 			break;
