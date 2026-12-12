@@ -16,9 +16,9 @@ Choose the mural question. The view should stay still, with no new greeting gest
 
 ## Gameplay evidence
 
-The [continuous packaged Explorer recording](runa-motion/attention.mp4) includes all 683 game captures at 30 fps, from the approach to the return to play. The view closes in at about 10.5 seconds. [Frame 439](runa-motion/Blink.png) shows both lids closed at 14.63 seconds. Check the fingers and braid through a full breath from 12 to 16 seconds, the mural answer around 18 seconds and the return to the aisle after 21 seconds. The talk prompt partly covers the wrap before entry. The greeting shows the full grip. See the [packaged review](runa-review.md) for the matched stills.
+The [continuous Explorer recording](runa-motion/attention.mp4) uses the Windows package at `dc592b5`. It includes all 683 game captures at 30 fps, from the approach to the return to play. From 4.5 to 10.4 seconds the prompt sits below the wrapped arm, leaving the supporting fingers visible for a full breath. The view closes in at about 10.5 seconds. [Frame 439](runa-motion/Blink.png) shows both lids closed at 14.63 seconds. Check the fingers and braid from 12 to 16 seconds, the mural answer around 18 seconds and the return to the aisle after 21 seconds. See the [packaged review](runa-review.md) for the matched stills.
 
-Compare the angle beside the bucket [before](runa-outfit/CampOblique.png) and [after](runa-motion/CampOblique.png) the turn. These are 1280 × 720 Development Editor captures. Use the [still and motion commands](runa-camera.md#review-at-1280--720) to repeat them. The two-speaker test also holds the greeting for seven seconds before checking both answers, immediate cancellation, reopening, Leave and Tor. The exact blink frames vary with game startup.
+Compare the [packaged bucket approach](runa-review/CampOblique.png) with the earlier 1280 × 720 Development Editor captures [before](runa-outfit/CampOblique.png) and [after](runa-motion/CampOblique.png) adding the head turn. Both earlier images predate the lower prompt. Use the [still and motion commands](runa-camera.md#review-at-1280--720) with `Package` to repeat the current walk. The two-speaker test also holds the greeting for seven seconds before checking both answers, immediate cancellation, reopening, Leave and Tor. The exact blink frames vary with game startup.
 
 ## Editing the motion
 

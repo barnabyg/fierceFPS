@@ -12,14 +12,15 @@ Install the [Windows prerequisites](../README.md#play-on-windows), including Unr
 pwsh -File ./Scripts/Game.ps1 Package -Tests HollowVault.Explorer -Launch
 ```
 
-1. Click the 1280 × 720 window. Walk towards the fire, then pass between it and the table. Look down at Runa. Wait six seconds at **Talk to Runa**. Her shoulders should rise and fall while her boots stay planted. Aim below her hands to see the [grip clear of the prompt](runa-review/CampHands.png).
+1. Click the 1280 × 720 window. Walk towards the fire, then pass between it and the table. Look down at Runa. Wait six seconds at **Talk to Runa**. The prompt should sit below the wrap and supporting fingers. Her shoulders should rise and fall while her boots stay planted. Aim lower for a [second view of the grip](runa-review/CampHands.png).
 2. Aim back at her face. Press **E** and immediately **Esc**. Check that your aim and prompt return. Reopen and wait seven seconds. Expect a blink and a small change of gaze. Check her eyes and bandage beside both questions, Leave and the key hints.
 3. Ask about the passage. Try W, Space, mouse movement and Tab. The view and mural clue should hold. Choose **Ask something else**, then **Why risk coming here?** with Down and Enter. Expect the Namesake answer. Choose **Leave**. Walk and turn to check control returns.
-4. Walk around the far side of the fire towards the bucket. Looking away should clear the prompt. Aim at her hood and speak again. Expect a [fresh greeting clear of the pillar](runa-review/CampObliqueDialogue.png). Esc should restore this angled view.
+4. Walk around the far side of the fire towards the bucket. Looking away should clear the prompt. Aim at her hood and check the prompt still leaves the wrap visible. Speak again. Expect a [fresh greeting clear of the pillar](runa-review/CampObliqueDialogue.png). Esc should restore this angled view.
+5. Crouch, speak, then release Left Ctrl while reading. Esc should restore the crouched view before you stand. Try speaking just after jumping. The jump should pause during the greeting and resume from the same height on exit.
 
 ## Matched gameplay
 
-The [original walk](dialogue.md#original-runa-in-camp) used the Win64 Development Editor at `ba96734` with the capture additions from [#58](https://github.com/barnabyg/fierceRPG/issues/58). The new images and clip use a Win64 Development package built from a clean checkout of `6d7c85d`. The launcher now keeps Unreal’s Zen cache running across packaging steps, as Verify does. The fix leaves the game and art unchanged.
+The [original walk](dialogue.md#original-runa-in-camp) used the Win64 Development Editor at `ba96734` with the capture additions from [#58](https://github.com/barnabyg/fierceRPG/issues/58). The Runa images and clip below use a fresh Win64 Development package built from a clean Git archive of `dc592b5`. This evidence update records the lower talk prompt and the camera regression checks.
 
 Both runs used Unreal 5.9.0, D3D12 SM5, Epic quality (3), 1280 × 720 offscreen, fixed 60 Hz, no sound and the existing camp lights. The logged hearth, prompt and bucket cameras match the original coordinates and angles. The greeting starts from the same player position, then the new camera settles at (747.050, −226.320, 133.000) cm, pitch −20.497°, yaw −84°, roll 0°, from either approach. Firelight, breathing and blink phase vary.
 
@@ -30,7 +31,7 @@ Both runs used Unreal 5.9.0, D3D12 SM5, Epic quality (3), 1280 × 720 offscreen,
 | ![Original bucket approach](runa-baseline/CampOblique.png) | ![Packaged bucket approach](runa-review/CampOblique.png) |
 | ![Original greeting](runa-baseline/CampDialogue.png) | ![Packaged greeting](runa-review/CampDialogue.png) |
 
-The [continuous clip](runa-motion/attention.mp4) uses all 683 numbered captures in order at 30 fps, one for every two simulation frames. Watch the idle from 4.5–10.4 s, entry around 10.5 s, a full breath with the grip clear from 12–16 s, the [blink at 14.63 s](runa-motion/Blink.png), the mural answer around 18 s and the return to play after 21 s. The world prompt overlaps the top of the wrap at the first stop. The supporting fingertips remain visible below it. The clip shows simulated timing, so use a live run to judge performance.
+The [continuous clip](runa-motion/attention.mp4) uses all 683 numbered captures in order at 30 fps, one for every two simulation frames. During the idle at 4.5–10.4 s, the prompt sits across the knees and leaves the entire grip visible for a full breath. Watch the entry around 10.5 s, another breath from 12–16 s, the [blink at 14.63 s](runa-motion/Blink.png), the mural answer around 18 s and the return to play after 21 s. The clip shows simulated timing, so use a live run to judge performance.
 
 ## Visual verdict
 
@@ -47,7 +48,9 @@ The supplied Skyrim image shows a standing worker gripping a broom in daylight. 
 
 ## Checks and source material
 
-Camp, Explorer, Dialogue, Tollhouse, Ferry and Registry passed in Development Editor and in the captured package. The first three cover the route, both approaches, movement and look isolation, both answers, reopening, interruption, Leave and restoration of position, orientation and field of view. Tor retains his own framing in the two-speaker room.
+Camp, Explorer and Dialogue passed in the Development Editor and the Windows package at `dc592b5`. They cover the route, both approaches, movement and look isolation, both answers, reopening, interruption, Leave and restoration of position, orientation and field of view. Dialogue also checked that the game keeps the original view when all close angles are blocked, restores a crouch before standing and resumes a suspended jump. Tor retained his own framing in the two-speaker room.
+
+The other speakers’ appearances are unchanged. These checks and images come from the earlier review at `6d7c85d`. All three scenarios passed in the Development Editor and Windows package then.
 
 - **Tollhouse** checked the boarding tally and Mara’s leads. [Mara at the counter](runa-review/RegistryMara.png) retains her cap and coat. The counter hides her lower legs.
 - **Ferry** checked the bow-seat answer and a return visit. [Tor by the wreck](runa-review/FerryTor.png) retains his storm hat, beard and oilskin.
