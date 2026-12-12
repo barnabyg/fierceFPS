@@ -203,6 +203,16 @@ void AVaultKeeper::Tick(float Delta)
 	}
 	Pose(Delta);
 }
+float AVaultKeeper::Downswing() const
+{
+	return Phase == EPhase::Warn ? FMath::SmoothStep(.8f * Form.Warning, Form.Warning, Age) : 0.f;
+}
+float AVaultKeeper::RaiseFraction() const
+{
+	const float Wind =
+	    Phase == EPhase::Warn ? FMath::Clamp(Age / FMath::Max(Form.Warning, .01f), 0.f, 1.f) : 0;
+	return FMath::SmoothStep(0.f, .72f, Wind) * (1 - Downswing());
+}
 void AVaultKeeper::Pose(float Delta)
 {
 	const float Wave = FMath::Sin(GetWorld()->GetTimeSeconds() * 2.7f);
@@ -210,11 +220,8 @@ void AVaultKeeper::Pose(float Delta)
 	                                Delta, 1.f);
 	const float Fall = Phase == EPhase::Fallen ? FMath::SmoothStep(0.f, 1.4f, Age) : 0;
 	const float Recoil = FMath::Sin(PI * Flinch / .34f) * RecoilStrength;
-	const float Wind =
-	    Phase == EPhase::Warn ? FMath::Clamp(Age / FMath::Max(Form.Warning, .01f), 0.f, 1.f) : 0;
-	const float Swing =
-	    Phase == EPhase::Recover ? 1 - FMath::SmoothStep(0.f, .68f, Age) : FMath::SmoothStep(.8f, 1.f, Wind);
-	const float Raise = FMath::SmoothStep(0.f, .72f, Wind) * (1 - Swing);
+	const float Swing = Phase == EPhase::Recover ? 1 - FMath::SmoothStep(0.f, .68f, Age) : Downswing();
+	const float Raise = RaiseFraction();
 	const float Rise = FMath::SmoothStep(0.f, 1.f, Lift);
 	Body->SetRelativeLocation({12 * Recoil - 12 * Swing, 0, 8 + 16 * Rise + 3 * Wave - 420 * Fall});
 	Body->SetRelativeRotation(

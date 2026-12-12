@@ -23,7 +23,8 @@ AVaultCharacter::AVaultCharacter()
 void AVaultCharacter::SetupPlayerInputComponent(UInputComponent* Input)
 {
 	Super::SetupPlayerInputComponent(Input);
-	if (FParse::Param(FCommandLine::Get(), TEXT("ResourceRoom")))
+	if (FParse::Param(FCommandLine::Get(), TEXT("ResourceRoom")) ||
+	    FParse::Param(FCommandLine::Get(), TEXT("InteractionRoom")))
 		Input->BindKey(EKeys::H, IE_Pressed, this, &AVaultCharacter::FixtureDamage);
 	Input->BindAction("Primary", IE_Pressed, this, &AVaultCharacter::StartCharge);
 	Input->BindAction("Secondary", IE_Pressed, this, &AVaultCharacter::StartBlock);
@@ -106,7 +107,7 @@ bool AVaultCharacter::RestoreStamina(int32 Amount)
 void AVaultCharacter::FixtureDamage()
 {
 	if (!HasMenu())
-		Hurt(30);
+		ReceiveImpact(30);
 }
 void AVaultCharacter::Hurt(int32 Amount)
 {
@@ -288,10 +289,11 @@ FVaultPage AVaultCharacter::MenuPage() const
 	}
 	Page.Kind = EVaultPage::Pause;
 	Page.Title = TEXT("Paused");
-	Page.Body = Inventory->Has(TEXT("Namesake"))
-	                ? TEXT("Carry the Namesake through the outer gate beside the shrine.")
-	                : TEXT("Bring the Namesake home. Runa and her supplies are by the campfire. Beyond the "
-	                       "mural, the keeper guards the treasury.");
+	Page.Body =
+	    Inventory->Has(TEXT("Namesake"))
+	        ? TEXT("Return the Namesake at the well in Hollowmere. The double gate by the shrine leads home.")
+	        : TEXT("From Hollowmere, follow the road down to Runa's fire for supplies. "
+	               "Find the Namesake beyond the mural and the keeper.");
 	Page.Exploration = {{TEXT("WASD"), TEXT("Walk")},         {TEXT("Mouse"), TEXT("Look")},
 	                    {TEXT("Left Shift"), TEXT("Sprint")}, {TEXT("Left Ctrl"), TEXT("Crouch")},
 	                    {TEXT("Space"), TEXT("Jump")},        {TEXT("E"), TEXT("Interact")},
@@ -299,7 +301,7 @@ FVaultPage AVaultCharacter::MenuPage() const
 	Page.Combat = {{TEXT("R"), TEXT("Draw or stow weapon")},
 	               {TEXT("Left click"), TEXT("Strike")},
 	               {TEXT("Hold left, release"), TEXT("Power strike")},
-	               {TEXT("Hold right mouse"), TEXT("Block from any direction")}};
+	               {TEXT("Right click"), TEXT("Block just before impact")}};
 	Page.Help = {{TEXT("Esc"), TEXT("Resume")}, {TEXT("Q"), TEXT("Quit game")}};
 	return Page;
 }

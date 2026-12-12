@@ -11,6 +11,7 @@ public:
 	AVaultInkMoth();
 	void BeginPlay() override;
 	void Tick(float Delta) override;
+	double InkSpread() const;
 
 private:
 	enum class EFlight

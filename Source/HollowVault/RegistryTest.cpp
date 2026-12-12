@@ -3,7 +3,7 @@
 #include "VaultWalk.h"
 #include "Misc/AutomationTest.h"
 
-void VaultWalk::QueueRegistry(FAutomationTestBase& Test, bool WatchRise)
+void VaultWalk::QueueRegistry(FAutomationTestBase& Test, bool WatchRise, bool bGuardDive)
 {
 	using S = EStep;
 	static const FStep ReadRegistry[] = {{S::X, 4210}, {S::AimAt, 0, TEXT(""), {4210, -1490, 95}},
@@ -12,6 +12,8 @@ void VaultWalk::QueueRegistry(FAutomationTestBase& Test, bool WatchRise)
 	                                     {S::X, 4050}, {S::Y, -1870},
 	                                     {S::X, 4250}, {S::Y, -2790}};
 	QueueSteps(Test, ReadRegistry);
+	if (bGuardDive)
+		QueueDiveGuards(Test);
 	QueueInkMoth(Test, WatchRise);
 	static const FStep ReadTablets[] = {{S::AimAt, 0, TEXT(""), {4140, -3440, 150}},
 	                                    {S::Capture, 0, TEXT("RegistryGallery.png")},

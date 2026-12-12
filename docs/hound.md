@@ -8,6 +8,8 @@ pwsh -File ./Scripts/Game.ps1 Play -HoundRoom
 
 Take Sunbrand from the flagstones with **E** and draw it with **R**. Walk towards the suspended bell. Wait for the hound to lower its head, then step sideways during the double scrape. It springs straight through your old position. Turn and aim down at its flank. Strike with the left mouse button during the low recovery. Step away after it falls onto its side, return and check **Tab** for the single 50 XP award.
 
+To [block a spring](guard-cues.md), face the mask. Keep your guard down through the second scrape. As the muzzle lifts and the jaws open, right click once. Turn to follow the hound as it passes. At close range the bite comes almost as soon as the paws leave the ground. Holding from the second scrape costs 12 health.
+
 On the [direct adventure route](routes.md), pass through the cistern and continue east onto the bridge. The next hound is worth 25 XP. Let the bridge hound defeat you, press **Enter** to retry from the cistern and look for the first hound on its feet again.
 
 ## Matched review

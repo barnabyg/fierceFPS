@@ -56,13 +56,18 @@ if ($CaptureCast) {
     }
     $FFmpeg = (Get-Command $FFmpeg -CommandType Application | Select-Object -First 1).Source
     $cast = @{
-        Mara = 'Tollhouse'; Edda = 'Registry'; Tor = 'Ferry'
+        Mara = 'Tollhouse'; Edda = 'Registry'; Tor = 'Ferry'; Oak = 'Gate'; Shop = 'Shop'; Treasury = 'Treasury'
+        Seal = 'Puzzle'
         Hound = 'Hound'; Sentinel = 'Sentinel'; Warden = 'RelicBelfry'; Keeper = 'Guardian'
+        GuardCues = 'GuardCues'
+        Portcullis = 'Sentinel'
         Crab = 'Crab'; Moth = 'Registry'; Wisp = 'Chapel'; Crossing = 'RelicBelfry'
     }
     if (!$cast.ContainsKey($CaptureCast)) { throw "Choose a cast member from $($cast.Keys -join ', ')" }
     $Tests = "HollowVault.$($cast[$CaptureCast])"
-    $subjects = if ($CaptureCast -eq 'Crossing') { 'Keeper', 'Moth', 'Edda', 'Crab', 'Tor', 'Warden' } else { $CaptureCast }
+    $subjects = if ($CaptureCast -eq 'Crossing') { 'Keeper', 'Moth', 'Edda', 'Crab', 'Tor', 'Warden' }
+    elseif ($CaptureCast -eq 'GuardCues') { 'Snap', 'Dive', 'Pulse' }
+    else { $CaptureCast }
 }
 $root = Split-Path $PSScriptRoot
 $project = "$root/HollowVault.uproject"
@@ -96,10 +101,12 @@ try {
         Interaction  = @{ Fixture = '-InteractionRoom'; Capture = if ($CaptureInteractions) { '-CaptureInteractions' } }
         Architecture = @{ Fixture = '-OpenVault'; Capture = if ($CaptureArchitecture) { '-CaptureArchitecture' } }
         Gate         = @{  }
+        Shop         = @{ Capture = if ($CaptureRoutes) { '-CaptureRoutes' } }
         Progression  = @{ Fixture = '-ResourceRoom'; Capture = if ($CaptureGuardian) { '-CaptureGuardian' } }
         Puzzle       = @{ Capture = if ($CapturePuzzle) { '-CapturePuzzle' } }
         Chapel       = @{ Fixture = '-ChapelRoom'; Capture = if ($CaptureChapel) { '-CaptureChapel' } }
         RouteChapel  = @{ Capture = if ($CaptureRoutes) { '-CaptureRoutes' } }
+        GuardCues    = @{  }
         Belfry       = @{  }
         RelicBelfry  = @{ Capture = if ($CaptureBelfry) { '-CaptureBelfry' } }
         Registry     = @{ Capture = if ($CaptureRegistry) { '-CaptureRegistry' } }
@@ -118,6 +125,8 @@ try {
         Guardian     = @{ Capture = if ($CaptureGuardian) { '-CaptureGuardian' } }
         Keeper       = @{ Fixture = '-FrostKeeper' }
         Combat       = @{ Fixture = '-CombatRoom'; Capture = if ($CaptureCombat) { '-CaptureCombat' } }
+        Timing       = @{ Fixture = '-CombatRoom' }
+        GuardEdges   = @{ Fixture = '-CombatRoom' }
         Resource     = @{ Fixture = '-ResourceRoom'; Capture = if ($CaptureResource) { '-CaptureResource' } }
         Inventory    = @{ Fixture = '-SampleBook'; Capture = if ($CaptureInventory) { '-CaptureInventory' } }
         Dialogue     = @{ Fixture = '-DialogueRoom'; Capture = if ($CaptureDialogue) { '-CaptureDialogue' } }

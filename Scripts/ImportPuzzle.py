@@ -6,7 +6,8 @@ dest = "/Game/Puzzle"
 tools = u.AssetToolsHelpers.get_asset_tools()
 lib = u.EditorAssetLibrary
 edit = u.MaterialEditingLibrary
-if lib.does_directory_exist(dest) and lib.list_assets(dest):
+seal_only = "-MuralSeal" in u.SystemLibrary.get_command_line()
+if not seal_only and lib.does_directory_exist(dest) and lib.list_assets(dest):
     raise RuntimeError(
         "Rebuild in a separate checkout with an empty Content/Puzzle directory"
     )
@@ -52,6 +53,9 @@ for name, colour in (
     ("Glaze", (0.008, 0.078, 0.095)),
     ("Ivory", (0.65, 0.54, 0.33)),
 ):
+    if seal_only:
+        mats[name] = lib.load_asset(dest + "/M_" + name)
+        continue
     mat = tools.create_asset("M_" + name, dest, u.Material, u.MaterialFactoryNew())
     mats[name] = mat
     grain = put(
@@ -83,38 +87,43 @@ for name, colour in (
     edit.recompile_material(mat)
     lib.save_loaded_asset(mat)
 
-# Soft-edged puffs of powdered stone. Fade towards the silhouette of each sphere.
-mat = tools.create_asset("M_Powder", dest, u.Material, u.MaterialFactoryNew())
-put(
-    mat,
-    shading_model=u.MaterialShadingModel.MSM_UNLIT,
-    blend_mode=u.BlendMode.BLEND_TRANSLUCENT,
-    used_with_instanced_static_meshes=True,
-)
-connect(
+meshes: tuple[str, ...] = ("Mural", "Seal")
+if not seal_only:
+    meshes = ("Stand", "Drum", *meshes)
+    # Soft-edged puffs of powdered stone. Fade towards the silhouette of each sphere.
+    mat = tools.create_asset("M_Powder", dest, u.Material, u.MaterialFactoryNew())
     put(
-        node(u.MaterialExpressionConstant3Vector, 0),
-        constant=u.LinearColor(0.34, 0.25, 0.14, 1),
-    ),
-    "",
-    "EMISSIVE_COLOR",
-)
-edge = put(node(u.MaterialExpressionFresnel, 160), exponent=1.0)
-centre = edit.create_material_expression(mat, u.MaterialExpressionOneMinus, -350, 160)
-fade = put(
-    edit.create_material_expression(mat, u.MaterialExpressionMultiply, -160, 160),
-    const_b=0.14,
-)
-assert edit.connect_material_expressions(edge, "", centre, "")
-assert edit.connect_material_expressions(centre, "", fade, "A")
-connect(fade, "", "OPACITY")
-edit.recompile_material(mat)
-lib.save_loaded_asset(mat)
+        mat,
+        shading_model=u.MaterialShadingModel.MSM_UNLIT,
+        blend_mode=u.BlendMode.BLEND_TRANSLUCENT,
+        used_with_instanced_static_meshes=True,
+    )
+    connect(
+        put(
+            node(u.MaterialExpressionConstant3Vector, 0),
+            constant=u.LinearColor(0.34, 0.25, 0.14, 1),
+        ),
+        "",
+        "EMISSIVE_COLOR",
+    )
+    edge = put(node(u.MaterialExpressionFresnel, 160), exponent=1.0)
+    centre = edit.create_material_expression(
+        mat, u.MaterialExpressionOneMinus, -350, 160
+    )
+    fade = put(
+        edit.create_material_expression(mat, u.MaterialExpressionMultiply, -160, 160),
+        const_b=0.14,
+    )
+    assert edit.connect_material_expressions(edge, "", centre, "")
+    assert edit.connect_material_expressions(centre, "", fade, "A")
+    connect(fade, "", "OPACITY")
+    edit.recompile_material(mat)
+    lib.save_loaded_asset(mat)
 
-for name in ("Grind", "Lift"):
-    lib.save_loaded_asset(load(name + ".wav"), False)
+    for name in ("Grind", "Lift"):
+        lib.save_loaded_asset(load(name + ".wav"), False)
 
-for name in ("Stand", "Drum", "Mural", "Seal"):
+for name in meshes:
     opts = put(
         u.FbxImportUI(),
         import_mesh=True,

@@ -3,6 +3,9 @@
 #include "VaultGameMode.h"
 #include "VaultPickup.h"
 #include "VaultCharacter.h"
+#include "Sound/SoundWave.h"
+#include "Components/BoxComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Components/PointLightComponent.h"
@@ -12,13 +15,16 @@
 #include "Engine/World.h"
 #include "UObject/ConstructorHelpers.h"
 
-AVaultDeparture::AVaultDeparture()
+AVaultHomeGate::AVaultHomeGate()
 {
-	auto* Gate = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("OuterGate"));
-	SetRootComponent(Gate);
-	static ConstructorHelpers::FObjectFinder<UStaticMesh> Door(TEXT("/Game/Vault/Gate.Gate"));
-	Gate->SetStaticMesh(Door.Object);
-	Gate->SetCollisionProfileName(TEXT("BlockAll"));
+	// Past the full swing of both leaves. The player can still turn back in the doorway.
+	auto* Passage = CreateDefaultSubobject<UBoxComponent>(TEXT("Passage"));
+	Passage->SetupAttachment(GetRootComponent());
+	Passage->SetRelativeLocation({180, 0, 160});
+	Passage->InitBoxExtent({20, 160, 165});
+	Passage->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+	Passage->SetCollisionResponseToAllChannels(ECR_Ignore);
+	Passage->SetCollisionResponseToChannel(ECC_Pawn, ECR_Overlap);
 }
 namespace
 {
@@ -28,38 +34,71 @@ bool CarriesRelic(const APawn* User)
 	return Pack && Pack->Has(TEXT("Namesake"));
 }
 } // namespace
-FVaultOffer AVaultDeparture::Offer() const
+AVaultWell::AVaultWell()
+{
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> Mesh(TEXT("/Game/Village/Well.Well"));
+	auto* Well = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Well"));
+	SetRootComponent(Well);
+	Well->SetStaticMesh(Mesh.Object);
+	Well->SetCollisionProfileName(TEXT("BlockAll"));
+}
+
+FVaultOffer AVaultWell::Offer() const
 {
 	const auto* Player = GetWorld()->GetFirstPlayerController();
 	if (Player && CarriesRelic(Player->GetPawn()))
-		return {TEXT("Leave the Hollow Vault"), true};
-	return {TEXT("Exit    Need the Namesake relic from the shrine"), false};
+		return {TEXT("Return the Namesake"), true};
+	return {TEXT("Bring the Namesake"), false};
 }
 
-void AVaultDeparture::Use(APawn& User)
+FVaultOffer AVaultHomeGate::Offer() const
+{
+	const auto* Player = GetWorld()->GetFirstPlayerController();
+	if (!Player || !CarriesRelic(Player->GetPawn()))
+		return {TEXT("Need the Namesake relic from the shrine"), false};
+	FVaultOffer Action = AVaultDoor::Offer();
+	if (Action.bAvailable && Snapshot().Progress == 0)
+		Action.Label = TEXT("Open gate to Hollowmere");
+	return Action;
+}
+
+void AVaultHomeGate::NotifyActorBeginOverlap(AActor* Other)
+{
+	Super::NotifyActorBeginOverlap(Other);
+	auto* Hero = Cast<AVaultCharacter>(Other);
+	if (!Hero || !CarriesRelic(Hero) || Hero->GetActorLocation().X <= GetActorLocation().X)
+		return;
+	// The passage comes out on the road facing the square. Keep the live adventure and checkpoint.
+	const FRotator Home(0, 180, 0);
+	Hero->GetCharacterMovement()->StopMovementImmediately();
+	Hero->SetActorLocationAndRotation({-1570, 0, 400}, Home, false, nullptr, ETeleportType::TeleportPhysics);
+	Hero->GetController()->SetControlRotation(Home);
+}
+
+void AVaultWell::Use(APawn& User)
 {
 	if (auto* Hero = Cast<AVaultCharacter>(&User); Hero && CarriesRelic(Hero))
 		Hero->OpenMenu(*this);
 }
 
-FVaultPage AVaultDeparture::Page() const
+FVaultPage AVaultWell::Page() const
 {
 	FVaultPage Ending;
 	Ending.Title = TEXT("Adventure complete");
-	Ending.Body = TEXT("You step into the morning with the Namesake relic. For the first time since the "
+	Ending.Body = TEXT("You set the Namesake on the rim of Hollowmere's well. For the first time since the "
 	                   "vault was sealed, the families in the valley can read the names of their lost.");
 	const auto* Player = GetWorld()->GetFirstPlayerController();
 	const auto* Hero = Player ? Cast<AVaultCharacter>(Player->GetPawn()) : nullptr;
 	if (Hero && Hero->HasDiscovered(VaultBelfry::Rite))
-		Ending.Body =
-		    TEXT("At the fire, Runa turns the Namesake in her hands. She finds Ivar among the twelve from "
-		         "the last ferry, and speaks her brother's name aloud. No fare is missing now.");
+		Ending.Body = TEXT("Beside the well in Hollowmere, Runa turns the Namesake in her hands. She finds "
+		                   "Ivar among the twelve from the last ferry, and speaks her brother's name aloud. "
+		                   "No fare is missing now.");
 	Ending.Kind = EVaultPage::Ending;
 	Ending.Help = {{TEXT("Esc"), TEXT("Quit game")}};
 	return Ending;
 }
 
-void AVaultDeparture::Cancel()
+void AVaultWell::Cancel()
 {
 	UKismetSystemLibrary::QuitGame(this, GetWorld()->GetFirstPlayerController(), EQuitPreference::Quit,
 	                               false);
@@ -79,6 +118,8 @@ void AVaultGameMode::BuildTreasury(double EntranceX, bool Standalone)
 	if (Standalone)
 	{
 		Place(Kit.FindChecked(TEXT("EndWall")), 0);
+		BuildHollowmere();
+		Place(Kit.FindChecked(TEXT("EndWall")), -150 - EntranceX);
 		auto* Exposure = GetWorld()->SpawnActor<APostProcessVolume>();
 		Exposure->bUnbound = true;
 		Exposure->Settings.bOverride_AutoExposureBias = true;
@@ -92,7 +133,17 @@ void AVaultGameMode::BuildTreasury(double EntranceX, bool Standalone)
 	Place(Kit.FindChecked(TEXT("Rib")), 350);
 	Place(Kit.FindChecked(TEXT("Rib")), 700);
 	Place(Kit.FindChecked(TEXT("Portal")), 1050);
-	GetWorld()->SpawnActor<AVaultDeparture>(FVector(EntranceX + 1050, 0, 0), FRotator::ZeroRotator);
+	Place(Kit.FindChecked(TEXT("Bay0")), 1050);
+	Place(Kit.FindChecked(TEXT("Bay1")), 1400);
+	Place(Kit.FindChecked(TEXT("EndWall")), 1750);
+	auto* Gate =
+	    GetWorld()->SpawnActor<AVaultHomeGate>(FVector(EntranceX + 1050, 0, 0), FRotator::ZeroRotator);
+	Gate->ConfigureHinge({LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Puzzle/SunLeft.SunLeft")),
+	                      {26, 110, 276},
+	                      LoadObject<USoundWave>(nullptr, TEXT("/Game/Puzzle/SunSwing.SunSwing")),
+	                      LoadObject<USoundWave>(nullptr, TEXT("/Game/Puzzle/SunLatch.SunLatch")),
+	                      LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Puzzle/SunFrame.SunFrame")),
+	                      LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Puzzle/SunRight.SunRight"))});
 
 	Place(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Supplies/SunSeat.SunSeat")), 875, -148, -62);
 	auto* Relic =
@@ -120,5 +171,7 @@ void AVaultGameMode::BuildTreasury(double EntranceX, bool Standalone)
 	Light({265, 35, 405}, {.31f, .48f, 1}, 4100, 980);
 	Light({825, 90, 420}, {.32f, .55f, 1}, 4500, 970);
 	Light({875, -62, 235}, {1, .49f, .16f}, 1100, 375);
-	Light({927, 23, 202}, {1, .69f, .34f}, 280, 300);
+	Light({927, 23, 202}, {1, .69f, .34f}, 360, 300);
+	Light({1380, -82, 302}, {.69f, .85f, 1}, 6800, 435);
+	Light({1550, 0, 416}, {1, .83f, .51f}, 42000, 360);
 }

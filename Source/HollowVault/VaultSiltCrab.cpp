@@ -174,12 +174,12 @@ void AVaultSiltCrab::Pose()
 	const float Fall = Phase == EPhase::Fallen ? FMath::SmoothStep(0.f, .63f, Age) : 0;
 	if (Phase != EPhase::Fallen)
 	{
-		// Keep the raised pose at the instant of the snap. The inner finger
-		// closes as the wrist comes forward, then the skirt clears the gills.
-		const float Strike = Phase == EPhase::Snap ? FMath::SmoothStep(0.f, .09f, Age) : 0;
-		Lift = Phase == EPhase::Raise ? FMath::SmoothStep(0.f, .38f, Age) : 0;
-		if (Phase == EPhase::Snap)
-			Lift = 1 - Strike;
+		// Finish the lunge on the snap sound and damage frame. Hold the
+		// closed pincer there while a missed snap exposes the gills.
+		const float Strike = Phase == EPhase::Raise
+		                         ? FMath::SmoothStep(WindupDuration - .27f, WindupDuration, Age)
+		                         : (Phase == EPhase::Snap ? 1.f : 0.f);
+		Lift = Phase == EPhase::Raise ? FMath::SmoothStep(0.f, .38f, Age) - Strike : 0;
 		const float ShellRecovery =
 		    Phase == EPhase::Recover ? 1 - FMath::SmoothStep(.35f, bMissed ? MissDuration : .75f, Age) : 0;
 		Reach = Strike + ShellRecovery;

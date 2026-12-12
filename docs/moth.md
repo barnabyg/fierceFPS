@@ -10,6 +10,8 @@ pwsh -File ./Scripts/Game.ps1 Play
 
 Pick up Sunbrand in camp with **E**, draw with **R** and solve the [mural](puzzle.md). Defeat the hound in the Bell Cistern. Read the boarding tally at Mara’s counter and follow the [Registry sign](registry.md). Look up for a narrow pair of wings above the records. When the beats accelerate, sidestep and look back at the mark. Let the moth rise once. Dodge again and use two quick left clicks on the landed body. Check the pack with **Tab**. On this route the mural gives 100 XP, the hound 50 and the moth 25. Expect level 2 and 75 / 100 XP. Fall on the bridge and retry from Bell Cistern to repeat the fight.
 
+To [block the dive](guard-cues.md#last-crossing), stand still and watch the gold edge of the mark. Right click as the wings on the floor pull inward and the rush sounds. The moth lands where the mark first appeared. Holding from the folded-wing pose above you costs 24 health. The earlier art comparison below shows the mark before the new fold.
+
 ## Compare the same dodge
 
 | Earlier Registry | New Registry |

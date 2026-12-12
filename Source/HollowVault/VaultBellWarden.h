@@ -13,6 +13,7 @@ public:
 	void BeginPlay() override;
 	void Tick(float Delta) override;
 	bool IsStanding() const;
+	double WaveRadius() const;
 
 private:
 	enum class EStroke

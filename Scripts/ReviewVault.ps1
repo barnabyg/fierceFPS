@@ -38,7 +38,7 @@ if ($ReviewAdventure) {
 }
 else {
     Invoke-Walk -Name ReviewViews -Scenario Camp -Mode '-ReviewViews'
-    $views = 'Arrival', 'Hearth', 'Exit'
+    $views = 'Hollowmere', 'Square', 'Barrow', 'Descent', 'Arrival', 'Hearth', 'Exit', 'Climb', 'Home'
 }
 foreach ($name in $views) {
     $file = Get-Item "$game/Saved/Screenshots/Windows/$name.png"
@@ -57,6 +57,15 @@ $results = foreach ($scenario in $routes) {
             [pscustomobject]@{ Stage = [int]$_.Matches[0].Groups[1].Value; Ms = [double]$_.Matches[0].Groups[2].Value }
         })
     Get-Timing $scenario $samples.Ms
+    if ($scenario -eq 'Camp') {
+        $village = @(Select-String -Path "$logs/ProfileCamp.txt" -Pattern 'HollowmereFrame (\d+) ([0-9.]+)' | ForEach-Object {
+                [pscustomobject]@{ Stage = [int]$_.Matches[0].Groups[1].Value; Ms = [double]$_.Matches[0].Groups[2].Value }
+            })
+        $zones = 'Hollowmere', 'Descent', 'Climb'
+        for ($i = 0; $i -lt $zones.Count; $i++) {
+            Get-Timing $zones[$i] ($village | Where-Object Stage -EQ $i).Ms
+        }
+    }
     if ($scenario -eq 'Adventure') {
         $zones = 'Paused', 'Camp', 'Gate', 'Puzzle', 'Seal', 'Encounter', 'Treasury threshold', 'Treasury'
         for ($i = 0; $i -lt $zones.Count; $i++) {

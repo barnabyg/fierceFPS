@@ -10,7 +10,7 @@ Use the [Windows game prerequisites](../README.md#play-on-windows) with PowerShe
 pwsh -File ./Scripts/Game.ps1 Play -ArmouryRoom
 ```
 
-Take Sunbrand with **E**, draw with **R** and follow the aisle round to the forge. Turn from the grille towards the sentinel. Tap left mouse against its raised guard and look for **Shield held**. Back away past the corner and check that pursuit ends. Approach again, hold right mouse through the overhead swing, release and cut as the shield drops. Look for **40 XP** after three openings and try the unlocked rack. Take the hand axe into the [practice room](armoury.md). A stagger throws the shoulders sideways. After defeat, **Enter** should put the player back at the checkpoint.
+Take Sunbrand with **E**, draw with **R** and follow the aisle round to the forge. Turn from the grille towards the sentinel. Tap left mouse against its raised guard and look for **Shield held**. Back away past the corner and check that pursuit ends. Approach again, right click as the mace starts down and cut as the shield drops. Look for **40 XP** after three openings and try the unlocked rack. Take the hand axe into the [practice room](armoury.md). A stagger throws the shoulders sideways. After defeat, **Enter** should put the player back at the checkpoint.
 
 ## Compare at playing distance
 

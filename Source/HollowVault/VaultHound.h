@@ -23,6 +23,8 @@ public:
 	AVaultHound();
 	void BeginPlay() override;
 	void Tick(float Delta) override;
+	float SecondScrape() const;
+	float Snarl() const;
 	UPROPERTY(VisibleAnywhere, Category = "Encounter")
 	TObjectPtr<class UVaultVitality> Life;
 

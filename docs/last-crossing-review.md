@@ -2,24 +2,42 @@
 
 ## First-visit observation sheet
 
-**Status on 11 December 2026.** No first-time player was available. First-purchase reasoning, wayfinding, understanding of the missing names and the readability of the three encounter cues remain unobserved.
+**Observer only · #99.** No fresh-player session has been recorded for Hollowmere. The [packaged checks](hollowmere-review.md) use scripted input. The [#52 review](https://github.com/barnabyg/fierceRPG/issues/52) below covers the earlier game that started beside Runa and offered trade at the Tollhouse. No new player was available on 11 December 2026. Keep the two reviews separate.
 
-Give a new player the controls and this goal.
+Use the verified checkout and [Windows prerequisites and package command](../README.md#play-on-windows). Confirm that play starts on the village road. Keep this page, guides and screenshots with the observer. Give the player the keys for movement, looking, interaction, menus, attack, block, pause and retry. Give just one goal.
 
-> Start at the fire, follow whatever interests you and bring the Namesake home if you can.
+> Bring the Namesake home.
 
-Use the [fresh Windows launch command](../README.md#the-last-crossing). Keep the walkthrough and this sheet with the observer. Allow the player to leave by any route, skip a purchase or end the session at any time.
+Let the player choose where to go, what to buy and when to stop. Hold questions until after each decision. Note the time of any help and exactly what you said.
 
-Record the build revision, start and stop times, route taken, stopping point and any help given. For each event, note the time, what the player saw or heard, what they did next and their exact words where possible. Mark skipped encounters or choices as unseen.
+- Record the date, full Git revision (`git rev-parse HEAD`), Windows build, CPU, GPU, resolution, quality settings, frame cap, sound output and input devices.
+- Note prior experience, start and end times, elapsed play time, interruptions, route, stopping point and ending if reached.
+- Use one row per event. Mark choices **skipped** or **unseen** when appropriate. Keep observed behaviour and quotes separate from interpretations.
 
-| Event | What to record |
+| Elapsed | Place or encounter | What was visible or audible | Action and result | Player’s words | Help given |
+| --- | --- | --- | --- | --- | --- |
+| | | | | | |
+
+### What to watch for
+
+| Event | Notes to make |
 | --- | --- |
-| First visit to the counter | First item inspected, quoted price and balance the player noticed, purchase or decision to leave. Afterward ask “What influenced that choice?” |
-| Choosing a way forward | First turn at each junction, hesitation, retracing, use of signs or a return passage. Ask “What were you looking for here?” |
-| Making sense of the story | At departure or stopping, ask “What do you think happened here?” Record which clues or names the player brings up unaided. |
-| First meeting with each creature | For the crab, moth and Warden separately, note first cue noticed, first response, damage or escape and any change on the next attack. Afterward ask “What told you when to act?” |
+| Square and barrow | First landmark noticed, when the player finds the shop and the descent, missed signs, wrong turns and any retracing. Check whether they can find the way back in daylight. |
+| Doors | For the shop, camp, mural, armoury and treasury separately, note what the player tries **before** a prompt appears. Record any mistaken façades, missed hardware, misunderstood locks or difficulty crossing. |
+| Trade | Whether the player talks to Halvar or finds the pan, price and balance they noticed, what they buy or skip and why. On a return visit, record what salvage they offer, whether the result matches expectations and how they interpret stock after a retry. |
+| Fights | Record each of the hound, sentinel, wisp, keeper, crab, moth and Warden separately. Note the first cue noticed, whether they move, hold or tap, the result and what they change next. Record how they interpret **Too early** and **Guard exhausted** and any difference they notice after equipping a shield. |
+| Ferry | Which branch they choose first, what they learn from Mara and how they explain the missing names. Ask “What do you think happened here?” |
+| Homecoming | How they return, where they try to finish and whether they defer handing over the Namesake. Record what they expect before interacting and how they describe the ending. |
 
-## Encounter cues in the rendered game
+### After the visit
+
+Summarise observed confusion, missed cues and recovery first. Separately list reproducible defects with steps, expected and actual behaviour, severity and impact on progress. Then recommend follow-up, identifying any unresolved questions or unobserved paths. Keep the player's own words with the event log.
+
+## Earlier review for #52
+
+The cues and measurements below belong to the 11 December builds named in the results. Running the commands again from the current checkout uses Hollowmere.
+
+### Encounter cues in the rendered game
 
 The first-person images show what reached the screen during each scripted action. In the frontal crab view, the blade crosses part of the raised pincer and the HUD reads **Shell held**. From the flank, a row of bright amber gills is visible below the shell. [Frontal cut](CrabRaised.jpg) · [Exposed flank](CrabFlank.jpg)
 
@@ -27,7 +45,7 @@ Looking back at the moth’s target shows a dark, wing-shaped mark edged in gold
 
 A stone pier fills the centre of the sheltered view. On either side, bright arcs from the expanding pulse stand out against the dark flagstones. The HUD shows 88/100 health. The controller checks that health stays at its pre-pulse value when the wave has passed the player's position. The cue captures use a separate 1280 × 720 editor run. [Pulse seen from cover](BelfryPulse.jpg)
 
-## Packaged encounter measurements
+### Packaged encounter measurements
 
 Run from the repository root after building the Windows Development package. Close other games and editors so the three runs have the GPU to themselves.
 

@@ -10,13 +10,13 @@ Compare each approach or encounter across a row. For speakers, the second row sh
 
 ## Play the game
 
-Use the [Windows prerequisites](../README.md#play-on-windows), including Unreal 5.9, Visual Studio and PowerShell 7.2+. From the repository root, this builds a Windows Development package, runs the relic-first journey and opens a new game at camp. The package uses the tracked artwork. No art tools are needed.
+Use the [Windows prerequisites](../README.md#play-on-windows), including Unreal 5.9, Visual Studio and PowerShell 7.2+. From the repository root, this builds a Windows Development package, runs the relic-first journey and opens a new game in Hollowmere. The package uses the tracked artwork. No art tools are needed.
 
 ```powershell
 pwsh -File ./Scripts/Game.ps1 Package -Tests HollowVault.RelicBelfry -Launch
 ```
 
-**A short check.** Speak to Runa beside the table with **E** and leave with **Esc**. Repeat from the bucket. Her eyes and supporting hand should stay beside the replies. Your view and movement should return on exit. Take Sunbrand, draw with **R**, set the mural to pine, sun and waves, then sidestep the hound at the bell. Turn left into the [Tollhouse](tollhouse.md). Read the twelve notches, talk to Mara at the end of the counter, then aim at **FARES**. The three prompts should change separately. Buy a Rowan tonic and reopen the counter to see two marks and no tonics left for sale.
+**A short check.** Take the road down through the barrow. Speak to Runa beside the table with **E** and leave with **Esc**. Repeat from the bucket. Her eyes and supporting hand should stay beside the replies. Your view and movement should return on exit. Take Sunbrand, draw with **R**, set the mural to pine, sun and waves, then sidestep the hound at the bell. Turn left into the [Tollhouse](tollhouse.md). Read the twelve notches and talk to Mara at the end of the counter. The tally and conversation should have separate prompts. Check for her clues about the Flooded Lock and the Registry.
 
 **For the rest of the cast**, take the [Registry](registry.md) and [Flooded Lock](tollhouse.md#flooded-lock-and-ferry-grave) branches. Learn the rite above the moth and find the roll beyond the crab. Shelter in the [belfry](belfry.md) and toll the bell. Return to the cistern and follow the [armoury and chapel route](routes.md) past the sentinel and wisp to the bridge and keeper. Compare the other bridge party on a fresh direct run.
 

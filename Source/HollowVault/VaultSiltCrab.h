@@ -35,6 +35,14 @@ public:
 	AVaultSiltCrab();
 	void BeginPlay() override;
 	void Tick(float Delta) override;
+	float PincerLift() const
+	{
+		return Lift;
+	}
+	float PincerReach() const
+	{
+		return Reach;
+	}
 
 private:
 	static constexpr float WindupDuration = 1.05f, SnapDuration = .23f, MissDuration = 2.3f;

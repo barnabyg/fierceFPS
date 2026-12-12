@@ -1,5 +1,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 #include "VaultHUD.h"
+#include "VaultVitality.h"
+#include "VaultSentinel.h"
 #include "AudioMixerBlueprintLibrary.h"
 #include "VaultTestInput.h"
 #include "VaultWalk.h"
@@ -62,6 +64,11 @@ public:
 			if (FParse::Param(FCommandLine::Get(), TEXT("CaptureArmoury")))
 				FScreenshotRequest::RequestScreenshot(Name, false, false);
 		};
+		auto Swinging = [&]() {
+			const auto* Foe = HUD->FocusedFoe();
+			const auto* Sentinel = Foe ? Cast<AVaultSentinel>(Foe->GetOwner()) : nullptr;
+			return Sentinel && Sentinel->Downswing() > 0;
+		};
 		switch (Stage)
 		{
 		case 0:
@@ -99,12 +106,16 @@ public:
 			break;
 		case 5:
 			Aim({5090, 1940, 85});
-			Next = Now + .2;
+			SendVaultKey(Player, EKeys::W, true);
+			Next = Now + .25;
 			++Stage;
 			break;
 		case 6:
-			if (!Test.TestTrue(TEXT("Steel grille guards the rack"),
-			                   HUD->InteractionPrompt().Contains(TEXT("Bound to the sentinel"))))
+			SendVaultKey(Player, EKeys::W, false);
+			Tap(EKeys::E);
+			if (!Test.TestTrue(TEXT("After an entrance retry the portcullis still blocks the rack"),
+			                   Eye.Y < 1800 &&
+			                       HUD->InteractionPrompt().Contains(TEXT("Defeat the Oathbound sentinel"))))
 				return true;
 			++Stage;
 			break;
@@ -131,13 +142,20 @@ public:
 			break;
 		case 10:
 			// Stay outside mace reach. The deflected cut must bring the sentinel to us.
-			SendVaultKey(Player, EKeys::RightMouseButton, true);
+			if (!Swinging())
+				break;
+			if (Openings == 2)
+			{
+				Take.Begin(TEXT("Portcullis"), 4);
+				if (FParse::Param(FCommandLine::Get(), TEXT("CaptureArmoury")))
+					UAudioMixerBlueprintLibrary::StartRecordingOutput(World, 5);
+			}
+			Tap(EKeys::RightMouseButton);
 			++Stage;
 			break;
 		case 11:
 			if (HUD->CombatPrompt() == TEXT("Blocked"))
 			{
-				SendVaultKey(Player, EKeys::RightMouseButton, false);
 				Tap(EKeys::LeftMouseButton);
 				Next = Now + .32;
 				++Stage;
@@ -151,8 +169,7 @@ public:
 				Capture(TEXT("SentinelRecovery.png"));
 			if (++Openings < 3)
 			{
-				SendVaultKey(Player, EKeys::RightMouseButton, true);
-				Stage = 11;
+				Stage = 10;
 			}
 			else
 			{
@@ -160,32 +177,61 @@ public:
 				              HUD->CombatPrompt().EndsWith(TEXT("   0 health")));
 				Test.TestEqual(TEXT("Blocking the heavy swings keeps the player unwounded"),
 				               HUD->Resources().Health, 100);
-				Tap(EKeys::Tab);
+				TurnStart = Now;
 				++Stage;
 			}
 			break;
 		case 13: {
-			const auto Pack = HUD->MenuPage().Pack;
-			if (!Test.TestTrue(TEXT("The pack shows the 40 XP reward"),
-			                   Pack && Pack->Progress.Contains(TEXT("40 / 100 XP"))))
-				return true;
-			Tap(EKeys::Tab);
-			++Stage;
+			const double Elapsed = Now - TurnStart;
+			const FRotator Target = (FVector(5150, 1812, 110) - Eye).Rotation();
+			Player->SetControlRotation(FMath::RInterpConstantTo(Look, Target, World->GetDeltaSeconds(), 375));
+			if (Elapsed > .58)
+			{
+				Tap(EKeys::E);
+				++Stage;
+			}
 			break;
 		}
 		case 14:
-			if (Walk(5150, 1695))
-				++Stage;
+			if (Now - TurnStart < 1.45)
+			{
+				Walk(5150, 1865);
+				if (Now - TurnStart < 1.1)
+					Tap(EKeys::E);
+				break;
+			}
+			if (!Test.TestTrue(TEXT("The rising iron still stops a standing player at the sill"),
+			                   Eye.Y > 1730 && Eye.Y < 1800))
+				return true;
+			++Stage;
 			break;
 		case 15:
 			if (Walk(5150, 1865))
+			{
+				Test.TestTrue(TEXT("Repeated use cannot restart the lift"), Now - TurnStart < 2.65);
+				Aim({5090, 1940, 85});
+				Next = Now + 1.5;
 				++Stage;
+			}
 			break;
 		case 16:
 			if (Walk(5150, 1695))
+			{
+				if (FParse::Param(FCommandLine::Get(), TEXT("CaptureArmoury")))
+					UAudioMixerBlueprintLibrary::StopRecordingOutput(
+					    World, EAudioRecordingExportType::WavFile, TEXT("RackRelease"), TEXT(""));
+				Tap(EKeys::Tab);
 				++Stage;
+			}
 			break;
 		case 17:
+			if (const auto Pack = HUD->MenuPage().Pack)
+			{
+				Test.TestTrue(TEXT("The pack shows the 40 XP reward"),
+				              Pack->Progress.Contains(TEXT("40 / 100 XP")));
+				Tap(EKeys::Tab);
+				break;
+			}
 			if (Walk(4000, 1695))
 				++Stage;
 			break;
@@ -383,7 +429,9 @@ public:
 			              Pack && Pack->Item == TEXT("Round shield") && Pack->MainHand == TEXT("Sunbrand") &&
 			                  Pack->OffHand == TEXT("Round shield") &&
 			                  Pack->Portrait.Contains(TEXT("RoundShield")) &&
-			                  Pack->Action == TEXT("Unequip"));
+			                  Pack->Action == TEXT("Unequip") && Pack->Attribute.Contains(TEXT("450 ms")) &&
+			                  Pack->Comparison.Contains(TEXT("300 ms")) &&
+			                  HUD->MenuPage().Body.Contains(TEXT("400 ms")));
 			Capture(TEXT("RoundShieldPack.png"));
 			Next = Now + .18;
 			++Stage;
@@ -441,8 +489,10 @@ public:
 			if (Walk(5505, 1760))
 			{
 				Aim({5640, 1760, 145});
-				SendVaultKey(Player, EKeys::RightMouseButton, true);
-				Next = Now + .3;
+				if (!Swinging())
+					break;
+				Tap(EKeys::RightMouseButton);
+				Next = Now + .15;
 				++Stage;
 			}
 			break;
@@ -467,7 +517,6 @@ public:
 			++Stage;
 			break;
 		case 65:
-			SendVaultKey(Player, EKeys::RightMouseButton, false);
 			Tap(EKeys::Tab);
 			++Stage;
 			break;
@@ -484,6 +533,9 @@ public:
 			break;
 		}
 		case 68:
+			if (!Swinging())
+				break;
+			// Hold through the remaining blows, defeat and retry.
 			SendVaultKey(Player, EKeys::RightMouseButton, true);
 			++Stage;
 			break;
@@ -493,7 +545,6 @@ public:
 			Test.TestEqual(TEXT("Sunbrand alone stops the same mace for fifteen stamina"),
 			               HUD->Resources().Stamina, 85.f);
 			Test.TestEqual(TEXT("The weapon block still guards health"), HUD->Resources().Health, 100);
-			SendVaultKey(Player, EKeys::RightMouseButton, false);
 			++Stage;
 			break;
 		case 70:
@@ -506,6 +557,9 @@ public:
 			++Stage;
 			break;
 		case 71:
+			Test.TestEqual(TEXT("Retry leaves no active guard or stale block"), HUD->CombatPrompt(),
+			               FString(TEXT("Checkpoint restored")));
+			SendVaultKey(Player, EKeys::RightMouseButton, false);
 			Tap(EKeys::Tab);
 			++Stage;
 			break;
@@ -525,6 +579,7 @@ private:
 	FVaultTake Take;
 	FAutomationTestBase& Test;
 	int32 Stage = 0;
+	double TurnStart = 0;
 	double Deadline = 0;
 	int32 Openings = 0;
 	double Next = .5;

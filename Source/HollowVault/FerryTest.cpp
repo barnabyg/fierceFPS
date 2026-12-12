@@ -6,7 +6,7 @@
 namespace
 {
 using namespace VaultWalk;
-void QueueIntake(FAutomationTestBase& Test, bool bStandGround)
+void QueueIntake(FAutomationTestBase& Test, bool bStandGround, bool bGuardSnap = false)
 {
 	using S = EStep;
 	static const FStep Outside[] = {{S::X, 3750},
@@ -31,6 +31,14 @@ void QueueIntake(FAutomationTestBase& Test, bool bStandGround)
 	                              {S::Capture, 0, TEXT("FerryLock.png")},
 	                              {S::View}};
 	QueueSteps(Test, Marks);
+	if (bGuardSnap)
+	{
+		static const FStep Approach[] = {{S::Y, -2658}};
+		QueueSteps(Test, Approach);
+		QueueSnapGuards(Test);
+		static const FStep Return[] = {{S::View}, {S::Y, -2160}, {S::Wait, 3}, {S::Y, -2460}};
+		QueueSteps(Test, Return);
+	}
 	if (bStandGround)
 	{
 		// Let it catch us at the marks, then leave the bank before trying the flank.
@@ -58,10 +66,10 @@ bool FCrabTest::RunTest(const FString&)
 	QueueIntake(*this, true);
 	return true;
 }
-void VaultWalk::QueueFerry(FAutomationTestBase& Test)
+void VaultWalk::QueueFerry(FAutomationTestBase& Test, bool bGuardSnap)
 {
 	using S = EStep;
-	QueueIntake(Test, false);
+	QueueIntake(Test, false, bGuardSnap);
 	static const FStep Drain[] = {{S::View},
 	                              {S::X, 3750},
 	                              {S::Y, -3530},

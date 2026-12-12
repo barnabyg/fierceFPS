@@ -25,9 +25,11 @@ const FStep Rite[] = {{S::Use},
                       {S::X, 4050},
                       {S::Y, -1600},
                       {S::AimAt, 0, TEXT(""), {4210, -1600, 100}},
+                      {S::Prompt, 0, TEXT("[E] Talk to Mara")},
                       {S::Capture, 0, TEXT("BelfryMara.png")},
                       {S::Use},
                       {S::ReadText, 0, TEXT("Ivar")},
+                      {S::ReadText, 0, TEXT("Pull this rope")},
                       {S::Dismiss}};
 const FStep Stair[] = {{S::View},
                        {S::Y, -1750},
@@ -110,6 +112,22 @@ void QueueBell(FAutomationTestBase& Test)
 	QueueSteps(Test, Approach);
 }
 } // namespace BelfryWalk
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGuardCues, "HollowVault.GuardCues",
+                                 EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
+bool FGuardCues::RunTest(const FString&)
+{
+	using namespace BelfryWalk;
+	QueueTollhouse(*this);
+	QueueFerry(*this, true);
+	QueueRegistry(*this, false, true);
+	QueueThreshold(*this);
+	QueueSteps(*this, Enter);
+	static const FStep Aisle[] = {{S::X, 5080}};
+	QueueSteps(*this, Aisle);
+	QueuePulseGuards(*this);
+	return true;
+}
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FBelfryTest, "HollowVault.Belfry",
                                  EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
@@ -198,10 +216,23 @@ bool FBelfryRelicTest::RunTest(const FString&)
 	                                   {S::ReadText, 0, TEXT("mother's hand")},
 	                                   {S::Pack},
 	                                   {S::View},
-	                                   {S::X, 7000},
-	                                   {S::X, 4000},
-	                                   {S::Y, -1390}};
+	                                   {S::Pause, 0, TEXT("well in Hollowmere")},
+	                                   {S::Prompt, 0, TEXT("[E] Open gate to Hollowmere")},
+	                                   {S::Use},
+	                                   {S::Wait, 1.2},
+	                                   {S::ForwardToX, -2700},
+	                                   {S::EyeHeight, 455},
+	                                   {S::AimAt, 0, TEXT(""), {-2650, 180, 369}},
+	                                   {S::Prompt, 0, TEXT("[E] Return the Namesake")}};
 	QueueSteps(*this, RelicFirst);
+	static const FStep Home[] = {{S::Pack},
+	                             {S::SelectItem, 0, TEXT("Namesake relic")},
+	                             {S::ReadText, 0, TEXT("mother's hand")},
+	                             {S::Pack}};
+	QueueSteps(*this, Home);
+	QueueToCistern(*this);
+	static const FStep Tollhouse[] = {{S::X, 4000}, {S::Y, -1390}};
+	QueueSteps(*this, Tollhouse);
 	QueueRegistry(*this);
 	QueueThreshold(*this);
 	static const FStep MissingRoll[] = {{S::Prompt, 0, TEXT("Find the passenger roll in the Ferry Grave")}};
@@ -211,9 +242,17 @@ bool FBelfryRelicTest::RunTest(const FString&)
 	QueueThreshold(*this);
 	QueueSteps(*this, Enter);
 	// The old keeper landing is already behind us. Bank the relic and both leads before the Warden.
-	static const FStep Fall[] = {{S::X, 4050},
-	                             {S::Y, -1390},
-	                             {S::X, 4000},
+	QueueSteps(*this, Return);
+	QueueToSquare(*this);
+	QueueSteps(*this, Home);
+	QueueToCistern(*this);
+	// Change the gate *after* the Belfry checkpoint. A retry must reopen both leaves.
+	static const FStep ShutGate[] = {
+	    {S::X, 7000},       {S::X, 9680},   {S::Prompt, 0, TEXT("[E] Close door")},
+	    {S::Use},           {S::Wait, 1.2}, {S::Prompt, 0, TEXT("[E] Open gate to Hollowmere")},
+	    {S::Blocked, 9800}, {S::X, 7000}};
+	QueueSteps(*this, ShutGate);
+	static const FStep Fall[] = {{S::X, 4000},
 	                             {S::Y, 1730},
 	                             {S::X, 4670},
 	                             {S::AwaitRetry, 0, TEXT("[Enter] Retry from the Mourning Belfry")},
@@ -226,14 +265,21 @@ bool FBelfryRelicTest::RunTest(const FString&)
 	QueueSteps(*this, Fall);
 	QueueBell(*this);
 	QueueRite(*this);
-	static const FStep Leave[] = {{S::X, 9680},
-	                              {S::Pack},
-	                              {S::SelectItem, 0, TEXT("Namesake relic")},
-	                              {S::ReadText, 0, TEXT("Ivar")},
-	                              {S::Pack},
-	                              {S::Prompt, 0, TEXT("[E] Leave the Hollow Vault")},
-	                              {S::Use},
-	                              {S::ReadText, 0, TEXT("Ivar")}};
+	static const FStep Leave[] = {
+	    {S::X, 9680},
+	    {S::Pack},
+	    {S::SelectItem, 0, TEXT("Namesake relic")},
+	    {S::ReadText, 0, TEXT("Ivar")},
+	    {S::Pack},
+	    // Retry at the Belfry restored the open gate. Walk through without using it again.
+	    {S::Prompt, 0, TEXT("[E] Close door")},
+	    {S::ForwardToX, -2700},
+	    {S::EyeHeight, 455},
+	    {S::AimAt, 0, TEXT(""), {-2650, 180, 369}},
+	    {S::Prompt, 0, TEXT("[E] Return the Namesake")},
+	    {S::Use},
+	    {S::ReadText, 0, TEXT("Ivar")},
+	    {S::ReadText, 0, TEXT("well")}};
 	QueueSteps(*this, Leave);
 	return true;
 }

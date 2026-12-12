@@ -93,7 +93,7 @@ public:
 				Step = 2;
 				return false;
 			}
-			Take.Begin(TEXT("Hound"), 5);
+			Take.Begin(TEXT("Hound"), 11);
 			Aim({3200, 0, 3});
 			Next = Now + .15;
 			break;
@@ -144,6 +144,11 @@ public:
 			                   (bShortBlade || Enemy.X < Eye.X) && HUD->Resources().Health == 100))
 				return true;
 			Aim(Enemy);
+			if (!bArrivedArmed)
+			{
+				Step = 20;
+				return false;
+			}
 			Tap(EKeys::LeftMouseButton);
 			Next = Now + (bShortBlade ? .15 : .32);
 			break;
@@ -203,6 +208,43 @@ public:
 		case 11:
 			Tap(EKeys::Tab);
 			break;
+		case 20:
+			// Hold from the second claw stroke. The guard should fall before the spring.
+			Aim(Enemy);
+			if (Hound->SecondScrape() < .5f)
+				return false;
+			Key(EKeys::RightMouseButton, true);
+			break;
+		case 21:
+			if (HUD->Resources().Health == 100)
+				return false;
+			Key(EKeys::RightMouseButton, false);
+			Test.TestEqual(TEXT("Early guard takes the bite"), HUD->Resources().Health, 88);
+			Test.TestEqual(TEXT("A missed block is free"), HUD->Resources().Stamina, 100.f);
+			Test.TestEqual(TEXT("The second scrape is too soon"), HUD->CombatPrompt(),
+			               FString(TEXT("Too early")));
+			Next = Now + .55;
+			break;
+		case 22:
+			Aim(Enemy);
+			if (Hound->Snarl() < .5f)
+				return false;
+			Capture(TEXT("HoundSnarl.png"));
+			Tap(EKeys::RightMouseButton);
+			break;
+		case 23:
+			if (HUD->CombatPrompt() != TEXT("Blocked"))
+				return false;
+			Test.TestEqual(TEXT("Catching the spring preserves health"), HUD->Resources().Health, 88);
+			Test.TestEqual(TEXT("One spring spends one block"), HUD->Resources().Stamina, 85.f);
+			Next = Now + .55;
+			break;
+		case 24:
+			Aim(Enemy);
+			Tap(EKeys::LeftMouseButton);
+			Next = Now + .32;
+			Step = 6;
+			return false;
 		default: {
 			const auto Page = HUD->MenuPage();
 			Test.TestTrue(TEXT("Revisiting the carcass preserves the original XP"),
@@ -223,7 +265,7 @@ private:
 	FVaultTake Take;
 	bool bArrivedArmed;
 	bool bShortBlade;
-	TWeakObjectPtr<AActor> Hound;
+	TWeakObjectPtr<AVaultHound> Hound;
 	double Start = -1, Next = 0, ApproachY = 0;
 	int Step = 0;
 };

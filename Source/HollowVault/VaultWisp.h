@@ -11,6 +11,7 @@ public:
 	AVaultWisp();
 	void BeginPlay() override;
 	void Tick(float Delta) override;
+	TOptional<FVector> Seedlight() const;
 	UPROPERTY(VisibleAnywhere, Category = "Encounter")
 	TObjectPtr<class UVaultVitality> Life;
 

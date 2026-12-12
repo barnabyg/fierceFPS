@@ -132,14 +132,22 @@ void AVaultSentinel::RestorePost(int32 Health)
 	SetActorTickEnabled(Health > 0);
 	Pose();
 }
+float AVaultSentinel::Downswing() const
+{
+	return Posture == EPosture::Raise ? FMath::SmoothStep(.88f, 1.14f, Age) : 0.f;
+}
+float AVaultSentinel::RaiseFraction() const
+{
+	return Posture == EPosture::Raise ? FMath::SmoothStep(0.f, .82f, Age) - Downswing() : 0.f;
+}
 void AVaultSentinel::Pose()
 {
 	const float Breath = FMath::Sin(GetWorld()->GetTimeSeconds() * 2.f);
 	const float Fall = Posture == EPosture::Fallen ? FMath::SmoothStep(0.f, .88f, Age) : 0.f;
 	const float Jolt = FMath::Sin(Recoil / .36f * PI);
 	// Complete the wind-up, then drive the arc to the existing contact frame.
-	const float Arc = Posture == EPosture::Raise ? FMath::SmoothStep(.88f, 1.14f, Age) : 0.f;
-	const float Raise = Posture == EPosture::Raise ? FMath::SmoothStep(0.f, .82f, Age) - Arc : 0.f;
+	const float Arc = Downswing();
+	const float Raise = RaiseFraction();
 	const float Recover = Posture == EPosture::Recover ? 1.f - FMath::SmoothStep(.56f, 1.46f, Age) : 0.f;
 	const float Break = bStaggered ? Recover * FMath::SmoothStep(0.f, .17f, Age) : 0.f;
 	const float Swing = bStaggered ? 0.f : Recover + Arc;

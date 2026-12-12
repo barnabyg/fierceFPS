@@ -1,4 +1,5 @@
 #include "VaultGameMode.h"
+#include "Sound/SoundWave.h"
 #include "VaultCharacter.h"
 #include "VaultKeeper.h"
 #include "VaultVitality.h"
@@ -18,6 +19,18 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerStart.h"
 #include "UObject/ConstructorHelpers.h"
+
+namespace
+{
+FVaultHinge OakDoor()
+{
+	return {LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Puzzle/OakLeaf.OakLeaf")),
+	        {20, 220, 276},
+	        LoadObject<USoundWave>(nullptr, TEXT("/Game/Puzzle/OakSwing.OakSwing")),
+	        LoadObject<USoundWave>(nullptr, TEXT("/Game/Puzzle/OakLatch.OakLatch")),
+	        LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Puzzle/OakFrame.OakFrame"))};
+}
+} // namespace
 
 AVaultGameMode::AVaultGameMode()
 {
@@ -101,7 +114,22 @@ void AVaultGameMode::InitGame(const FString& MapName, const FString& Options, FS
 	else if (FParse::Param(FCommandLine::Get(), TEXT("TraversalRoom")))
 		BuildTraversalRoom();
 	else
-		BuildAntechamber();
+	{
+		bool Focused = false;
+		for (const TCHAR* Flag :
+		     {TEXT("CombatRoom"), TEXT("ResourceRoom"), TEXT("ChapelRoom"), TEXT("HoundRoom"),
+		      TEXT("SampleBook"), TEXT("OpenVault"), TEXT("FrostKeeper")})
+			Focused |= FParse::Param(FCommandLine::Get(), Flag);
+		const bool bConnected = !FParse::Param(FCommandLine::Get(), TEXT("OpenVault"));
+		BuildAntechamber(bConnected);
+		if (bConnected)
+			BuildHollowmere();
+		if (!Focused)
+		{
+			Start = GetWorld()->SpawnActor<APlayerStart>(FVector(-4000, 0, 400), FRotator::ZeroRotator);
+			return;
+		}
+	}
 	if (FParse::Param(FCommandLine::Get(), TEXT("CombatRoom")))
 		GetWorld()->SpawnActor<AVaultEffigy>(FVector(168, 0, 0), FRotator::ZeroRotator);
 	FVector StartPosition(0, 0, 100);
@@ -191,17 +219,22 @@ void AVaultGameMode::BuildInteractionRoom()
 		for (int Side : {-1, 1})
 			Box({X, Side * 145., 120}, {28, 110, 240});
 		Box({X, 0, 270}, {28, 400, 60});
-		auto* Door = World->SpawnActor<AVaultDoor>(FVector(X, 0, 120), FRotator::ZeroRotator);
-		Door->SetActorScale3D({.16, 1.8, 2.4});
+		auto* Door = World->SpawnActor<AVaultDoor>(FVector(X, 0, 0), FRotator::ZeroRotator);
 		if (X == 430.)
 		{
-			Door->Configure(Block, 240, TEXT("Locked - use the wall switch"));
+			Door->SetActorScale3D(FVector(.8));
+			Door->ConfigureHinge(OakDoor(), TEXT("Locked - use the wall switch"));
+			Checkpoints = {{{375, 0, 0}, TEXT("the switch")}, {{575, 45, 0}, TEXT("the doorway")}};
 			auto* Switch = World->SpawnActor<AVaultSwitch>(FVector(375, 184, 150), FRotator::ZeroRotator);
 			Switch->SetActorScale3D({.65, .32, .56});
 			Switch->Configure(Block, Door);
 		}
 		else
+		{
+			Door->SetActorLocation({X, 0, 120});
+			Door->SetActorScale3D({.16, 1.8, 2.4});
 			Door->Configure(Block, 240);
+		}
 	}
 	// A partial screen masks the left edge of the first door.
 	Box({230, -85, 120}, {14, 110, 240});
@@ -217,7 +250,7 @@ void AVaultGameMode::BuildInteractionRoom()
 	}
 }
 
-void AVaultGameMode::BuildAntechamber()
+void AVaultGameMode::BuildAntechamber(bool WithVillage)
 {
 	AActor* Room = GetWorld()->SpawnActor<AActor>();
 	auto Place = [this, Room](FName Name, double X) {
@@ -239,7 +272,7 @@ void AVaultGameMode::BuildAntechamber()
 		}
 	};
 	Hall(-150, 1);
-	Place(TEXT("EndWall"), -150);
+	Place(WithVillage ? TEXT("Portal") : TEXT("EndWall"), -150);
 	Place(TEXT("Portal"), 200);
 	Hall(200, 4);
 	auto PlaceTable = [Room](FVector Position) {
@@ -260,6 +293,8 @@ void AVaultGameMode::BuildAntechamber()
 	{
 		const FVector PracticeTable(70, -120, 0);
 		PlaceTable(PracticeTable);
+		PlaceTable({70, 120, 0});
+		Supply({TEXT("Practice.Shield"), TEXT("Shield"), 1}, {70, 120, 78});
 		Supply({TEXT("Practice.Sun"), TEXT("Sword"), 1}, PracticeTable + FVector(0, 17, 78));
 		Supply({TEXT("Practice.Dagger"), TEXT("Dagger"), 1}, PracticeTable + FVector(0, -17, 78));
 	}
@@ -276,7 +311,7 @@ void AVaultGameMode::BuildAntechamber()
 	if (!bGalleryFixture)
 	{
 		auto* Door = GetWorld()->SpawnActor<AVaultDoor>(FVector(1600, 0, 0), FRotator::ZeroRotator);
-		Door->Configure(Kit.FindChecked(TEXT("Gate")), 290);
+		Door->ConfigureHinge(OakDoor());
 	}
 	if (bGalleryFixture)
 	{

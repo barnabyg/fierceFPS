@@ -7,7 +7,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).parent))
 # Blender needs the path and bytecode setup above until these are installed modules.
-from VaultCuts import box, bpy, export, lozenge, materials, parts, prism, rng  # noqa: E402
+from VaultCuts import box, bpy, export, lozenge, materials, parts, prism, ring, rng  # noqa: E402
 
 for name in ("Amber", "Glaze", "Ivory"):
     materials[name] = bpy.data.materials.new(name)
@@ -140,24 +140,165 @@ for i, kind in enumerate(("Pine", "Sun", "Waves")):
         lozenge(-131, y + side * 68, 493 + crown, 4, 9, 3, "Bronze")
     box(-96, y, 531 + crown, 73, 177, 12, "Granite", 2)
     box(-95, y, 339, 77, 177, 14, "Granite", 2)
+# A guide on each side holds the slab in the 250 cm wide portal. The
+# stationary masonry shares the mural's origin, clear of the moving relief.
+box(0, 0, 0, 174, 248, 7, "Granite", 1.6)
+for face in (-1, 1):
+    for x in (48, 77):
+        box(x * face, 0, 3.5, 3, 227, 1, "Bronze", 0.2)
+    box(100 * face, 0, 307, 14, 358, 37, "Granite", 2)
+    for z in (293, 321):
+        box(107 * face, 0, z, 4, 358, 3, "Bronze", 0.6)
+    for side in (-1, 1):
+        box(69 * face, 121 * side, 145, 60, 21, 290, "Iron", 1)
+        box(82 * face, 111 * side, 145, 22, 5, 290, "Bronze", 0.7)
+        for row in range(6):
+            z = 24 + 48 * row
+            box(99 * face, 147 * side, z, 23, 63, 47.5, "Granite", 2)
+            box(111 * face, 147 * side, z, 4, 32, 46, "Iron", 0.7)
+            # Ascending cuts in the runners indicate the direction of travel.
+            for k in (-10, 10):
+                prism(
+                    114 * face,
+                    4,
+                    [
+                        (147 * side + y, z + k + h)
+                        for y, h in (
+                            (-13, -7),
+                            (0, 5),
+                            (13, -7),
+                            (13, 0),
+                            (0, 12),
+                            (-13, 0),
+                        )
+                    ],
+                    "Bronze",
+                    0.5,
+                )
+        for z in (19, 269):
+            box(108 * face, 147 * side, z, 24, 72, 37, "Granite", 2)
+            lozenge(121 * face, 147 * side, z, 11, 16, 5, "Bronze")
+            lozenge(124 * face, 147 * side, z, 5, 9, 2, "Amber")
+    for i in range(-5, 6):
+        lozenge(108 * face, 28 * i, 307, 11, 11, 4, "Bronze")
+        lozenge(110 * face, 28 * i, 307, 7, 7, 2, "Glaze")
 export("Mural")
 
-box(0, 0, 144, 24, 254, 288, "Moss", 1)
-for side in (-1, 1):
-    for j in range(6):
-        box(12 * side, 0, 24 + 48 * j, 8, 253, 48, "Ashlar", 2)
-    for y in (-110, 110):
-        box(17 * side, y, 144, 5, 7, 286, "Bronze", 1)
-    for j, (w, h, m) in enumerate(
-        (
-            (94, 139, "Granite"),
-            (83, 127, "Bronze"),
-            (77, 120, "Iron"),
-            (68, 109, "Granite"),
+
+def ferry(face):
+    # The lost ferry. Keep its lantern small so only the mural reads as a clue.
+    def cut(x, path, finish, bevel=0.6):
+        prism(x * face, 3, [(face * y, 144 + z) for y, z in path], finish, bevel)
+
+    # Raised ends and strakes, with five shield bosses along the gunwale.
+    cut(
+        24,
+        [
+            (-62, 0),
+            (-46, -12),
+            (-21, -15),
+            (32, -15),
+            (48, -8),
+            (59, 8),
+            (63, -2),
+            (51, -25),
+            (33, -38),
+            (-30, -38),
+            (-49, -26),
+        ],
+        "Ivory",
+    )
+    cut(
+        26,
+        [
+            (-57, -10),
+            (-40, -16),
+            (34, -18),
+            (55, -8),
+            (41, -29),
+            (28, -34),
+            (-27, -34),
+            (-46, -25),
+        ],
+        "Bronze",
+    )
+    for y in range(-32, 33, 16):
+        disc(28 * face, y, 121, 7, 3, "Iron", 16)
+        disc(30 * face, y, 121, 5, 2, "Ivory", 16)
+        disc(31 * face, y, 121, 2, 2, "Bronze", 12)
+    # Wind-blown striped sail and pennant.
+    box(24 * face, -6 * face, 167, 3, 4, 83, "Bronze", 0.4)
+    cut(25, [(-4, 64), (22, 58), (13, 54), (20, 51), (-4, 50)], "Ivory")
+    for i in range(7):
+        y = -46 + i * 11
+        cut(
+            26,
+            [
+                (y, 43),
+                (y + 10, 43),
+                (y + 20, 22),
+                (y + 17, 1),
+                (y + 7, 1),
+                (y + 10, 22),
+            ],
+            "Ivory" if i % 2 == 0 else "Bronze",
         )
+    cut(28, [(-49, 45), (33, 45), (33, 42), (-49, 42)], "Granite")
+    lozenge(25 * face, 58 * face, 155, 4, 7, 3, "Amber")
+    for y, z in (
+        (-36, 52),
+        (42, 39),
+        (-55, 22),
+        (53, 25),
+        (-18, -48),
+        (0, -58),
+        (18, -48),
     ):
-        lozenge((18 + 3 * j) * side, 0, 144, w, h, 6, m)
-    for y, h in ((-31, 144), (0, 144), (31, 144)):
-        lozenge(32 * side, y, h, 14, 25, 5, "Bronze")
-        lozenge(35 * side, y, h, 8, 16, 4, "Glaze")
+        lozenge(24 * face, y * face, 144 + z, 2, 4, 2, "Ivory")
+
+
+def inscription(face):
+    # Wedge stones separated by deep V-shaped incisions exposing the dark bed.
+    disc(19 * face, 0, 144, 102, 6, "Iron", 64)
+    disc(21 * face, 0, 144, 71, 4, "Glaze", 64)
+    for radius in (71, 99):
+        ring(25 * face, 144, radius, 3, 8, 48, "Bronze", True, 0.35)
+    for i in range(24):
+
+        def wedge(points, x=25, depth=8, finish="Granite"):
+            path = []
+            for step, radius in points:
+                angle = math.tau * (i + step) / 24
+                path.append((radius * math.cos(angle), 144 + radius * math.sin(angle)))
+            prism(face * x, depth, path, finish, 0.75)
+
+        wedge([(0.02, 75), (0.5, 88), (0.98, 75)])
+        wedge([(0.02, 79), (0.5, 92), (0.98, 79), (0.98, 98), (0.02, 98)])
+        wedge([(0.34, 77), (0.5, 82), (0.66, 77)], 30, 3, "Ivory")
+
+
+box(0, 0, 144, 24, 248, 288, "Moss", 1)
+for face in (-1, 1):
+    for row in range(6):
+        cuts = [-124, -62, 62, 124] if row % 2 else [-124, 0, 124]
+        for a, b in zip(cuts, cuts[1:]):
+            box(14 * face, (a + b) / 2, 24 + row * 48, 9, b - a - 1, 47, "Ashlar", 1.8)
+    for side in (-1, 1):
+        box(19 * face, 106 * side, 144, 6, 4, 286, "Bronze", 0.6)
+        for z in (20, 268):
+            box(21 * face, 52.5 * side, z, 8, 105, 12, "Granite", 1.5)
+            for i in range(4):
+                lozenge(25 * face, side * (13 + i * 26), z, 9, 4, 3, "Bronze")
+        for vertical in (-1, 1):
+            cut = [(100, 110), (100, 45), (86, 77), (54, 105)]
+            prism(
+                21 * face,
+                6,
+                [(side * y, 144 + vertical * z) for y, z in cut],
+                "Granite",
+                1,
+            )
+            lozenge(25 * face, 89 * side, 144 + vertical * 90, 6, 11, 4, "Ivory")
+    inscription(face)
+    ferry(face)
 export("Seal")

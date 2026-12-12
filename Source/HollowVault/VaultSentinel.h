@@ -13,6 +13,8 @@ class AVaultSentinel : public AActor
 public:
 	AVaultSentinel();
 	void BeginPlay() override;
+	float Downswing() const;
+	float RaiseFraction() const;
 	void Tick(float Delta) override;
 	UPROPERTY(EditInstanceOnly)
 	TObjectPtr<class AVaultDoor> RackGate;

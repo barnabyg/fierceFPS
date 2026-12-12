@@ -105,13 +105,20 @@ void AVaultWisp::Fly(float Delta)
 	if (Flight <= 0)
 		Bolt->SetVisibility(false);
 }
+TOptional<FVector> AVaultWisp::Seedlight() const
+{
+	return Bolt->IsVisible() ? TOptional<FVector>(Bolt->GetComponentLocation()) : TOptional<FVector>();
+}
 void AVaultWisp::Pose(float Delta)
 {
 	// Open in time with the glass call. The sepals fold back more slowly than the light fades.
 	const float Charge = FMath::Min(1.f, Windup / 1.4f);
 	Bloom = FMath::Max(Charge, Bloom - 1.8f * Delta);
 	const float Open = FMath::SmoothStep(0.f, 1.f, Bloom);
-	Glow->SetIntensity(90 + 700 * Charge * Charge);
+	// Pass the blue light to the seed until it reaches the player or cover.
+	const auto Seed = Seedlight();
+	Glow->SetWorldLocation(Seed.Get(Crown->GetComponentLocation()));
+	Glow->SetIntensity(Seed ? 125 : 90 + 700 * Charge * Charge);
 	Core->SetRelativeScale3D(FVector(1 + .52f * Open));
 	Core->SetRelativeRotation(FRotator(0, -Phase * 42 - Open * 36, 0));
 	Roots->SetRelativeRotation(FRotator(0, 12 * FMath::Sin(Phase * 2), 0));

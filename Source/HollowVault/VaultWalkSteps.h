@@ -8,6 +8,7 @@ namespace VaultWalk
 enum class EStep
 {
 	X,
+	ForwardToX,
 	JumpAtX,
 	Y,
 	Wait,
@@ -24,11 +25,13 @@ enum class EStep
 	ChooseRow,
 	MissingRow,
 	Appraisal,
+	Purse,
 	ItemCategory,
 	MissingItem,
 	NoDraught,
 	ExhaustOnBridge,
 	WatchSeal,
+	SealGap,
 	Capture,
 	Blocked,
 	Across,
@@ -44,6 +47,7 @@ enum class EStep
 	NextItem,
 	Draw,
 	Guard,
+	EarlySwing,
 	BlockedHit,
 	Power,
 	Release,
@@ -74,6 +78,8 @@ enum class EStep
 	AimAt,
 	HealthAtCover,
 	Exposed,
+	EarlySeedGuard,
+	BlockSeed,
 	WispFallen,
 	TonicDoses,
 	Doses,
@@ -99,7 +105,9 @@ struct FStep
 };
 // Steps must outlive the latent command (use static storage).
 void QueueSteps(FAutomationTestBase& Test, TConstArrayView<FStep> Steps);
-// Fresh camp through the hound to the middle of the Tollhouse entrance aisle, facing +X.
-void QueueTollhouse(FAutomationTestBase& Test, bool bCollectTradeGoods = false);
+// From camp, take the free tonic and Sunbrand, solve the mural and defeat the hound.
+void QueueCisternWithSupplies(FAutomationTestBase& Test);
+// From Hollowmere through the hound to the middle of the Tollhouse entrance aisle, facing +X.
+void QueueTollhouse(FAutomationTestBase& Test);
 } // namespace VaultWalk
 #endif

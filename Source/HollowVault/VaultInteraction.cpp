@@ -8,8 +8,12 @@ IVaultInteraction* IVaultInteraction::Focus(APlayerController& Player)
 	FVector Eye;
 	FRotator Look;
 	Player.GetPlayerViewPoint(Eye, Look);
-	FHitResult Hit;
+	TArray<FHitResult> Hits;
 	FCollisionQueryParams Query(SCENE_QUERY_STAT(VaultFocus), false, Player.GetPawn());
-	Player.GetWorld()->LineTraceSingleByChannel(Hit, Eye, Eye + Look.Vector() * 200., ECC_Visibility, Query);
-	return Cast<IVaultInteraction>(Hit.GetActor());
+	// Open thresholds overlap the ray without providing cover or blocking a strike.
+	Player.GetWorld()->LineTraceMultiByChannel(Hits, Eye, Eye + Look.Vector() * 200., ECC_Visibility, Query);
+	for (const auto& Hit : Hits)
+		if (auto* Target = Cast<IVaultInteraction>(Hit.GetActor()))
+			return Target;
+	return nullptr;
 }

@@ -1,0 +1,11 @@
+float h = 1.0 - UV.y;
+float x = UV.x - .5 - .2*h*h - .04*h*sin(h*7.0 - Seconds*.9);
+float2 p = float2(x * 8, (h - Seconds*.11) * 5);
+float billow = .5;
+for (int i = 0; i < 4; ++i)
+{
+    p = mul(float2x2(1.54, 1.24, -1.24, 1.54), p);
+    billow += sin(p.x + cos(p.y * .8)) * cos(p.y) * (.32 / (i+1));
+}
+float width = .03 + .16*h;
+return .39 * billow * exp(-x*x/(width*width)) * smoothstep(0,.05,h) * (1-h);

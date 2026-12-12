@@ -244,6 +244,19 @@ float Stroke(float Age, float Start, float Duration)
 }
 } // namespace
 
+float AVaultHound::SecondScrape() const
+{
+	return Phase == EPhase::Scrape ? Stroke(Age, .24f, .43f) : 0;
+}
+
+float AVaultHound::Snarl() const
+{
+	// Bare the teeth just before take-off, even when the next bite starts at point-blank range.
+	if (Phase == EPhase::Scrape)
+		return FMath::SmoothStep(Warning - .14f, Warning, Age);
+	return Phase == EPhase::Lunge ? 1 - FMath::SmoothStep(0.f, Spring, Age) : 0;
+}
+
 void AVaultHound::Pose()
 {
 	const float Weight = FMath::SmoothStep(0.f, 1.f, Gait);
@@ -253,7 +266,7 @@ void AVaultHound::Pose()
 	const float Trot = Weight * FMath::Sin(Stride * 2 * PI);
 	const float Breath = Phase == EPhase::Watch ? FMath::Sin(Age * 3) : 0;
 	// Keep the two weight transfers in time with ClawScrape.wav.
-	const float Rake = Scraping ? Stroke(Age, 0, .22f) + Stroke(Age, .24f, .43f) : 0;
+	const float Rake = Scraping ? Stroke(Age, 0, .22f) + SecondScrape() : 0;
 	const float Brace = Scraping ? FMath::SmoothStep(0.f, .32f, Age) : 0;
 	const float Flight = Airborne ? FMath::Clamp(Age / Spring, 0.f, 1.f) : 0;
 	const float Leap = FMath::Sin(PI * Flight);
@@ -272,9 +285,9 @@ void AVaultHound::Pose()
 	    {-7 * Load - 4 * Rake + 5 * Low, 2 * Rake, Breath + 3 * Trot * Trot - Crouch + 23 * Leap - 19 * Fall},
 	    FRotator(10 * Leap - 11 * Load - 8 * Low - 5 * Compress + 19 * Flinch, 0,
 	             4 * Trot - 6 * Rake + 86 * Fall));
-	Head->SetRelativeRotation(
-	    FRotator(2 * Breath - 5 * Rake + 5 * Load - 4 * Low - 7 * Leap, -5 * Rake + 7 * Fall, 0));
-	Jaw->SetRelativeRotation(FRotator(-3 - 9 * Load - 16 * Leap - 4 * Low - 4 * Rake, 0, 0));
+	Head->SetRelativeRotation(FRotator(2 * Breath - 5 * Rake + 5 * Load - 4 * Low - 7 * Leap + 15 * Snarl(),
+	                                   -5 * Rake + 7 * Fall, 0));
+	Jaw->SetRelativeRotation(FRotator(-3 - 9 * Load - 16 * Leap - 4 * Low - 4 * Rake - 22 * Snarl(), 0, 0));
 	Tail->SetRelativeRotation(FRotator(-8 * Trot + 6 * Low - 17 * Leap, 7 * Breath + 13 * Trot, 0));
 
 	const FTransform Torso = Body->GetRelativeTransform();

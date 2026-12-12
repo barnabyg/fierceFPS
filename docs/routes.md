@@ -6,13 +6,23 @@ From the repository root on a Windows machine with the [game prerequisites](../R
 pwsh -File ./Scripts/Game.ps1 Package -Tests HollowVault.Route -Launch
 ```
 
-The command builds and cooks the Windows game, checks both journeys and opens a fresh game at camp. For a second visit, exit and reopen `Saved/Package/Windows/HollowVault.exe` with its sibling folders in place. The scenarios below contain spoilers.
+The command builds and cooks the Windows game, checks both journeys and opens a fresh game in Hollowmere. For a second visit, exit and reopen `Saved/Package/Windows/HollowVault.exe` with its sibling folders in place. The scenarios below contain spoilers.
 
-1. Walk from camp with WASD and look with the mouse. Aim at Sunbrand on the table and press E to take it. Open the gate and turn the three mural stones to **pine, sun, waves** from left to right. Walk through the raised seal.
+1. Walk with WASD and look with the mouse. Follow the road past the well and fire and descend the steps to Runa’s camp. Aim at Sunbrand on the table and press E to take it. Open the gate and turn the three mural stones to **pine, sun, waves** from left to right. Walk through the raised seal.
 2. At the [cistern threshold](cistern.md), sight the bronze bell suspended over the basin. Look across the central walkway for the rising stair, then right for the amber lantern. Walk around the bell on the rim and return to the central walkway.
 3. **Direct route.** Draw Sunbrand with R. Dodge the solitary hound at the bell and cut it during recovery. Take the stair opposite the mural. A second hound hunts among the broken name tablets. It can lunge along the deck or the stairs. A sidestep keeps you on the crossing. Open Tab after the fight. The mural, cistern hound and bridge hound give 175 XP in total, leaving you at level 2 with one choice to spend before the keeper. At the side stair, climb to the overlook. Its door is barred from this side.
 4. **Optional route.** On a fresh run, take the dagger from its stand, defeat the cistern hound, then turn right at the bell. Pass the lantern and follow the armoury aisle to the forge. Block the [sentinel's](armoury.md) mace, strike during recovery and search the opened rack. Continue into the [Root Chapel](chapel.md). Approach the wisp under cover of the pillars and visit the shrine on the upper landing. The mural grants 100 XP, the cistern hound 50, the armoury sentinel 40, the wisp 25 and the shrine 25. Together they put you over the 200 XP threshold for level 3 before the keeper. Skipping the hound leaves you at 190 XP before the bridge. Open the bar with E and look along the bridge from above. On the deck the wisp covers the sentinel. Close on the wisp first, then meet the mace with your guard. The party on the crossing depends on which creatures you fought or saw attack before your first approach. The open overlook and the direct stair both lead back to the bell.
-5. From either route, make sure Sunbrand is drawn (R toggles draw and stow), face the keeper, block with right mouse and hold then release left mouse to strike. After victory enter the treasury, take the Namesake and use the outer door. The ending should read **Adventure complete**.
+5. From either route, make sure Sunbrand is drawn (R toggles draw and stow), face the keeper, right click as its hands start down, then hold and release left mouse to strike. After victory enter the treasury, take the Namesake from the shrine on the left and open the double gate. Walk through to Hollowmere. The village objective should now read **Return the Namesake at the well.**
+6. Stop by the well. For the ordinary ending, press **E** on **Return the Namesake**. **Adventure complete** describes the families reading the names. To keep exploring, leave the prompt alone. The barrow steps still lead to the open seal.
+
+### Two ways to restore the crossing
+
+Neither route requires a purchase. Follow the [Tollhouse directions](tollhouse.md) to Mara’s tally and the [Registry guide](registry.md) to Edda.
+
+- **Ferry first.** Recover the passenger roll. Try the Mourning Belfry door and check which lead it names. Learn the rite from Edda, return to the Belfry, defeat the Warden and toll the bell. Try the restored rope by Mara and ask about Ivar. Take the stair to the bridge, defeat the keeper and collect the Namesake.
+- **Relic first.** Use the double gate after the direct route, then leave the well without handing over the Namesake. Go back through the barrow. Visit Edda first. The Belfry door should still ask for the roll. Recover it at the ferry and [complete the rite](belfry.md). Check your pack for Ivar’s name.
+
+After either sequence, return the Namesake at the well. The ending should describe Runa finding Ivar. See the [integrated review](hollowmere-review.md) for the scripted routes.
 
 ![The memorial parapets and burial arch from the direct stair](bridge-deck.jpg)
 
@@ -20,7 +30,7 @@ The command builds and cooks the Windows game, checks both journeys and opens a 
 
 Throughout the route, check that both stairs and the chapel landing clear the standing player in both directions, that the armoury bend hides the exit until you turn, and that the bridge and burial arch are visible from the overlook. The armoury and Root Chapel occupy the optional wing.
 
-The editor and packaged automation scenarios `HollowVault.RouteDirect` and `HollowVault.RouteChapel` walk from camp to departure using player controls. Passing `-CaptureRoutes` to the test runner records eye-height views under `Saved/Screenshots/WindowsEditor` in the editor and `Saved/Package/Windows/HollowVault/Saved/Screenshots/Windows` in the package.
+The editor and packaged automation scenarios `HollowVault.RouteDirect` and `HollowVault.RouteChapel` walk from Hollowmere to the treasury and back to the well using player controls. Passing `-CaptureRoutes` to the test runner records eye-height views under `Saved/Screenshots/WindowsEditor` in the editor and `Saved/Package/Windows/HollowVault/Saved/Screenshots/Windows` in the package.
 
 The engraved parapets, five pairs of stone arches, cutwater piers, flagstones, corbels and overhead ribs are original Blender geometry in `Scripts/CarveBridge.py`. They share the [vault kit materials](architecture.md). If you drop into the ravine, follow the stair along the south wall back to the cistern end of the span.
 
@@ -44,9 +54,9 @@ Drawing Sunbrand with a shield equipped hid both bridge defenders behind the idl
 
 ### First visits
 
-The target is 25–35 minutes from gaining control at camp to leaving with the Namesake. No uncoached fresh-player observations have been supplied for either route. First-visit duration, missed exits, attack readability and players’ reasons for choosing equipment remain unmeasured. The controller runs deliberately revisit rooms and retry fights.
+The original target was 25–35 minutes from camp to the outer gate. For the Hollowmere journey, time the full trip from the village approach to returning the Namesake at the well. No uncoached fresh-player observations have been supplied for either route. First-visit duration, missed exits, attack readability and players’ reasons for choosing equipment remain unmeasured. The controller runs deliberately revisit rooms and retry fights.
 
-For a fresh visit, give the player the game and its controls, withhold this walkthrough and let them choose their route. Record their route, elapsed time, missed exits or confusing shortcuts, which attack they struggled to read, and their explanation of one gear choice after finishing. Record an unfinished visit and stopping point as such.
+Use the [first-visit observation sheet](last-crossing-review.md#first-visit-observation-sheet) to record the revision, timing, route and actual decisions. Keep the walkthrough with the observer.
 
 ### Packaged frame times
 
@@ -54,7 +64,7 @@ From the repository root after packaging, run `pwsh -File ./Scripts/MeasureCiste
 
 The reference PC ran Windows 11, a Ryzen 5 7600, RTX 3090 driver 621.47 and the Unreal 5.8.3 Development package (DX12 SM5). The timer buffers consecutive wall-clock game frames. The cistern sample spans the hound approach, sidestep, counterattacks and return to its carcass. The bridge sample starts at the chapel-side threshold, follows the descent and both fights, then ends after the pack inspection. Screenshots are taken in a separate run. Startup, display presentation and the rest of the route fall outside these samples.
 
-Measured on 11 December 2026. The two repeat runs recorded 7,797 intervals across the two encounters. The slowest took 9.19 ms. Both encounters met the 16.67 ms budget on every sampled frame at the current quality settings.
+These measurements predate Hollowmere and were taken on 11 December 2026. The two repeat runs recorded 7,797 intervals across the two encounters. The slowest took 9.19 ms. Both encounters met the 16.67 ms budget on every sampled frame at the current quality settings.
 
 | Run | Encounter | Frames | Mean ms | p95 ms | p99 ms | Worst ms | Over budget |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |

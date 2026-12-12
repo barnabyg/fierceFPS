@@ -8,7 +8,7 @@ Use PowerShell 7.2+, Unreal 5.9 and the [Windows build prerequisites](../README.
 pwsh -File ./Scripts/Game.ps1 Play
 ```
 
-Take Sunbrand from camp with **E** and draw with **R**. Turn the left, middle and right stones once, three times and once to match the [mural](puzzle.md). Follow the cistern and bridge to the burial arch. Look for the bowed mask beneath the eclipse. Step forward, let the keeper reach you and hold right mouse through the rising call. The hands should climb clear of the shroud, swing towards you and drop. Release the block and hold left mouse until the power prompt, then release. The first hit leaves 45 health. Retreat to the landing, return and repeat. Check that the treasury gate lifts when the keeper falls. For a retry before victory, take the next hits without blocking and press **Enter**. The checkpoint returns you to the landing.
+Take Sunbrand from camp with **E** and draw with **R**. Turn the left, middle and right stones once, three times and once to match the [mural](puzzle.md). Follow the cistern and bridge to the burial arch. Look for the bowed mask beneath the eclipse. Step forward, let the keeper reach you and listen for the rising call. The hands should climb clear of the shroud, swing towards you and drop. Right click as the hands start down, then hold left mouse until the power prompt, then release. The first hit leaves 45 health. Retreat to the landing, return and repeat. Check that the treasury gate lifts when the keeper falls. For a retry before victory, take the next hits without blocking and press **Enter**. The checkpoint returns you to the landing.
 
 ## Compare in play
 

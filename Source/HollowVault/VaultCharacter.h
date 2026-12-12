@@ -150,7 +150,11 @@ private:
 	TObjectPtr<USoundBase> Bruise;
 	float PowerTime = .48f;
 	float Charge = -1;
-	bool bBlocking = false;
+	bool bGuardHeld = false;
+	double GuardUntil = 0;
+	double RecoverUntil = 0;
+	bool bGuardExpired = false;
+	void CheckGuardExpiry();
 	bool bPower = false;
 	bool bBackhand = false;
 	bool bNextBackhand = false;

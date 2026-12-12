@@ -127,7 +127,7 @@ const TCHAR* UVaultInventory::SaleRestriction(int32 Index) const
 	if (IsEquipped(Stack.Instance))
 		return TEXT("Equipped. Change equipment in your pack to sell this item.");
 	if (Item.SalePrice() <= 0)
-		return TEXT("Mara makes no offer for this item.");
+		return TEXT("Halvar makes no offer for this item.");
 	if (Marks > MAX_int32 - Item.SalePrice())
 		return TEXT("Your purse is full.");
 	return nullptr;
@@ -274,10 +274,15 @@ FVaultPage UVaultInventory::Page() const
 	}
 	else if (Item.bOffHand)
 	{
-		Details.Attribute = FString::Printf(TEXT("Off hand    /    %.0f stamina per block"), Item.BlockCost);
+		View.Body += FString::Printf(
+		    TEXT(" With a weapon drawn, right click just before impact. Allow %d ms to recover."),
+		    FVaultItem::GuardRecoveryMs);
+		Details.Attribute = FString::Printf(TEXT("Off hand    /    %d ms    /    %.0f stamina per block"),
+		                                    Item.GuardWindowMs(), Item.BlockCost);
 		if (MainHand)
-			Details.Comparison = FString::Printf(TEXT("%s alone    /    %.0f stamina per block"),
-			                                     *MainHand->Label, MainHand->BlockCost);
+			Details.Comparison =
+			    FString::Printf(TEXT("%s alone    /    %d ms    /    %.0f stamina per block"),
+			                    *MainHand->Label, MainHand->GuardWindowMs(), MainHand->BlockCost);
 		Details.Action = Owned[Selected].Instance == OffHand ? TEXT("Unequip") : TEXT("Equip");
 	}
 	else if (!Item.HeldMesh.IsEmpty())
@@ -289,8 +294,9 @@ FVaultPage UVaultInventory::Page() const
 		Details.Attribute = Handling(Item);
 		if (MainHand && MainHand->Id != Item.Id)
 			Details.Comparison = MainHand->Label + TEXT("    ") + Handling(*MainHand);
-		View.Body +=
-		    FString::Printf(TEXT(" %d quick damage, %d power damage."), Item.QuickDamage, Item.PowerDamage);
+		View.Body += FString::Printf(
+		    TEXT(" %d quick damage, %d power damage. Block for %d ms, %.0f stamina per catch."),
+		    Item.QuickDamage, Item.PowerDamage, Item.GuardWindowMs(), Item.BlockCost);
 		if (Equipped == Owned[Selected].Instance)
 		{
 			const TCHAR* State = bDraw ? (Progress == 1 ? TEXT("Drawn") : TEXT("Drawing"))

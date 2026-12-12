@@ -1,38 +1,52 @@
 # The turning stones
 
-Use the Windows, Unreal and Visual Studio prerequisites in the [README](../README.md). From the repository root in PowerShell 7, run
+From the repository root with the [Windows prerequisites](../README.md#play-on-windows), run this in PowerShell 7 to build, check and launch the game.
 
 ```powershell
-pwsh -File ./Scripts/Game.ps1 Play
+pwsh -File ./Scripts/Game.ps1 Package -Tests HollowVault.Puzzle -Launch
 ```
 
-Walk past Runa and press E at the wooden gate. Stop just inside and look up. The three panels above the stone seal show the marks in the same order as the pillars. Each amber pointer identifies the active face. Runa and the field journal offer hints, but you can solve the puzzle without either.
+Follow the path from Hollowmere to the barrow. Walk past Runa’s fire and press **E** at the wooden gate. Look up as you enter. The three panels above the seal show the marks in the same order as the pillars. Each amber pointer identifies the active face. Runa and the field journal offer hints, but you can solve the puzzle without either.
 
-![The three panels as seen from the chamber entrance](Chamber.png)
+![Three panels and three amber pointers seen from the chamber entrance](Chamber.png)
 
 ## Manual check and solution
 
-Face the mural. Approach a pillar, centre the mark and press E. Its drum should scrape through one quarter turn. A second press while it moves should have no effect. Keep turning to cycle back to the first mark. Leave one mark wrong, walk around the row and check that the seal blocks you and explains the lock.
+Centre a mark beneath its pointer and press **E**. The drum should scrape through one quarter turn. A second press while it moves should have no effect. Keep turning to cycle back to the first mark. Leave one mark wrong, walk around the row and find the recessed stone ferry between the two upright guides. Try **E** twice and walk against it. The seal should stay shut and the prompt should direct you to the mural.
 
-Match **pine, sun, waves**, from left to right. From a fresh start, turn the left stone once, the middle three times and the right once. The last turn should release the seal automatically. Listen for a longer grind and a thud, watch the dust fall and walk through. Return to camp for missed supplies and come back. The stones should stay fixed and the passage should remain clear for the session.
+![The last drum from directly in front of its pointer](TurningStone.png)
 
-![A marked drum at interaction distance](TurningStone.png)
+![The carved ferry and the ascending cuts on the stone guides](StoneSeal.png)
 
-![The seal rising through falling dust](Lifting.png)
+Match **pine, sun, waves**, from left to right. From a fresh start, turn the left stone once, the middle three times and the right once. As the last drum settles, look between the guides. The slab should rise through falling dust with a low rumble and a single heavy stop. Walk through and return. The stones should stay fixed. Pressing **E** from either side should leave the route clear.
+
+Cross into the Bell Cistern, then let the hound defeat you. Press **Enter** to retry, turn around and walk back to camp. You should still see a clear passage. You can cross it again without solving the puzzle or earning the award twice.
+
+[Watch the approach and lift in the Windows game](seal.mp4). The clip is silent. Check the sound in the live game.
+
+![The rising seal exposes the cistern floor before the top of the passage](Lifting.png)
 
 ## Verification
 
-Run `pwsh -File ./Scripts/Game.ps1 Test -Tests HollowVault.Puzzle -CapturePuzzle` to replay the route and regenerate the views under Saved/Screenshots/WindowsEditor. The running-game check uses movement and interaction input, the visible prompts and the player's eye position. It cycles a drum, checks a wrong arrangement against collision, solves the mural, crosses the threshold, returns within reach of the journal and crosses again. The UE 5.8.3 capture run passed all of these checks. The views above show the weathered inlays, the interaction prompt and dust at the moving seal. The capture run is silent. Check sound and the feel of the motion in Play.
+`HollowVault.Puzzle` cycles a drum, tries a wrong arrangement, checks the lock and collision, repeats the final input and checks the view underneath the moving slab. It crosses twice, returns within reach of the journal and checks the award. `HollowVault.Checkpoints` retries from the Bell Cistern, tries the raised gate and a solved drum and crosses again.
+
+To regenerate the editor stills and packaged clip, put FFmpeg on PATH and run these from the root. The outputs are in `Saved/Screenshots/WindowsEditor` and `Saved/Checks/Seal.mp4`.
+
+```powershell
+pwsh -File ./Scripts/Game.ps1 Test -Tests HollowVault.Puzzle -CapturePuzzle
+pwsh -File ./Scripts/Game.ps1 Package -CaptureCast Seal
+```
 
 ## Art and sound sources
 
-The triptych, drums, stands, seal, enamel finishes and synthesised mono sounds are original project work. No external samples, fonts or images were added. No separate redistribution licence is granted for original work. The chamber reuses the [vault materials](architecture.md) under their existing terms. The dust geometry references Epic's BasicShapes sphere under the engine terms in the README.
+The triptych, drums, stands, carved ferry, enamel finishes and synthesised mono sounds are original project work. No external samples, fonts or images were added. No separate redistribution licence is granted for original work. The chamber reuses the [vault materials](architecture.md) under their existing terms. The dust geometry references Epic’s BasicShapes sphere under the engine terms in the README.
 
-The checked-in assets suffice for play. See the [sound rebuild steps](camp.md#rebuild-just-the-sound-effects) for audio alone. To rebuild the full chamber, use a separate checkout, build the editor target through the test command above and move Content/Puzzle outside Content before importing. Run the following from the root with Blender 5.2 and Python 3 on PATH, with NumPy, SciPy and SoundFile installed. The import uses Unreal's bundled Python plugin. VaultCuts.py contains the shared centimetre-scale carving and UV helpers.
+The checked-in assets suffice for play. See the [sound rebuild steps](camp.md#rebuild-just-the-sound-effects) for audio alone. To rebuild just the fixed mural and moving seal, leave the existing kit and puzzle materials in place. Build the editor target with the test command above, then run these from the root with Blender 5.2 and Unreal’s Python plugin.
 
 ```powershell
 blender -b --python-exit-code 1 -P Scripts/CarvePuzzle.py
-python Scripts/StoneSounds.py
 $ue = & ./Scripts/Get-UnrealRoot.ps1
-& "$ue/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" "$pwd/HollowVault.uproject" -EnablePlugins=PythonScriptPlugin -run=pythonscript "-script=$pwd/Scripts/ImportPuzzle.py" -unattended -nullrhi '-ini:Engine:[ConsoleVariables]:Interchange.FeatureFlags.Import.FBX=0'
+& "$ue/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" "$pwd/HollowVault.uproject" -EnablePlugins=PythonScriptPlugin -run=pythonscript "-script=$pwd/Scripts/ImportPuzzle.py" -MuralSeal -unattended -nullrhi '-ini:Engine:[ConsoleVariables]:Interchange.FeatureFlags.Import.FBX=0'
 ```
+
+For a full puzzle rebuild, use a separate checkout. Move `Content/Puzzle` outside Content before import. Run `python Scripts/StoneSounds.py` with NumPy, SciPy and SoundFile installed, then run the commands above without `-MuralSeal`. Restore the unrelated shop and gate assets from that directory before playing.

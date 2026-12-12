@@ -1,7 +1,6 @@
 #include "VaultGameMode.h"
 #include "VaultStonework.h"
 #include "VaultSpeaker.h"
-#include "VaultFareCounter.h"
 #include "Components/TextRenderComponent.h"
 #include "VaultDoor.h"
 #include "VaultBelfry.h"
@@ -17,6 +16,7 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "Materials/MaterialInterface.h"
+#include "Sound/SoundWave.h"
 
 namespace
 {
@@ -214,12 +214,16 @@ struct FRouteStonework : FVaultStonework
 		Light({4940, 1530, 218}, {.55f, .68f, .84f}, 720, 365);
 	}
 
-	void Rack() const
+	void Rack(const FVector& Sill, const FRotator& Facing) const
 	{
 		// The rear wall closes the fourth side. Players can walk inside after the grille rises.
 		Box({4985, 1795, 0}, {5010, 2010, 275}, Timber);
 		Box({5290, 1795, 0}, {5315, 2010, 275}, Timber);
-		Box({4985, 1795, 235}, {5315, 2010, 265}, Timber);
+		Box({4985, 1824, 235}, {5315, 2010, 265}, Timber);
+		Piece(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Armoury/RackGuides.RackGuides")), Sill,
+		      {100, 100, 100}, nullptr, Facing)
+		    ->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Light({5245, 1555, 195}, {.58f, .75f, 1.f}, 1450, 450);
 		Box({5020, 1910, 70}, {5280, 1980, 80}, Timber);
 		for (double X : {5032., 5268.})
 			Box({X - 7, 1920, 0}, {X + 7, 1970, 74}, Iron);
@@ -311,21 +315,23 @@ void AVaultGameMode::BuildRoutes()
 	BuildFerryRoute(Rooms);
 	BuildRegistry();
 	GetWorld()->SpawnActor<AVaultMara>(FVector(4210, -1600, 0), FRotator(0, 90, 0));
-	GetWorld()->SpawnActor<AVaultFareCounter>(FVector(4320, -1490, 94), FRotator::ZeroRotator);
-	Rooms.Sign({4320, -1460, 66}, TEXT("FARES"), 12);
 	auto* Hound = GetWorld()->SpawnActor<AVaultHound>(FVector(4055, 0, 43), FRotator(0, 180, 0));
 	Hound->Life->RewardSource = TEXT("Cistern.Hound");
 	Rooms.Bridge();
 	Rooms.Sign({5500, -250, 224}, TEXT("LAST FERRY"), 13);
 	Rooms.Armoury();
-	Rooms.Rack();
+	const FVector Sill(5150, 1812, 0);
+	const FRotator Facing(0, -90, 0);
+	Rooms.Rack(Sill, Facing);
 	auto* Axe = GetWorld()->SpawnActor<AVaultPickup>(FVector(5090, 1940, 82), FRotator::ZeroRotator);
 	Axe->Configure({TEXT("Armoury.HandAxe"), TEXT("Axe"), 1});
 	auto* Shield = GetWorld()->SpawnActor<AVaultPickup>(FVector(5190, 1940, 82), FRotator::ZeroRotator);
 	Shield->Configure({TEXT("Armoury.RoundShield"), TEXT("Shield"), 1});
-	auto* Grille = GetWorld()->SpawnActor<AVaultDoor>(FVector(5150, 1800, 0), FRotator::ZeroRotator);
-	Grille->Configure(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Armoury/RackGrille.RackGrille")), 242,
-	                  TEXT("Bound to the sentinel"));
+	auto* Grille = GetWorld()->SpawnActor<AVaultDoor>(Sill, Facing);
+	Grille->Configure(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Armoury/RackGrille.RackGrille")), 216,
+	                  TEXT("Defeat the Oathbound sentinel"));
+	Grille->ConfigureLiftSounds(LoadObject<USoundWave>(nullptr, TEXT("/Game/Armoury/RackChain.RackChain")),
+	                            LoadObject<USoundWave>(nullptr, TEXT("/Game/Armoury/RackStop.RackStop")));
 	auto* Sentinel = GetWorld()->SpawnActor<AVaultSentinel>(FVector(4770, 1620, 96), FRotator(0, 180, 0));
 	Sentinel->RackGate = Grille;
 	Sentinel->Life->RewardSource = TEXT("Armoury.Sentinel");
@@ -351,6 +357,11 @@ void AVaultGameMode::BuildRoutes()
 	               {Keeper.Floor, Keeper.Name, EVaultLandingWhen::AfterRite}};
 	auto* Bar = GetWorld()->SpawnActor<AVaultChapelGate>(FVector(6250, 700, 320), FRotator(0, 90, 0));
 	Bar->Configure(Kit.FindChecked(TEXT("Gate")), 290);
+	auto* Beam = NewObject<UStaticMeshComponent>(Bar);
+	Beam->SetupAttachment(Bar->GetRootComponent());
+	Beam->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Puzzle/ChapelBar.ChapelBar")));
+	Beam->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Beam->RegisterComponent();
 }
 
 void AVaultGameMode::EnterBridge(FVector Position, const TSet<UClass*>& Introductions)
