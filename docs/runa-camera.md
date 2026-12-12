@@ -8,7 +8,8 @@ pwsh -File ./Scripts/Game.ps1 Play
 ```
 
 Walk to the left of the fire, between the table and the hearth. Look down at
-Runa. At **Talk to Runa**, press **E** and immediately tap **Esc** while the
+Runa. Check that **Talk to Runa** sits below her wrapped arm, including
+when approaching from the side. Press **E** and immediately tap **Esc** while the
 view is moving. The familiar prompt and your original view should return.
 Press **E** again. The view settles with her eyes and supported arm to the
 right of the panel. The player stays where the conversation began.

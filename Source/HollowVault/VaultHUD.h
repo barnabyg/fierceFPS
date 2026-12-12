@@ -25,7 +25,12 @@ public:
 	void DrawHUD() override;
 
 private:
-	FVaultBinding InteractionHint() const;
+	struct FInteractionHint
+	{
+		FVaultBinding Binding;
+		float TopFraction = .57f;
+	};
+	FInteractionHint InteractionHint() const;
 	void DrawPack(const FVaultPage& Page);
 	FString PortraitPath;
 	UPROPERTY()

@@ -1,5 +1,6 @@
 #include "VaultHUD.h"
 #include "VaultInteraction.h"
+#include "VaultSpeaker.h"
 #include "VaultMenuCanvas.h"
 #include "VaultGameMode.h"
 #include "VaultVitality.h"
@@ -21,25 +22,29 @@ FVaultMeters AVaultHUD::Resources() const
 		        Hero->Experience().MaxStamina};
 	return {};
 }
-FVaultBinding AVaultHUD::InteractionHint() const
+AVaultHUD::FInteractionHint AVaultHUD::InteractionHint() const
 {
 	if (auto* Hero = Cast<AVaultCharacter>(PlayerOwner->GetPawn()); Hero && Hero->CanRetry())
-		return {TEXT("Enter"), TEXT("Retry from ") + Hero->CheckpointName()};
+		return {{TEXT("Enter"), TEXT("Retry from ") + Hero->CheckpointName()}};
 	if (Resources().Health == 0)
-		return {{}, TEXT("You have fallen")};
+		return {{{}, TEXT("You have fallen")}};
 	if (auto* Hero = Cast<AVaultCharacter>(PlayerOwner->GetPawn()); Hero && Hero->HasMenu())
 		return {};
 	if (auto* Target = IVaultInteraction::Focus(*PlayerOwner))
 	{
 		const auto Offer = Target->Offer();
-		return {Offer.bAvailable ? TEXT("E") : TEXT(""), Offer.Label};
+		FInteractionHint Hint{{Offer.bAvailable ? TEXT("E") : TEXT(""), Offer.Label}};
+		// Place Runa's prompt below her wrapped arm and the combat notice.
+		if (Cast<AVaultRuna>(Target))
+			Hint.TopFraction = .8f;
+		return Hint;
 	}
 	return {};
 }
 
 FString AVaultHUD::InteractionPrompt() const
 {
-	const auto Hint = InteractionHint();
+	const auto Hint = InteractionHint().Binding;
 	return Hint.Key.IsEmpty() ? Hint.Action : TEXT("[") + Hint.Key + TEXT("] ") + Hint.Action;
 }
 FString AVaultHUD::LevelNotice() const
@@ -203,7 +208,8 @@ void AVaultHUD::DrawHUD()
 	Draw.Binding(29, VH - 48, Pack, Gold, PackW);
 	Draw.Binding(29 + PackW + 16, VH - 48, Pause, Gold, PauseW);
 
-	DrawPrompt(Draw, InteractionHint(), VW, VH * .57f);
+	const auto Hint = InteractionHint();
+	DrawPrompt(Draw, Hint.Binding, VW, VH * Hint.TopFraction);
 	DrawPrompt(Draw, {{}, CombatPrompt()}, VW, VH * .69f);
 }
 void AVaultHUD::DrawPage(const FVaultPage& Page)
