@@ -207,6 +207,16 @@ These are elapsed intervals recorded on 12 December 2026. The automated jobs oft
 
 The trial changed a face and fabric without new modelling. A different occupation or posture still needed individual work at the wrists, sleeves, headwear and camera. A shared finish that crosses parts still requires a full build.
 
+### Record the next fitting
+
+Copy this table into the next review. Use one row per speaker and session, plus separate rows for tools shared across speakers. Record the date, revision, artist and the scope of the starting artwork. Start and stop an active timer when switching activities. Log automated build and capture durations separately, even when they run alongside editing.
+
+| Speaker or shared tool | Reused parts and new work | Modelling and fitting (active min) | Reusable tooling (active min) | Visual and gameplay checks (active min) | Unattended builds and captures (elapsed min) |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Name and session | Starting assets and changes | — | — | — | — |
+
+Use zero only for work that did not occur. Leave unknown times blank. Count each active minute once per artist and exclude unattended time from hands-on totals. Compare like-for-like starting assets, scope and acceptance checks before estimating savings.
+
 ## Frame times
 
 We repeated the [packaged baseline](cast-guide.md#packaged-frame-times) on the same Windows 11 26H2 (26300.10251) PC, Ryzen 5 7600, GeForce RTX 3090 and driver 621.47. The two commands in that section run [MeasureCistern](../Scripts/MeasureCistern.ps1) against the package above. Run one encounter at a time and leave the GPU free. Each warm-up ran separately from the two timed repeats.
