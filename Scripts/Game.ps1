@@ -143,12 +143,14 @@ try {
     }
     $scenarios = $cases.Keys | Where-Object { "HollowVault.$_".StartsWith($Tests, [StringComparison]::OrdinalIgnoreCase) }
     if (!$scenarios) { throw "Unknown automation filter $Tests" }
+    if ($Action -eq 'Verify') {
+        & "$PSScriptRoot/TestChecks.ps1"
+    }
+    if ($Action -in 'Package', 'Verify') {
+        # Keep Zen alive between short-lived editor, cook and staging processes.
+        Invoke-Step ZenLaunch "$engine/Binaries/Win64/ZenLaunch.exe" @($project, "-SponsorProcessID=$PID")
+    }
     if ($Action -in 'Test', 'Verify') {
-        if ($Action -eq 'Verify') {
-            & "$PSScriptRoot/TestChecks.ps1"
-            # Keep Zen available between the short-lived editor processes and the cook.
-            Invoke-Step ZenLaunch "$engine/Binaries/Win64/ZenLaunch.exe" @($project, "-SponsorProcessID=$PID")
-        }
         Invoke-ScenarioSuite -Names $scenarios -Run { param($scenario) Test-Game -Exe "$editor-Cmd.exe" -Prefix @($project) -Scenario $scenario -Packaged $false }
     }
     if ($Action -eq 'Verify') {
