@@ -113,7 +113,7 @@ def lozenge(x, y, z, w, h, depth, stone):
     prism(x, depth, [(y - w, z), (y, z + h), (y + w, z), (y, z - h)], stone, 0.7)
 
 
-def export(name):
+def export(name, colors_type="SRGB"):
     bpy.ops.object.select_all(action="DESELECT")
     for part in parts:
         part.select_set(True)
@@ -124,6 +124,7 @@ def export(name):
     bpy.ops.export_scene.fbx(
         filepath=str(out / (name + ".fbx")),
         use_selection=True,
+        colors_type=colors_type,
         add_leaf_bones=False,
         mesh_smooth_type="FACE",
         axis_forward="Y",
