@@ -38,14 +38,13 @@ mats = {
     for folder, names in [
         ("Vault", ("Granite", "Ashlar", "Bronze", "Iron")),
         ("Puzzle", ("Amber", "Ivory", "Glaze")),
-        ("Supplies", ("Hide",)),
     ]
     for name in names
 }
 for name in ("Wake", "Call", "Fall", "Breath"):
     lib.save_loaded_asset(load(name + ".wav"), False)
 
-for name in ("Shroud", "Crown", "Hand", "Bier", "Eclipse"):
+for name in ("Bier", "Eclipse"):
     opts = put(
         u.FbxImportUI(),
         import_mesh=True,

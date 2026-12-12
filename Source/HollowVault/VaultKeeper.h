@@ -63,7 +63,13 @@ private:
 	UPROPERTY()
 	TObjectPtr<UStaticMeshComponent> Head;
 	UPROPERTY()
-	TArray<TObjectPtr<UStaticMeshComponent>> Arms;
+	TObjectPtr<UStaticMeshComponent> Train;
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> Sleeves[2];
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> Cuffs[2];
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> Hands[2];
 	UPROPERTY()
 	TObjectPtr<class UPointLightComponent> Ember;
 	UPROPERTY()
