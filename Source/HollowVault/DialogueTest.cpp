@@ -306,6 +306,34 @@ public:
 			break;
 		case 34:
 			CheckExit();
+			if (!FParse::Param(FCommandLine::Get(), TEXT("CaptureDialogue")))
+				return true;
+			// Return around the fire to the aisle. Look below the hands so
+			// neither the reticle nor the interaction prompt covers the grip.
+			Stage = 37;
+			Player->SetControlRotation({0, 0, 0});
+			Key(EKeys::D, true);
+			Next += .26;
+			break;
+		case 37:
+			Key(EKeys::D, false);
+			Key(EKeys::S, true);
+			Next += .53;
+			break;
+		case 38:
+			Key(EKeys::S, false);
+			Key(EKeys::A, true);
+			Next += .71;
+			break;
+		case 39:
+			Key(EKeys::A, false);
+			break;
+		case 40:
+			Player->SetControlRotation((FVector(785, -322, 44) - Eye).Rotation());
+			Next += .4;
+			break;
+		case 41:
+			Capture(TEXT("CampHands.png"));
 			return true;
 		case 35:
 			Key(EKeys::S, false);
