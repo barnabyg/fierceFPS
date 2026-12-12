@@ -57,6 +57,7 @@ AVaultSeatedSpeaker::AVaultSeatedSpeaker()
 
 AVaultRuna::AVaultRuna()
 {
+	Dress();
 	Conversation.Speaker = TEXT("Runa");
 	Conversation.Lines.Add(Greeting,
 	                       FVaultLine{TEXT("Mind the blood. I can still read the old marks, but I "

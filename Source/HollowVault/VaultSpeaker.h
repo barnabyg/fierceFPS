@@ -99,9 +99,15 @@ private:
 };
 
 UCLASS()
-class AVaultRuna : public AVaultSeatedSpeaker
+class AVaultRuna : public AVaultSpeaker
 {
 	GENERATED_BODY()
 public:
 	AVaultRuna();
+	void Tick(float DeltaSeconds) override;
+
+private:
+	void Dress();
+	UPROPERTY()
+	TObjectPtr<class UPoseableMeshComponent> BodyPose;
 };
