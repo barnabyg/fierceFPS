@@ -26,6 +26,10 @@ def import_asset(filename, dest, options=None):
 def material(dest, label, roughness, metallic, texture, masked, normal):
     mat = tools.create_asset("M_" + label, dest, ue.Material, ue.MaterialFactoryNew())
 
+    def connect(node, output, prop):
+        if not edit.connect_material_property(node, output, prop):
+            raise RuntimeError(f"Cannot connect {dest}/M_{label} to {prop}")
+
     def sample(name, y, kind):
         filename = Path(dest).name + "/" + name + ".png"
         if not (stage / filename).exists():
@@ -62,32 +66,30 @@ def material(dest, label, roughness, metallic, texture, masked, normal):
         multiply = edit.create_material_expression(
             mat, ue.MaterialExpressionMultiply, -300, 0
         )
-        assert edit.connect_material_expressions(color, "", multiply, "A")
-        assert edit.connect_material_expressions(diffuse, "RGB", multiply, "B")
+        if not edit.connect_material_expressions(color, "", multiply, "A"):
+            raise RuntimeError(f"Cannot connect vertex colour in {dest}/M_{label}")
+        if not edit.connect_material_expressions(diffuse, "RGB", multiply, "B"):
+            raise RuntimeError(f"Cannot connect {texture} in {dest}/M_{label}")
         color = multiply
         if masked:
             mat.set_editor_property("blend_mode", ue.BlendMode.BLEND_MASKED)
             mat.set_editor_property("two_sided", True)
-            assert edit.connect_material_property(
-                diffuse, "A", ue.MaterialProperty.MP_OPACITY_MASK
-            )
-    assert edit.connect_material_property(color, "", ue.MaterialProperty.MP_BASE_COLOR)
+            connect(diffuse, "A", ue.MaterialProperty.MP_OPACITY_MASK)
+    connect(color, "", ue.MaterialProperty.MP_BASE_COLOR)
     if normal:
-        assert edit.connect_material_property(
-            sample(normal, 500, "NORMAL"), "RGB", ue.MaterialProperty.MP_NORMAL
-        )
+        connect(sample(normal, 500, "NORMAL"), "RGB", ue.MaterialProperty.MP_NORMAL)
     for y, value, prop in (
         (200, roughness, ue.MaterialProperty.MP_ROUGHNESS),
         (400, metallic, ue.MaterialProperty.MP_METALLIC),
     ):
         if isinstance(value, str):
-            assert edit.connect_material_property(sample(value, y, "MASKS"), "R", prop)
+            connect(sample(value, y, "MASKS"), "R", prop)
         else:
             node = edit.create_material_expression(
                 mat, ue.MaterialExpressionConstant, -300, y
             )
             node.set_editor_property("r", value)
-            assert edit.connect_material_property(node, "", prop)
+            connect(node, "", prop)
     mat.set_editor_property("used_with_skeletal_mesh", True)
     return mat
 
@@ -115,11 +117,11 @@ for name, slots in json.loads((stage / "materials.json").read_text()).items():
     if lib.does_asset_exist(skeleton_path):
         options.skeleton = lib.load_asset(skeleton_path)
     mesh = import_asset(name + ".fbx", dest, options)
-    assert mesh and mesh.get_editor_property("skeleton") == lib.load_asset(
-        skeleton_path
-    )
+    shared = lib.load_asset(skeleton_path)
+    if not mesh or not shared or mesh.get_editor_property("skeleton") != shared:
+        raise RuntimeError(f"{name} failed to import with {skeleton_path}")
     if not options.skeleton:
-        lib.save_loaded_asset(mesh.get_editor_property("skeleton"), False)
+        lib.save_loaded_asset(shared, False)
     assigned = []
     for slot in mesh.get_editor_property("materials"):
         material_name = str(slot.get_editor_property("material_slot_name"))
@@ -127,9 +129,8 @@ for name, slots in json.loads((stage / "materials.json").read_text()).items():
         assigned.append(slot)
     mesh.set_editor_property("materials", assigned)
     for slot in mesh.get_editor_property("materials"):
-        assert (
-            slot.get_editor_property("material_interface")
-            == materials[str(slot.get_editor_property("material_slot_name"))]
-        )
+        material_name = str(slot.get_editor_property("material_slot_name"))
+        if slot.get_editor_property("material_interface") != materials[material_name]:
+            raise RuntimeError(f"Failed to assign {name} material {material_name}")
     lib.save_loaded_asset(mesh, False)
     ue.log(str(mesh.get_bounds()))

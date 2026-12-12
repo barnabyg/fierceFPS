@@ -252,7 +252,8 @@ class Part:
         mesh = bpy.data.meshes.new("SK_" + self.name)
         mesh.from_pydata(self.points, [], self.faces)
         mesh.update()
-        assert not mesh.validate(), self.name
+        if mesh.validate():
+            raise ValueError(f"Invalid mesh geometry in {self.name}")
         uv = mesh.uv_layers.new(name="Surface")
         for loop, coords in zip(uv.data, self.tex, strict=True):
             loop.uv = coords
@@ -273,7 +274,8 @@ class Part:
         groups = {b.name: obj.vertex_groups.new(name=b.name) for b in arm.data.bones}
         for i, weights_by_bone in enumerate(self.bindings):
             total = sum(weights_by_bone.values())
-            assert total > 0
+            if not total > 0:
+                raise ValueError(f"Invalid skin weights at {self.name} vertex {i}")
             for name, w in weights_by_bone.items():
                 if w > 0:
                     groups[name].add([i], w / total, "REPLACE")

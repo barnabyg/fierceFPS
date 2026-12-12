@@ -32,7 +32,8 @@ def proxy(name):
             fitted.append(p + scale * Vector(tuple(map(float, data[6:9]))))
         if len(fitted) == len(points):
             break
-    assert len(fitted) == len(points)
+    if len(fitted) != len(points):
+        raise ValueError(f"Missing fitted vertices for {name}")
     return list(map(face, fitted)), faces
 
 
