@@ -286,10 +286,20 @@ public:
 			              Bars.Stamina == 80 && HUD->CombatPrompt().Contains(TEXT("Miss")));
 			Player->SetControlRotation(FRotator::ZeroRotator);
 			Key(EKeys::W, true);
-			Next += .12;
+			ReturnDeadline = World->GetTimeSeconds() + 5;
 			break;
 		case 49:
+			// The route to Hollowmere is open behind us. Walk back to the
+			// starting line instead of relying on a wall to limit the retreat.
+			if (Eye.X < 0 && World->GetTimeSeconds() < ReturnDeadline)
+			{
+				Stage = 49;
+				Next = World->GetTimeSeconds();
+				break;
+			}
 			Key(EKeys::W, false);
+			if (!Test.TestTrue(TEXT("Walk back into Sunbrand reach"), Eye.X >= 0))
+				return true;
 			Aim({168, 0, 130});
 			break;
 		case 50:
@@ -319,6 +329,7 @@ private:
 	FString SwordPortrait;
 	int Stage = 0;
 	double Next = 0;
+	double ReturnDeadline = 0;
 };
 } // namespace
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCombatTest, "HollowVault.Combat",
