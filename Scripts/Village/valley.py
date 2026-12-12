@@ -150,8 +150,9 @@ def uplands():
                     color = "779148"
                 if j == 0:
                     z = -300
-                # Keep the hill above the vaulted ceiling but behind the outer arch.
-                if x > 1600 and abs(y) < 1900 and not far:
+                # Both rings cross the vault east of the arch. Keep even their
+                # sunken inner edges above the side passages and the bridge.
+                if x > 1600:
                     z = max(z, 1050 + min(400, (x - 1800) * 0.38))
                 row.append(((x - 2800, y, z), colour(color, u(0.96, 1.04))))
             if j:
