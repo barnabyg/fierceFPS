@@ -77,7 +77,7 @@ pwsh -File ./Scripts/Game.ps1 Package -Tests HollowVault.RelicBelfry -Launch
 | ![Dark forefeet beneath the old mask](cast-baseline/Hound.jpg) | ![Pale claws set against the causeway as the mask drops](HoundScrape.jpg) |
 | ![Old straight hind leg](cast-baseline/HoundRecovery.jpg) | ![The brindled flank over flexed legs after landing](HoundRecovery.jpg) |
 
-**Pass.** At frame 110 the near toes hold against the stone as the shoulders dip. The mask hides the far paw briefly. Watch the jaw open and the legs reach around 4 s, then the hocks fold by frame 130. The pale muzzle and feet still stand out under the bridge shadow where the pelt darkens.
+**Pass.** The [updated editor clip](hound.md#matched-review) includes the shorter final step into the warning. At frame 110 the near toes hold against the stone as the shoulders dip. The mask hides the far paw briefly. Watch the jaw open and the legs reach around 4 s, then the hocks fold by frame 130. The pale muzzle and feet still stand out under the bridge shadow where the pelt darkens.
 
 ### Oathbound sentinel
 

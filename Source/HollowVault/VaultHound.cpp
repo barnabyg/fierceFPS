@@ -74,7 +74,10 @@ void AVaultHound::Enter(EPhase Next)
 	else if (Next == EPhase::Watch)
 		Head->EmptyOverrideMaterials();
 	if (Next == EPhase::Scrape)
+	{
+		PlantedGait = Gait;
 		UGameplayStatics::PlaySoundAtLocation(this, Scrape, GetActorLocation(), 1, 1, 0, Range);
+	}
 	if (Next == EPhase::Lunge)
 		bConnected = false;
 }
@@ -92,7 +95,7 @@ void AVaultHound::RestoreEncounter(int32 Health)
 	SetActorEnableCollision(Health > 0);
 	if (Health > 0)
 		SetActorTransform(Home);
-	Flinch = Stride = 0;
+	Flinch = Stride = Gait = PlantedGait = 0;
 	Enter(Health > 0 ? EPhase::Watch : EPhase::Fallen);
 	if (Health <= 0)
 		Age = 1;
@@ -111,7 +114,8 @@ bool AVaultHound::Advance(FVector Direction, float Travel)
 	                                             Stone, Params))
 		return false;
 	SetActorLocation({Next.X, Next.Y, Hit.ImpactPoint.Z + BellyHeight});
-	Stride += Travel / 88.f;
+	if (Phase != EPhase::Lunge)
+		Stride += Travel / 88.f;
 	return true;
 }
 void AVaultHound::Tick(float Delta)
@@ -130,6 +134,7 @@ void AVaultHound::Tick(float Delta)
 	const bool Engaged = Phase != EPhase::Watch && Phase != EPhase::Return && Phase != EPhase::Fallen;
 	if (Engaged && (HomeDistance > 630 || Hero->IsDefeated()))
 		Enter(EPhase::Return);
+	const float PreviousStride = Stride;
 	switch (Phase)
 	{
 	case EPhase::Watch:
@@ -191,6 +196,17 @@ void AVaultHound::Tick(float Delta)
 			SetActorTickEnabled(false);
 		break;
 	}
+	// Shorten the last step as the hound closes. Ease in and out even when
+	// the target moves abruptly or a wall interrupts the return.
+	float Drive = 0;
+	if (Stride != PreviousStride)
+	{
+		const double Remaining = Phase == EPhase::Return
+		                             ? FVector::Dist2D(GetActorLocation(), Home.GetLocation())
+		                             : FVector::Dist2D(GetActorLocation(), Target) - 205;
+		Drive = FMath::Clamp(Remaining / 36., 0., 1.);
+	}
+	Gait = FMath::FInterpConstantTo(Gait, Drive, Delta, 8.f);
 	Pose();
 }
 namespace
@@ -229,17 +245,22 @@ float Stroke(float Age, float Start, float Duration)
 
 void AVaultHound::Pose()
 {
-	const bool Running = Phase == EPhase::Close || Phase == EPhase::Return;
+	const float Weight = FMath::SmoothStep(0.f, 1.f, Gait);
 	const bool Scraping = Phase == EPhase::Scrape;
 	const bool Airborne = Phase == EPhase::Lunge;
 	const bool Landing = Phase == EPhase::Recover;
-	const float Trot = Running ? FMath::Sin(Stride * 2 * PI) : 0;
+	const float Trot = Weight * FMath::Sin(Stride * 2 * PI);
 	const float Breath = Phase == EPhase::Watch ? FMath::Sin(Age * 3) : 0;
 	// Keep the two weight transfers in time with ClawScrape.wav.
 	const float Rake = Scraping ? Stroke(Age, 0, .22f) + Stroke(Age, .24f, .43f) : 0;
 	const float Brace = Scraping ? FMath::SmoothStep(0.f, .32f, Age) : 0;
 	const float Flight = Airborne ? FMath::Clamp(Age / Spring, 0.f, 1.f) : 0;
 	const float Leap = FMath::Sin(PI * Flight);
+	// Keep the final horizontal contacts throughout both strokes. An unfinished
+	// swing can still lower to the floor. Release the contacts in flight.
+	const float FootWeight = Scraping || Airborne ? FMath::SmoothStep(0.f, 1.f, PlantedGait) *
+	                                                    (1 - FMath::SmoothStep(0.f, .35f, Flight))
+	                                              : Weight;
 	const float Load = Airborne ? 1 - FMath::SmoothStep(0.f, .3f, Flight) : Brace;
 	const float Recover = Landing ? 1 - FMath::SmoothStep(.82f, Recovery, Age) : 0;
 	const float Compress = Landing ? Stroke(Age, 0, .25f) : 0;
@@ -267,9 +288,9 @@ void AVaultHound::Pose()
 		// Diagonal pairs support the body for half of each 88 cm stride.
 		// Retract during stance at the exact rate the hull moves forward.
 		const float Beat = FMath::Frac(Stride + (Side == End ? 0.f : .5f));
-		const float Swing = Running ? FMath::Max(2 * Beat - 1, 0.f) : 0;
-		const float Travel = Running ? 22 - 88 * Beat + 88 * FMath::SmoothStep(0.f, 1.f, Swing) : 0;
-		const float Lift = 12 * FMath::Square(FMath::Sin(PI * Swing));
+		const float Swing = FMath::Max(2 * Beat - 1, 0.f);
+		const float Travel = FootWeight * (22 - 88 * Beat + 88 * FMath::SmoothStep(0.f, 1.f, Swing));
+		const float Lift = Weight * 12 * FMath::Square(FMath::Sin(PI * Swing));
 		const float Reach = 24 * Leap + 10 * Low;
 		FVector Foot(Front ? 32 : -41, Side * (Front ? 19 : 16), -BellyHeight);
 		Foot += FVector(Travel + End * Reach, 0, Lift + 40 * Leap);

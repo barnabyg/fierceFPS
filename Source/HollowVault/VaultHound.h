@@ -28,6 +28,7 @@ private:
 	EPhase Phase = EPhase::Watch;
 	FTransform Home;
 	float Age = 0, Stride = 0, Flinch = 0;
+	float Gait = 0, PlantedGait = 0;
 	bool bConnected = false;
 	UPROPERTY()
 	TObjectPtr<UStaticMeshComponent> Body;
