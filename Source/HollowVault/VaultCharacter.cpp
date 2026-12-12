@@ -23,7 +23,8 @@ AVaultCharacter::AVaultCharacter()
 void AVaultCharacter::SetupPlayerInputComponent(UInputComponent* Input)
 {
 	Super::SetupPlayerInputComponent(Input);
-	if (FParse::Param(FCommandLine::Get(), TEXT("ResourceRoom")))
+	if (FParse::Param(FCommandLine::Get(), TEXT("ResourceRoom")) ||
+	    FParse::Param(FCommandLine::Get(), TEXT("InteractionRoom")))
 		Input->BindKey(EKeys::H, IE_Pressed, this, &AVaultCharacter::FixtureDamage);
 	Input->BindAction("Primary", IE_Pressed, this, &AVaultCharacter::StartCharge);
 	Input->BindAction("Secondary", IE_Pressed, this, &AVaultCharacter::StartBlock);

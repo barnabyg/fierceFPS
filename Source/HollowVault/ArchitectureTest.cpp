@@ -9,6 +9,8 @@
 #include "Misc/Parse.h"
 #include "UnrealClient.h"
 #include "VaultFrameTimes.h"
+#include "VaultTake.h"
+#include "VaultWalkSteps.h"
 #include "VaultHUD.h"
 
 namespace
@@ -29,7 +31,9 @@ public:
 			Test.AddError(TEXT("Missing playable character or HUD"));
 			return true;
 		}
-		Frames.Sample(Stage);
+		// The performance report groups all frames following the first E as stage 2.
+		Frames.Sample(Stage > 4 ? 2 : 1);
+		Take.Sample(Player);
 		if (World->TimeSeconds < Next)
 			return false;
 		FVector Eye;
@@ -39,25 +43,67 @@ public:
 		{
 		case 0:
 			SendVaultKey(Player, EKeys::W, true);
-			Next = World->TimeSeconds + 8;
+			Next = World->TimeSeconds + 3;
 			break;
 		case 1:
+			Take.Begin(TEXT("Oak"), 9);
+			Next = World->TimeSeconds + 3;
+			break;
+		case 2:
 			Test.TestTrue(TEXT("Closed gate stops forward movement"), Eye.X > 1450 && Eye.X < 1600);
+			SendVaultKey(Player, EKeys::W, false);
+			SendVaultKey(Player, EKeys::S, true);
+			Next = World->TimeSeconds + .47;
+			break;
+		case 3:
+			SendVaultKey(Player, EKeys::S, false);
+			Next = World->TimeSeconds + .22;
+			break;
+		case 4:
 			Test.TestEqual(TEXT("Gate offers use"), HUD->InteractionPrompt(), FString(TEXT("[E] Open door")));
+			SendVaultKey(Player, EKeys::E, true);
+			SendVaultKey(Player, EKeys::E, false);
+			Next = World->TimeSeconds + .28;
+			break;
+		case 5:
+			Test.TestTrue(TEXT("No second command during the swing"), HUD->InteractionPrompt().IsEmpty());
+			SendVaultKey(Player, EKeys::E, true);
+			SendVaultKey(Player, EKeys::E, false);
+			Next = World->TimeSeconds + 1.02;
+			break;
+		case 6:
+			Test.TestEqual(TEXT("Aim through the open gate to close it"), HUD->InteractionPrompt(),
+			               FString(TEXT("[E] Close door")));
+			SendVaultKey(Player, EKeys::W, true);
+			Next = World->TimeSeconds + .85;
+			break;
+		case 7:
+			SendVaultKey(Player, EKeys::W, false);
+			Player->SetControlRotation({0, 180, 0});
+			Next = World->TimeSeconds + .4;
+			break;
+		case 8:
+			Standing = Eye;
+			Test.TestTrue(TEXT("Standing inside the swing"), Eye.X > 1600 && Eye.X < 1710);
+			Test.TestEqual(TEXT("Facing back towards camp"), HUD->InteractionPrompt(),
+			               FString(TEXT("[E] Close door")));
 			SendVaultKey(Player, EKeys::E, true);
 			SendVaultKey(Player, EKeys::E, false);
 			Next = World->TimeSeconds + 3;
 			break;
 		default:
 			Frames.Report(Test);
-			SendVaultKey(Player, EKeys::W, false);
-			Test.TestTrue(TEXT("Walk through the raised gate into the gallery"), Eye.X > 1900 && Eye.Z > 140);
+			Test.TestTrue(TEXT("Obstruction never pushes the player"), Eye.Equals(Standing, 1));
+			Test.TestEqual(TEXT("Occupied gate returns to open"), HUD->InteractionPrompt(),
+			               FString(TEXT("[E] Close door")));
 			return true;
 		}
 		return false;
 	}
 
 private:
+	FVector Standing;
+	FVaultTake Take;
 	FVaultFrameTimes Frames;
 	FAutomationTestBase& Test;
 	int Stage = 0;
@@ -162,6 +208,33 @@ bool FGalleryGateTest::RunTest(const FString&)
 {
 	VaultWalk::QueueDescent(*this);
 	ADD_LATENT_AUTOMATION_COMMAND(FOpenGalleryGate(*this));
+	using S = VaultWalk::EStep;
+	static const VaultWalk::FStep Return[] = {{S::View},
+	                                          {S::X, 1870},
+	                                          {S::AimAt, 0, TEXT(""), {1790, -110, 145}},
+	                                          {S::Prompt, 0, TEXT("[E] Close door")},
+	                                          {S::Use},
+	                                          {S::Wait, 1.1},
+	                                          {S::View},
+	                                          {S::X, 1740},
+	                                          {S::Turn, 180},
+	                                          {S::Prompt, 0, TEXT("[E] Open door")},
+	                                          {S::Use},
+	                                          {S::Wait, 1.1},
+	                                          {S::Prompt, 0, TEXT("[E] Close door")},
+	                                          {S::View},
+	                                          {S::X, 1320},
+	                                          {S::AimAt, 0, TEXT(""), {1410, -110, 145}},
+	                                          {S::Prompt, 0, TEXT("[E] Close door")},
+	                                          {S::Use},
+	                                          {S::Wait, 1.1},
+	                                          {S::View},
+	                                          {S::X, 1470},
+	                                          {S::Prompt, 0, TEXT("[E] Open door")},
+	                                          {S::Use},
+	                                          {S::Wait, 1.1},
+	                                          {S::X, 1920}};
+	VaultWalk::QueueSteps(*this, Return);
 	return true;
 }
 

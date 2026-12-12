@@ -113,6 +113,8 @@ const FStep CheckBridgeBar[] = {
     {S::Prompt, 0, TEXT("Barred from the chapel")},
     {S::Use},
     {S::BarBlocked},
+    {S::Prompt, 0, TEXT("Barred from the chapel")},
+    {S::Capture, 0, TEXT("BarOutside.png")},
     {S::View},
     {S::Y, 0},
 };
@@ -1290,10 +1292,16 @@ bool FChapelEncounterTest::RunTest(const FString&)
 	    {S::Pack},
 	    {S::Turn, -90},
 	    {S::Prompt, 0, TEXT("[E] Lift chapel bar")},
+	    {S::Capture, 0, TEXT("ChapelBar.png")},
+	    {S::Use},
+	    {S::Prompt},
 	    {S::Use},
 	    {S::Wait, 1.2},
 	    {S::View},
 	    {S::Y, 530},
+	    {S::Turn, 90},
+	    {S::Prompt},
+	    {S::View},
 	    {S::EyeHeight, 480},
 	    {S::Y, 0},
 	    {S::EyeHeight, 280},
@@ -1462,6 +1470,23 @@ void VaultWalk::QueueRetryVictory(FAutomationTestBase& Test)
 		ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(Test, Failure));
 		ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(Test, BackToCamp));
 		ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(Test, CollectJournal));
+		// Close the gate after banking the keeper approach. The next retry must
+		// reopen it for the second trip back to the journal without another E.
+		if (Attempt == 0)
+		{
+			static const FStep ShutGate[] = {{S::View},
+			                                 {S::Y, 0},
+			                                 {S::X, 1870},
+			                                 {S::AimAt, 0, TEXT(""), {1790, -110, 145}},
+			                                 {S::Prompt, 0, TEXT("[E] Close door")},
+			                                 {S::Use},
+			                                 {S::Wait, 1.1},
+			                                 {S::View},
+			                                 {S::X, 1740},
+			                                 {S::Turn, 180},
+			                                 {S::Prompt, 0, TEXT("[E] Open door")}};
+			ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(Test, ShutGate));
+		}
 		ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(Test, ToSeal));
 		ADD_LATENT_AUTOMATION_COMMAND(FWalkVault(Test, CrossBridge));
 	}

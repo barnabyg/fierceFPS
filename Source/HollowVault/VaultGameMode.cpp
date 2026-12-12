@@ -1,4 +1,5 @@
 #include "VaultGameMode.h"
+#include "Sound/SoundWave.h"
 #include "VaultCharacter.h"
 #include "VaultKeeper.h"
 #include "VaultVitality.h"
@@ -18,6 +19,18 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerStart.h"
 #include "UObject/ConstructorHelpers.h"
+
+namespace
+{
+FVaultHinge OakDoor()
+{
+	return {LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Puzzle/OakLeaf.OakLeaf")),
+	        {20, 220, 276},
+	        LoadObject<USoundWave>(nullptr, TEXT("/Game/Puzzle/OakSwing.OakSwing")),
+	        LoadObject<USoundWave>(nullptr, TEXT("/Game/Puzzle/OakLatch.OakLatch")),
+	        LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Puzzle/OakFrame.OakFrame"))};
+}
+} // namespace
 
 AVaultGameMode::AVaultGameMode()
 {
@@ -204,17 +217,22 @@ void AVaultGameMode::BuildInteractionRoom()
 		for (int Side : {-1, 1})
 			Box({X, Side * 145., 120}, {28, 110, 240});
 		Box({X, 0, 270}, {28, 400, 60});
-		auto* Door = World->SpawnActor<AVaultDoor>(FVector(X, 0, 120), FRotator::ZeroRotator);
-		Door->SetActorScale3D({.16, 1.8, 2.4});
+		auto* Door = World->SpawnActor<AVaultDoor>(FVector(X, 0, 0), FRotator::ZeroRotator);
 		if (X == 430.)
 		{
-			Door->Configure(Block, 240, TEXT("Locked - use the wall switch"));
+			Door->SetActorScale3D(FVector(.8));
+			Door->ConfigureHinge(OakDoor(), TEXT("Locked - use the wall switch"));
+			Checkpoints = {{{375, 0, 0}, TEXT("the switch")}, {{575, 45, 0}, TEXT("the doorway")}};
 			auto* Switch = World->SpawnActor<AVaultSwitch>(FVector(375, 184, 150), FRotator::ZeroRotator);
 			Switch->SetActorScale3D({.65, .32, .56});
 			Switch->Configure(Block, Door);
 		}
 		else
+		{
+			Door->SetActorLocation({X, 0, 120});
+			Door->SetActorScale3D({.16, 1.8, 2.4});
 			Door->Configure(Block, 240);
+		}
 	}
 	// A partial screen masks the left edge of the first door.
 	Box({230, -85, 120}, {14, 110, 240});
@@ -291,7 +309,7 @@ void AVaultGameMode::BuildAntechamber(bool WithVillage)
 	if (!bGalleryFixture)
 	{
 		auto* Door = GetWorld()->SpawnActor<AVaultDoor>(FVector(1600, 0, 0), FRotator::ZeroRotator);
-		Door->Configure(Kit.FindChecked(TEXT("Gate")), 290);
+		Door->ConfigureHinge(OakDoor());
 	}
 	if (bGalleryFixture)
 	{

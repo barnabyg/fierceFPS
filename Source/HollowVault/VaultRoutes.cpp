@@ -351,6 +351,11 @@ void AVaultGameMode::BuildRoutes()
 	               {Keeper.Floor, Keeper.Name, EVaultLandingWhen::AfterRite}};
 	auto* Bar = GetWorld()->SpawnActor<AVaultChapelGate>(FVector(6250, 700, 320), FRotator(0, 90, 0));
 	Bar->Configure(Kit.FindChecked(TEXT("Gate")), 290);
+	auto* Beam = NewObject<UStaticMeshComponent>(Bar);
+	Beam->SetupAttachment(Bar->GetRootComponent());
+	Beam->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Puzzle/ChapelBar.ChapelBar")));
+	Beam->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Beam->RegisterComponent();
 }
 
 void AVaultGameMode::EnterBridge(FVector Position, const TSet<UClass*>& Introductions)
