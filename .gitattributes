@@ -1,3 +1,4 @@
 * text=auto eol=lf
 *.uasset binary
 *.umap binary
+Scripts/Runa/hm08/* binary

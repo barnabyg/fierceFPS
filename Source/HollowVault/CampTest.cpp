@@ -66,6 +66,7 @@ public:
 			Next += 1;
 			break;
 		case 3:
+			Test.AddInfo(FString::Printf(TEXT("Hearth.png %s %s"), *Eye.ToString(), *Look.ToString()));
 			Capture(TEXT("Hearth.png"));
 			Key(EKeys::W, true);
 			Next += 1;

@@ -88,8 +88,8 @@ void AVaultGameMode::InitGame(const FString& MapName, const FString& Options, FS
 		Exposure->bUnbound = true;
 		Exposure->Settings.bOverride_AutoExposureBias = true;
 		Exposure->Settings.AutoExposureBias = -1.5f;
-		GetWorld()->SpawnActor<AVaultSpeaker>(FVector(160, 0, 0), FRotator(0, 180, 0));
-		auto* Tor = GetWorld()->SpawnActor<AVaultSpeaker>(FVector(0, 150, 0), FRotator(0, -90, 0));
+		GetWorld()->SpawnActor<AVaultRuna>(FVector(160, 0, 0), FRotator(0, 180, 0));
+		auto* Tor = GetWorld()->SpawnActor<AVaultSeatedSpeaker>(FVector(0, 150, 0), FRotator(0, -90, 0));
 		Tor->DressFerryman();
 		Tor->Conversation = {
 		    TEXT("Tor"),
@@ -268,7 +268,7 @@ void AVaultGameMode::BuildAntechamber()
 	Supply({TEXT("Camp.Flask"), TEXT("Potion"), 1}, CampTable + FVector(19, 15, 78));
 	Supply({TEXT("Camp.Blade"), TEXT("Sword"), 1}, CampTable + FVector(0, -19, 78));
 
-	GetWorld()->SpawnActor<AVaultSpeaker>(FVector(795, -345, 0), FRotator(0, 112, 0));
+	GetWorld()->SpawnActor<AVaultRuna>(FVector(795, -345, 0), FRotator(0, 112, 0));
 
 	if (FParse::Param(FCommandLine::Get(), TEXT("SampleBook")))
 		Supply({TEXT("Camp.Ledger"), TEXT("Ledger"), 1}, CampTable + FVector(55, 15, 78));

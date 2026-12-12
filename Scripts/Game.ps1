@@ -21,6 +21,7 @@ param(
     [switch]$CaptureResource,
     [switch]$DialogueRoom,
     [switch]$CaptureDialogue,
+    [switch]$CaptureRunaMotion,
     [switch]$TraversalRoom,
     [switch]$OpenVault,
     [switch]$CaptureGuardian,
@@ -103,8 +104,8 @@ try {
         Resource     = @{ Fixture = '-ResourceRoom'; Capture = if ($CaptureResource) { '-CaptureResource' } }
         Inventory    = @{ Fixture = '-SampleBook'; Capture = if ($CaptureInventory) { '-CaptureInventory' } }
         Dialogue     = @{ Fixture = '-DialogueRoom'; Capture = if ($CaptureDialogue) { '-CaptureDialogue' } }
-        Explorer     = @{ Capture = if ($CaptureDialogue) { '-CaptureDialogue' } }
-        Camp         = @{ Capture = if ($CaptureCamp) { '-CaptureCamp' } }
+        Explorer     = @{ Capture = if ($CaptureRunaMotion) { '-CaptureRunaMotion' } elseif ($CaptureDialogue) { '-CaptureDialogue' } }
+        Camp         = @{ Capture = if ($CaptureCamp) { '-CaptureCamp' } elseif ($CaptureDialogue) { '-ReviewViews' } }
         Treasury     = @{ Fixture = '-TreasuryRoom'; Capture = if ($CaptureTreasury) { '-CaptureTreasury' } }
     }
     function Test-Game($exe, $prefix, $scenario, $packaged) {
@@ -142,12 +143,14 @@ try {
     }
     $scenarios = $cases.Keys | Where-Object { "HollowVault.$_".StartsWith($Tests, [StringComparison]::OrdinalIgnoreCase) }
     if (!$scenarios) { throw "Unknown automation filter $Tests" }
+    if ($Action -eq 'Verify') {
+        & "$PSScriptRoot/TestChecks.ps1"
+    }
+    if ($Action -in 'Package', 'Verify') {
+        # Keep Zen alive between short-lived editor, cook and staging processes.
+        Invoke-Step ZenLaunch "$engine/Binaries/Win64/ZenLaunch.exe" @($project, "-SponsorProcessID=$PID")
+    }
     if ($Action -in 'Test', 'Verify') {
-        if ($Action -eq 'Verify') {
-            & "$PSScriptRoot/TestChecks.ps1"
-            # Keep Zen available between the short-lived editor processes and the cook.
-            Invoke-Step ZenLaunch "$engine/Binaries/Win64/ZenLaunch.exe" @($project, "-SponsorProcessID=$PID")
-        }
         Invoke-ScenarioSuite -Names $scenarios -Run { param($scenario) Test-Game -Exe "$editor-Cmd.exe" -Prefix @($project) -Scenario $scenario -Packaged $false }
     }
     if ($Action -eq 'Verify') {

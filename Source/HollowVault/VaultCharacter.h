@@ -91,6 +91,10 @@ public:
 	// Menu owners must outlive the open menu. The departure gate lasts for the level.
 	bool OpenMenu(IVaultMenu& Menu);
 	void CloseMenu();
+	bool IsMenuOpen(const IVaultMenu& Menu) const
+	{
+		return ActiveMenu == &Menu;
+	}
 	bool HasMenu() const
 	{
 		return bPaused || ActiveMenu != nullptr;
@@ -163,6 +167,12 @@ private:
 	UPROPERTY()
 	TObjectPtr<class UVaultInventory> Inventory;
 	IVaultMenu* ActiveMenu = nullptr;
+	UPROPERTY()
+	TObjectPtr<class UVaultDialogue> Dialogue;
+	bool bMovementHeld = false;
+	double PortraitEnd = -1;
+	TOptional<FTransform> Portrait;
+	bool FrameRuna(FMinimalViewInfo& View);
 	void CreateHands();
 	void ToggleDraw();
 	UPROPERTY()

@@ -1,5 +1,6 @@
 #include "VaultCharacter.h"
 #include "VaultInventory.h"
+#include "VaultSpeaker.h"
 #include "Camera/CameraTypes.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -30,11 +31,66 @@ void AVaultCharacter::CreateHands()
 	Reach->SetStaticMesh(OpenGlove);
 }
 
+namespace
+{
+bool Blocked(const UWorld& World, FVector Start, FVector End, const FCollisionQueryParams& Query)
+{
+	return World.SweepTestByChannel(Start, End, FQuat::Identity, ECC_Visibility,
+	                                FCollisionShape::MakeSphere(12), Query);
+}
+
+TOptional<FTransform> ChoosePortrait(const AVaultRuna& Runa, FCollisionQueryParams Query)
+{
+	Query.AddIgnoredActor(&Runa);
+	const FTransform& Seat = Runa.GetActorTransform();
+	const FVector Eyes = Seat.TransformPosition(AVaultRuna::EyeAnchor);
+	const FVector Arm = Seat.TransformPosition({25, 4, 71});
+	for (double Side : {0., -43., 43.})
+	{
+		const FVector Lens = Seat.TransformPosition({128, Side, 133});
+		if (Blocked(*Runa.GetWorld(), Lens, Eyes, Query) || Blocked(*Runa.GetWorld(), Lens, Arm, Query))
+			continue;
+		FRotator Aim = (Seat.TransformPosition({21, 0, 93}) - Lens).Rotation();
+		Aim.Yaw -= 16;
+		return FTransform(Aim, Lens);
+	}
+	return {};
+}
+} // namespace
+
+bool AVaultCharacter::FrameRuna(FMinimalViewInfo& View)
+{
+	const auto* Runa = Cast<AVaultRuna>(Dialogue->ActiveSpeaker());
+	if (!Runa)
+		return false;
+
+	constexpr double Duration = .38;
+	const double Now = GetWorld()->GetTimeSeconds();
+	if (PortraitEnd < 0)
+	{
+		// Choose once, including the fallback to the unmodified gameplay camera.
+		FCollisionQueryParams Query(SCENE_QUERY_STAT(RunaPortrait), false, this);
+		Portrait = ChoosePortrait(*Runa, Query);
+		PortraitEnd = Now;
+		// Cut straight to the clear angle if a blend would pass through a prop or the hood.
+		if (Portrait && !Blocked(*GetWorld(), View.Location, Portrait->GetLocation(), Query))
+			PortraitEnd += Duration;
+	}
+	if (!Portrait)
+		return false;
+	const float Blend = FMath::SmoothStep(PortraitEnd - Duration, PortraitEnd, Now);
+	View.Location = FMath::Lerp(View.Location, Portrait->GetLocation(), Blend);
+	View.Rotation = FQuat::Slerp(View.Rotation.Quaternion(), Portrait->GetRotation(), Blend).Rotator();
+	View.FOV = FMath::Lerp(View.FOV, 57.f, Blend);
+	return true;
+}
+
 void AVaultCharacter::CalcCamera(float Delta, FMinimalViewInfo& View)
 {
 	Super::CalcCamera(Delta, View);
 	const float Draw = Inventory->DrawAmount();
-	const bool Visible = !IsDefeated() && Draw > 0 && Inventory->HeldModel();
+	const bool InPortrait = FrameRuna(View);
+	const bool Visible = !InPortrait && !IsDefeated() && Draw > 0 && Inventory->HeldModel();
 	Grip->SetVisibility(Visible, true);
 	Reach->SetVisibility(Visible);
 	const bool Shield = Visible && Inventory->OffHandModel();

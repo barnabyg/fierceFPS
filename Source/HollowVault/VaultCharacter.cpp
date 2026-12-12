@@ -11,7 +11,7 @@
 
 AVaultCharacter::AVaultCharacter()
 {
-	CreateDefaultSubobject<UVaultDialogue>(TEXT("Dialogue"));
+	Dialogue = CreateDefaultSubobject<UVaultDialogue>(TEXT("Dialogue"));
 	CreateHands();
 	CreateSounds();
 	Inventory = CreateDefaultSubobject<UVaultInventory>(TEXT("Inventory"));
@@ -144,6 +144,13 @@ bool AVaultCharacter::TrySpendStamina(float Cost)
 void AVaultCharacter::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	// Movement ticks before the character. Resume next frame so the first
+	// view after dismissal still has the original jump or crouch height.
+	if (bMovementHeld && !IsMenuOpen(*Dialogue))
+	{
+		GetCharacterMovement()->SetComponentTickEnabled(true);
+		bMovementHeld = false;
+	}
 	if (IsDefeated())
 		return;
 	AdvanceCombat(DeltaSeconds);
@@ -201,6 +208,7 @@ void AVaultCharacter::CloseMenu()
 	if (!HasMenu())
 		return;
 	ActiveMenu = nullptr;
+	PortraitEnd = -1;
 	if (auto* OwnerController = GetController())
 	{
 		OwnerController->SetIgnoreMoveInput(false);
@@ -344,6 +352,18 @@ void AVaultCharacter::Interact()
 	{
 		auto* Target = IVaultInteraction::Focus(*Player);
 		if (Target && Target->Offer().bAvailable)
+		{
 			Target->Use(*this);
+			if (Cast<AVaultRuna>(Dialogue->ActiveSpeaker()))
+			{
+				// Stop coasting on foot. In midair retain velocity for the rest
+				// of the jump. Crouch releases take effect when movement resumes.
+				auto* Movement = GetCharacterMovement();
+				if (Movement->IsMovingOnGround())
+					Movement->StopMovementImmediately();
+				Movement->SetComponentTickEnabled(false);
+				bMovementHeld = true;
+			}
+		}
 	}
 }

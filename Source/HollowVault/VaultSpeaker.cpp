@@ -27,6 +27,10 @@ AVaultSpeaker::AVaultSpeaker()
 	Legs->SetBoxExtent({24, 26, 24});
 	Legs->SetCollisionProfileName(TEXT("BlockAll"));
 	Legs->CanCharacterStepUpOn = ECB_No;
+}
+
+AVaultSeatedSpeaker::AVaultSeatedSpeaker()
+{
 	PrimaryActorTick.bCanEverTick = true;
 	Chest = CreateDefaultSubobject<USceneComponent>(TEXT("Chest"));
 	Chest->SetupAttachment(RootComponent);
@@ -49,6 +53,11 @@ AVaultSpeaker::AVaultSpeaker()
 	Part(TEXT("Seat"), RootComponent, 0);
 	MantleMesh = Part(TEXT("Mantle"), Chest, 49);
 	HeadMesh = Part(TEXT("Hood"), Neck, 95);
+}
+
+AVaultRuna::AVaultRuna()
+{
+	Dress();
 	Conversation.Speaker = TEXT("Runa");
 	Conversation.Lines.Add(Greeting,
 	                       FVaultLine{TEXT("Mind the blood. I can still read the old marks, but I "
@@ -67,12 +76,11 @@ AVaultSpeaker::AVaultSpeaker()
 	                    "boarding tally at the Tollhouse, on the left as you enter the Bell Cistern."),
 	               {{TEXT("Ask something else"), Greeting}}});
 }
-void AVaultSpeaker::SetUpMara()
+void AVaultSeatedSpeaker::SetUpMara()
 {
 	Conversation.Speaker = TEXT("Mara");
 	Conversation.RevisitAfter = TEXT("Tollhouse.Tally");
 	Conversation.OutcomeGreeting = VaultBelfry::Rite;
-	Conversation.Lines.Reset();
 	Conversation.Lines.Add(Greeting,
 	                       FVaultLine{TEXT("I was the ferry clerk. I cut a notch for each passenger. Look at "
 	                                       "the boarding tally on my counter. I can still count them."),
@@ -97,7 +105,7 @@ void AVaultSpeaker::SetUpMara()
 	HeadMesh->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Belfry/MaraHead.MaraHead")));
 }
 
-void AVaultSpeaker::DressBellTender()
+void AVaultSeatedSpeaker::DressBellTender()
 {
 	auto Wear = [this](USceneComponent* Joint, const TCHAR* Asset) {
 		auto* Mesh = NewObject<UStaticMeshComponent>(this);
@@ -111,7 +119,7 @@ void AVaultSpeaker::DressBellTender()
 	Wear(Chest, TEXT("/Game/Registry/EddaVestment.EddaVestment"));
 	Wear(Neck, TEXT("/Game/Registry/EddaFillet.EddaFillet"));
 }
-void AVaultSpeaker::DressFerryman()
+void AVaultSeatedSpeaker::DressFerryman()
 {
 	MantleMesh->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Crab/Oilskin.Oilskin")));
 	HeadMesh->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Crab/FerrymanHead.FerrymanHead")));
@@ -123,7 +131,7 @@ void AVaultSpeaker::DressFerryman()
 	Hat->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Hat->RegisterComponent();
 }
-void AVaultSpeaker::Tick(float DeltaSeconds)
+void AVaultSeatedSpeaker::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	const float Time = GetWorld()->GetTimeSeconds();
@@ -141,13 +149,20 @@ FVaultOffer AVaultSpeaker::Offer() const
 void AVaultSpeaker::Use(APawn& User)
 {
 	if (auto* Dialogue = User.FindComponentByClass<UVaultDialogue>())
-		Dialogue->BeginConversation(Conversation);
+		Dialogue->BeginConversation(*this);
 }
-void UVaultDialogue::BeginConversation(const FVaultConversation& Script)
+AVaultSpeaker* UVaultDialogue::ActiveSpeaker() const
 {
+	const auto* Hero = Cast<AVaultCharacter>(GetOwner());
+	return Hero && Hero->IsMenuOpen(*this) ? Participant.Get() : nullptr;
+}
+void UVaultDialogue::BeginConversation(AVaultSpeaker& Speaker)
+{
+	const auto& Script = Speaker.Conversation;
 	auto* Hero = Cast<AVaultCharacter>(GetOwner());
 	if (!Hero || !Script.Lines.Contains(Greeting) || !Hero->OpenMenu(*this))
 		return;
+	Participant = &Speaker;
 	Conversation = Script;
 	Current = Hero->HasDiscovered(Script.RevisitAfter) && Script.Lines.Contains(TEXT("Revisit"))
 	              ? FName(TEXT("Revisit"))
