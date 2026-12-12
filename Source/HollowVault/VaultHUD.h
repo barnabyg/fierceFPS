@@ -18,6 +18,7 @@ class AVaultHUD : public AHUD
 public:
 	FVaultMeters Resources() const;
 	FVaultPage MenuPage() const;
+	FString ArrivalObjective() const;
 	FString LevelNotice() const;
 	FString CombatPrompt() const;
 	const class UVaultVitality* FocusedFoe() const;

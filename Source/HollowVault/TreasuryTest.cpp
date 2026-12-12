@@ -210,6 +210,8 @@ public:
 			Key(EKeys::W, false);
 			Test.TestTrue(TEXT("Passage returns to the square without finishing"),
 			              Eye.X < -2680 && Eye.Z > 440 && Page.Title.IsEmpty());
+			Test.TestEqual(TEXT("The return objective points to the well"), HUD->ArrivalObjective(),
+			               FString(TEXT("Return the Namesake at the well.")));
 			break;
 		case 22:
 			Player->SetControlRotation((FVector(-2650, 180, 369) - Eye).Rotation());

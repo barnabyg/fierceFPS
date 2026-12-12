@@ -47,6 +47,13 @@ FString AVaultHUD::InteractionPrompt() const
 	const auto Hint = InteractionHint().Binding;
 	return Hint.Key.IsEmpty() ? Hint.Action : TEXT("[") + Hint.Key + TEXT("] ") + Hint.Action;
 }
+FString AVaultHUD::ArrivalObjective() const
+{
+	const APawn* Pawn = PlayerOwner->GetPawn();
+	const auto* Pack = Pawn ? Pawn->FindComponentByClass<UVaultInventory>() : nullptr;
+	return Pack && Pack->Has(TEXT("Namesake")) ? TEXT("Return the Namesake at the well.")
+	                                           : TEXT("Find Runa in the barrow. Bring the Namesake home.");
+}
 FString AVaultHUD::LevelNotice() const
 {
 	const auto* Hero = Cast<AVaultCharacter>(PlayerOwner->GetPawn());
@@ -109,14 +116,13 @@ void DrawFoeHealth(const FVaultMenuCanvas& Draw, const UVaultVitality& Foe, floa
 	Draw.Gauge(L + 14, 48, W - 28, Foe.Health, Foe.MaxHealth(), VaultInk::Garnet);
 }
 
-void DrawArrival(const FVaultMenuCanvas& Draw, float Top)
+void DrawArrival(const FVaultMenuCanvas& Draw, float Top, const FString& Objective)
 {
 	const float L = 18, W = 344;
 	Draw.Plate(L, Top, W, 106);
 	Draw.Seal(L + 24, Top + 24, 12);
 	Draw.Label(TEXT("The Hollow Vault"), L + 47, Top + 6, 1.72f, VaultInk::Paper, W - 60);
-	Draw.Label(TEXT("Find Runa in the barrow. Bring the Namesake home."), L + 14, Top + 42, 1.f,
-	           VaultInk::Paper, W - 28);
+	Draw.Label(Objective, L + 14, Top + 42, 1.f, VaultInk::Paper, W - 28);
 	Draw.Box(L + 14, Top + 66, W - 28, 1, VaultInk::Rule);
 	float X = L + 14;
 	for (const FVaultBinding& Hint : {FVaultBinding{TEXT("WASD"), TEXT("Walk")},
@@ -197,7 +203,7 @@ void AVaultHUD::DrawHUD()
 	if (Mode && Mode->bAdventure && Pawn && Pawn->GetActorLocation().X < 350)
 	{
 		const float ArrivalTop = Foe && (VW - 296) / 2 < 374 ? 68 : 18;
-		DrawArrival(Draw, ArrivalTop);
+		DrawArrival(Draw, ArrivalTop, ArrivalObjective());
 		NoticeTop = ArrivalTop + 116;
 	}
 	DrawLevelNotice(Draw, LevelNotice(), VW, NoticeTop);
