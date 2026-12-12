@@ -4,15 +4,15 @@
 
 ## Try both conversations
 
-Use the [Windows prerequisites](../README.md#play-on-windows), including Unreal 5.9, its C++ toolchain and PowerShell 7.2+. From a clean checkout, run this at the repository root. It builds, cooks, checks the Tollhouse and opens the game in camp. The game loads checked-in assets without Blender or extra downloads.
+Use the [Windows prerequisites](../README.md#play-on-windows), including Unreal 5.9, its C++ toolchain and PowerShell 7.2+. From a clean checkout, run this at the repository root. It builds, cooks, checks the Tollhouse and opens the game in Hollowmere. The game loads checked-in assets without Blender or extra downloads.
 
 ```powershell
 pwsh -File ./Scripts/Game.ps1 Package -Tests HollowVault.Tollhouse -Launch
 ```
 
-1. Walk left of the fire. Press **E** to speak to Runa. Check her raised eyes and supporting fingers. Leave with **Esc**, then return to ask **Why risk coming here?** Take Sunbrand and follow the [route to the Tollhouse](tollhouse.md).
+1. Follow the road through the barrow to the fire. Walk to the left. Press **E** to speak to Runa. Check her raised eyes and supporting fingers. Leave with **Esc**, then return to ask **Why risk coming here?** Take Sunbrand and follow the [route to the Tollhouse](tollhouse.md).
 2. Aim at the notched board and read it twice. Move around the short end of the counter. Talk to Mara and check she mentions twelve fares. Ask where the names went. Both eyes, hands and replies should stay clear. Leave and check that aim, walking and turning return.
-3. Face **FARES**. Buy a Rowan tonic, reopen the counter and check for two marks and no tonics left for sale. Sell one tonic and expect six marks and one back in stock.
+3. Return to the front of the counter. The board should still offer **Read boarding tally**. Check for a clear view of Mara from the short end.
 
 | Runa by the fire | Mara at the counter |
 | --- | --- |

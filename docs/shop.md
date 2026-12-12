@@ -16,13 +16,21 @@ Listen for the little double click when the door comes to rest.
 
 Walk along the runner to the counter. Aim at Halvar in the green mantle.
 He should look up as you approach. Press **E** to read his directions,
-then **Esc** to leave the conversation.
+then **Esc** to leave the conversation. Lower your aim to the bronze pan
+and press **E** for **Trade with Halvar**. Choose **Buy** to see three items,
+one of each. Check your 10 marks against the prices. Back out twice with
+**Esc** to leave without spending anything. See the [trade walkthrough](inventory.md#trade-in-hollowmere)
+for purchases, protected items and a return trip with salvage.
 
 ![The swing into the shop](shop/Swing.jpg)
 
 ![The shelves and clear way to the counter](shop/Interior.jpg)
 
 ![Halvar’s greeting at the counter](shop/Greeting.jpg)
+
+| Aim at the pan | Open Buy |
+| --- | --- |
+| ![Trade prompt on the counter](shop/Trade.jpg) | ![The starting purse, price and stock](shop/Offers.jpg) |
 
 Aim back through the doorway and press **E** to close it. Open it again
 from inside. It should swing out towards the square. Cross the threshold,
@@ -33,7 +41,13 @@ close it behind you and come back for a second greeting.
 ## Repeat the walk
 
 `HollowVault.Shop` follows that route twice using player controls.
-Add `-CaptureRoutes` to render stills into `Saved/Screenshots/WindowsEditor`.
+`HollowVault.TradeBuy` checks confirmation and refusals, then uses a purchased
+dose and the free camp dose. `HollowVault.TradeSale` revisits the plinth
+and the shop after selling salvage. `HollowVault.TradeRetry` checks the
+purse, inventory and shop before and after two defeats.
+
+For screenshots of the shop walk, use the first command below.
+It writes stills to `Saved/Screenshots/WindowsEditor`.
 To record the swing at 30 fps use `-CaptureCast Shop` instead of the test
 filter. That command requires [FFmpeg](cast-guide.md#repeat-a-view)
 and writes `Saved/Checks/Shop.mp4`. The captures are silent.

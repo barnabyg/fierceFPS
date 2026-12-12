@@ -10,9 +10,9 @@ Use the [Windows prerequisites](../README.md#play-on-windows) including PowerShe
 pwsh -File ./Scripts/Game.ps1 Play
 ```
 
-1. Take the Rowan tonic and Sunbrand at camp. Follow the [Tollhouse route](tollhouse.md). Face the notched board with the FARES sign to your right, look down until **Read boarding tally** appears and press **E**. Expect twelve passengers. Close it and read it again.
+1. Take the Rowan tonic and Sunbrand at camp. Follow the [Tollhouse route](tollhouse.md). Face the notched board, look down until **Read boarding tally** appears and press **E**. Expect twelve passengers. Close it and read it again.
 2. Walk around the short end on your left. Aim at Mara. Check the sleeve folds at the elbows and the pale cuff inside each leather band. Open the conversation and watch the brass links while she breathes. The ends should stay fastened to the shoulder tab and second button. Her fingers should stay on the trousers clear of the board. Ask about the names, close with **Esc** and check that the same aim returns. Talk again.
-3. Return to **FARES** and trade. Buy one Rowan tonic for eight of the ten starting marks. Sell one for four marks. Reopen the counter and check that you have six marks and the tonic is back in stock.
+3. Check the empty counter to the right of the tally. No prompt should appear there. Return to the board and read it again.
 
 ![The boarding tally prompt from the front](mara-coat/Counter.jpg)
 

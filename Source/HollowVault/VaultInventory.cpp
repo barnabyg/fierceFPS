@@ -127,7 +127,7 @@ const TCHAR* UVaultInventory::SaleRestriction(int32 Index) const
 	if (IsEquipped(Stack.Instance))
 		return TEXT("Equipped. Change equipment in your pack to sell this item.");
 	if (Item.SalePrice() <= 0)
-		return TEXT("Mara makes no offer for this item.");
+		return TEXT("Halvar makes no offer for this item.");
 	if (Marks > MAX_int32 - Item.SalePrice())
 		return TEXT("Your purse is full.");
 	return nullptr;

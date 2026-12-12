@@ -6,15 +6,16 @@
 
 Give a new player the controls and this goal.
 
-> Start at the fire, follow whatever interests you and bring the Namesake home if you can.
+> Start in Hollowmere, follow whatever interests you and bring the Namesake home if you can.
 
 Use the [fresh Windows launch command](../README.md#the-last-crossing). Keep the walkthrough and this sheet with the observer. Allow the player to leave by any route, skip a purchase or end the session at any time.
 
-Record the build revision, start and stop times, route taken, stopping point and any help given. For each event, note the time, what the player saw or heard, what they did next and their exact words where possible. Mark skipped encounters or choices as unseen.
+Keep these observations separate from any earlier runs starting at Runa’s fire. Record the build revision, start and stop times, route taken, stopping point and any help given. For each event, note the time, what the player saw or heard, what they did next and their exact words where possible. Mark skipped encounters or choices as unseen.
 
 | Event | What to record |
 | --- | --- |
-| First visit to the counter | First item inspected, quoted price and balance the player noticed, purchase or decision to leave. Afterward ask “What influenced that choice?” |
+| Finding the shop and barrow | First landmark noticed, which destination the player finds first, missed signs and any help needed. |
+| First visit to Halvar’s counter | Whether the player finds the bronze pan, first item inspected, quoted price and balance the player noticed, purchase or decision to leave. Afterward ask “What influenced that choice?” |
 | Choosing a way forward | First turn at each junction, hesitation, retracing, use of signs or a return passage. Ask “What were you looking for here?” |
 | Making sense of the story | At departure or stopping, ask “What do you think happened here?” Record which clues or names the player brings up unaided. |
 | First meeting with each creature | For the crab, moth and Warden separately, note first cue noticed, first response, damage or escape and any change on the next attack. Afterward ask “What told you when to act?” |

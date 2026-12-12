@@ -75,10 +75,20 @@ bool FShopTest::RunTest(const FString&)
 	    {S::Use},
 	    {S::Wait, .7},
 	    {S::ReadText, 0, TEXT("Hollowmere")},
+	    {S::ReadText, 0, TEXT("bronze pan")},
 	    {S::Portrait, 0, TEXT(""), {-2700, -1340, 444}},
 	    {S::Capture, 0, TEXT("HalvarGreeting.png")},
 	    {S::Dismiss},
 	    {S::ViewRestored},
+	    {S::AimAt, 0, TEXT(""), {-2700, -1240, 394}},
+	    {S::Prompt, 0, TEXT("[E] Trade with Halvar")},
+	    {S::Capture, 0, TEXT("Trade.png")},
+	    {S::Use},
+	    {S::Use},
+	    {S::ReadText, 0, TEXT("Purse   10 marks")},
+	    {S::Capture, 0, TEXT("Offers.png")},
+	    {S::Dismiss},
+	    {S::Dismiss},
 	};
 	for (int Visit = 0; Visit < 2; ++Visit)
 	{

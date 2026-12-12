@@ -1,5 +1,6 @@
 #include "VaultGameMode.h"
 #include "VaultDoor.h"
+#include "VaultFareCounter.h"
 #include "VaultStonework.h"
 #include "Sound/SoundWave.h"
 
@@ -12,8 +13,8 @@ AVaultHalvar::AVaultHalvar()
 	Conversation.Speaker = TEXT("Halvar");
 	Conversation.Lines.Add(
 	    TEXT("Greeting"),
-	    FVaultLine{TEXT("Welcome to Hollowmere. Heading down to the barrow? Follow the road. "
-	                    "Runa keeps a fire just inside, but the steps beyond it are dark."),
+	    FVaultLine{TEXT("Welcome to Hollowmere. Put your marks or salvage on the bronze pan. "
+	                    "The road leads to the barrow. Runa keeps a fire just inside."),
 	               {}});
 }
 
@@ -41,5 +42,6 @@ void AVaultGameMode::BuildShop()
 	Shop.Light({-2700, -519, 514}, {1, .62f, .32f}, 7500, 525);
 	Shop.Light({-2660, -1204, 505}, {1, .83f, .68f}, 8400, 430);
 	Shop.Light({-2880, -1035, 515}, {1, .57f, .3f}, 4800, 620);
+	GetWorld()->SpawnActor<AVaultFareCounter>(FVector(-2700, -1240, 394), FRotator::ZeroRotator);
 	GetWorld()->SpawnActor<AVaultHalvar>(FVector(-2700, -1340, 334), FacingSquare);
 }

@@ -1068,32 +1068,16 @@ void VaultWalk::QueueToCistern(FAutomationTestBase& Test)
 	QueueSteps(Test, In);
 	QueueSteps(Test, ToSeal);
 }
-void VaultWalk::QueueTollhouse(FAutomationTestBase& Test, bool bCollectTradeGoods)
+void VaultWalk::QueueCisternWithSupplies(FAutomationTestBase& Test)
 {
-	QueueGreeting(Test);
-	if (bCollectTradeGoods)
-	{
-		static const FStep Journal[] = {{S::X, 590}, {S::Y, -90},
-		                                {S::Camp},   {S::Prompt, 0, TEXT("[E] Take Field journal")},
-		                                {S::Use},    {S::View}};
-		QueueSteps(Test, Journal);
-	}
 	QueueSteps(Test, Supplies);
 	QueueApproach(Test);
 	QueueHound(Test);
-	if (bCollectTradeGoods)
-	{
-		static const FStep Salvage[] = {{S::Y, 0},
-		                                {S::X, 3200},
-		                                {S::AimAt, 0, TEXT(""), {3289, -80, 82}},
-		                                {S::Prompt, 0, TEXT("[E] Take Salvaged ferry fitting")},
-		                                {S::Use},
-		                                {S::AimAt, 0, TEXT(""), {3260, -95, 79}},
-		                                {S::Prompt, 0, TEXT("[E] Take Cistern dagger")},
-		                                {S::Use},
-		                                {S::View}};
-		QueueSteps(Test, Salvage);
-	}
+}
+void VaultWalk::QueueTollhouse(FAutomationTestBase& Test)
+{
+	QueueGreeting(Test);
+	QueueCisternWithSupplies(Test);
 	static const FStep Enter[] = {{S::Y, 0}, {S::X, 4000}, {S::Y, -1390}};
 	QueueSteps(Test, Enter);
 }
@@ -1203,6 +1187,10 @@ bool FTollhouseTest::RunTest(const FString&)
 	static const FStep Visit[] = {{S::Y, 0},
 	                              {S::X, 4000},
 	                              {S::Y, -1390},
+	                              {S::X, 4320},
+	                              {S::AimAt, 0, TEXT(""), {4320, -1490, 99}},
+	                              {S::Prompt},
+	                              {S::View},
 	                              {S::X, 4210},
 	                              {S::AimAt, 0, TEXT(""), {4210, -1490, 95}},
 	                              {S::Prompt, 0, TEXT("[E] Read boarding tally")},

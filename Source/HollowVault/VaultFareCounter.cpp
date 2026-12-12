@@ -19,7 +19,7 @@ FVaultStockSnapshot::FVaultStockSnapshot()
 
 AVaultFareCounter::AVaultFareCounter()
 {
-	auto* Scales = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Fare pan"));
+	auto* Scales = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Trade pan"));
 	SetRootComponent(Scales);
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> Pan(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
 	static ConstructorHelpers::FObjectFinder<UMaterialInterface> Finish(
@@ -31,7 +31,7 @@ AVaultFareCounter::AVaultFareCounter()
 }
 FVaultOffer AVaultFareCounter::Offer() const
 {
-	return {TEXT("Trade with Mara"), true};
+	return {TEXT("Trade with Halvar"), true};
 }
 void AVaultFareCounter::Use(APawn& User)
 {
@@ -47,14 +47,14 @@ void AVaultFareCounter::Use(APawn& User)
 FVaultPage AVaultFareCounter::Page() const
 {
 	FVaultPage View;
-	View.Title = TEXT("Mara's fare counter");
+	View.Title = TEXT("Halvar's provisions");
 	View.Body = FString::Printf(TEXT("Purse   %d %s."), Customer->Balance(),
 	                            Customer->Balance() == 1 ? TEXT("mark") : TEXT("marks"));
 	if (List == EList::Counter)
 		View.Rows = {TEXT("Buy"), TEXT("Sell")};
 	else if (List == EList::Buy)
 	{
-		View.Title = TEXT("Buy from Mara");
+		View.Title = TEXT("Buy from Halvar");
 		for (const auto& Ware : OpeningStock)
 		{
 			const FName Id = Ware.Key;
@@ -72,7 +72,7 @@ FVaultPage AVaultFareCounter::Page() const
 	}
 	else
 	{
-		View.Title = TEXT("Sell to Mara");
+		View.Title = TEXT("Sell to Halvar");
 		const auto Stacks = Customer->Stacks();
 		for (int32 I = 0; I < Stacks.Num(); ++I)
 			View.Rows.Add(Customer->RowLabel(I));
@@ -80,7 +80,7 @@ FVaultPage AVaultFareCounter::Page() const
 		{
 			const FName Id = Stacks[Selected].Item;
 			const int32 Count = Stock.Quantities.FindRef(Id);
-			View.Body += FString::Printf(TEXT("\nMara has %d in stock."), Count);
+			View.Body += FString::Printf(TEXT("\nHalvar has %d in stock."), Count);
 			if (const TCHAR* Reason = Customer->SaleRestriction(Selected))
 				View.Body += FString(TEXT(" ")) + Reason;
 			else
@@ -119,7 +119,7 @@ void AVaultFareCounter::Confirm()
 		int32* Quantity = Stock.Quantities.Find(Id);
 		if (!Quantity || *Quantity <= 0 || Stock.Purchased == MAX_int32)
 			return;
-		const FName Instance(TEXT("Mara.Purchase"), Stock.Purchased + 1);
+		const FName Instance(TEXT("Halvar.Purchase"), Stock.Purchased + 1);
 		if (Customer->BuyUnit(Id, Instance))
 		{
 			--*Quantity;
